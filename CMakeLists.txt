@@ -23,7 +23,7 @@ target_compile_features(gbarecomp_game PRIVATE cxx_std_20)
 target_include_directories(gbarecomp_game PRIVATE
     "${GBARECOMP_ROOT}/src/armv4t" "${GBARECOMP_ROOT}/src/gba")
 if(MSVC)
-    target_compile_options(gbarecomp_game PRIVATE /O1 /bigobj)
+    target_compile_options(gbarecomp_game PRIVATE /O2 /bigobj)
 endif()
 
 add_executable(BOF1R WIN32 src/main.cpp resources.rc)
