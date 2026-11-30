@@ -113,8 +113,14 @@ if ($LASTEXITCODE -ne 0 -or $revision -ne $frameworkRevision) { throw "Expected 
 foreach ($patchName in 'gbarecomp-stage2-overlay-76936bd.patch', 'gbarecomp-hidden-title-startup.patch',
     'gbarecomp-wide-blank-margins.patch', 'gbarecomp-live-widescreen-toggle.patch', 'gbarecomp-bof1r-fixes.patch') {
     $frameworkPatch = Join-Path $root "patches/$patchName"
+    # Probe with the error level downgraded just for this call: "not applied
+    # yet" makes git exit nonzero, which must not kill the script.
+    $prevEAP = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
     & git -C $framework apply --reverse --check $frameworkPatch 2>$null
-    if ($LASTEXITCODE -ne 0) { Invoke-Checked git @('-C', $framework, 'apply', $frameworkPatch) }
+    $patchApplied = $LASTEXITCODE -eq 0
+    $ErrorActionPreference = $prevEAP
+    if (-not $patchApplied) { Invoke-Checked git @('-C', $framework, 'apply', $frameworkPatch) }
 }
 if (-not (Test-Path -LiteralPath (Join-Path $framework 'external/arm-recomp-core/CMakeLists.txt'))) {
     Invoke-Checked git @('-C', $framework, 'submodule', 'update', '--init', '--depth', '1', 'external/arm-recomp-core')
