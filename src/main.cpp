@@ -33,7 +33,7 @@ int main(int argc, char** argv) {
     options.builtin_rom_sha1 = rom_sha1;
     options.freely_resizable_window = true;
     options.diagnostic_replay_default = false;
-    options.assist_fast_forward_multiplier_default = 2;
+    options.assist_fast_forward_multiplier_default = 4;
     options.max_view_width = 288;
     options.max_resize_view_width = 288;
     options.resize_driven_view = true;

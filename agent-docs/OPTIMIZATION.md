@@ -27,9 +27,8 @@ framework hot spots found during the bug investigations.
   faster to run. If the bundled g++ is ever missing, the game still
   runs — those spots just stay on the slow interpreter.
 
-## Flagged, NOT applied (Adeel's call)
-- **Fast-forward speed** is set to 2x (launcher default). 4x is a
-  one-line settings change if wanted.
+- **Fast-forward speed raised: 2x -> 4x** (approved by Adeel
+  2026-11-30; set in both the launcher default and config.ini).
 
 ## The ceiling
 The music mixer still runs through the slow interpreter — it is the
