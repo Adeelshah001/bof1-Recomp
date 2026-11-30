@@ -1,5 +1,5 @@
 #pragma once
-// Widescreen rules v4 — replaces the one-room Drogen-only rules.
+// Widescreen rules v5 — replaces the one-room Drogen-only rules.
 //
 // In plain words: widescreen unlocks in any walking-around scene, and each
 // side opens only when the game has actually loaded tiles into the margin
@@ -37,22 +37,20 @@ constexpr std::uint32_t read32(const std::uint8_t* bytes, std::size_t offset) {
         (static_cast<std::uint32_t>(read16(bytes, offset + 2)) << 16);
 }
 
-// How much of one layer's margin strip is filled with loaded tiles, in
-// percent. The strip is the band just outside the native view on one side,
-// sampled at the layer's own scroll over the visible rows. Texel positions
-// wrap inside the layer's 512px tilemap ring, exactly as the renderer
-// samples them. Entries past the area the game has loaded are tile 0.
-inline unsigned strip_filled_percent(const std::uint8_t* vram,
-                                     unsigned screenbase, unsigned scroll_x,
-                                     unsigned scroll_y, bool east_side,
-                                     unsigned extra) {
-    const int first = east_side ? static_cast<int>(scroll_x + native_width)
-                                : static_cast<int>(scroll_x) - static_cast<int>(extra);
+// How much of one horizontal band of a layer is filled with loaded tiles,
+// in percent. The band starts at texel x = first (may be negative) and is
+// width pixels wide, sampled at the layer's own scroll over the visible
+// rows. Texel positions wrap inside the layer's 512px tilemap ring,
+// exactly as the renderer samples them. Entries past the area the game
+// has loaded are tile 0.
+inline unsigned band_filled_percent(const std::uint8_t* vram,
+                                    unsigned screenbase, int first,
+                                    unsigned scroll_y, unsigned width) {
     unsigned filled = 0, total = 0;
     const unsigned ty0 = (scroll_y >> 3) & 31u;
     for (unsigned row = 0; row < 20; ++row) {
         const unsigned ty = (ty0 + row) & 31u;
-        for (unsigned i = 0; i < extra; ++i) {
+        for (unsigned i = 0; i < width; ++i) {
             const unsigned tex = static_cast<unsigned>(first + static_cast<int>(i)) & 511u;
             const unsigned tx = tex >> 3;
             const std::size_t off = screenbase + (tx >= 32 ? 0x800u : 0u) +
@@ -83,13 +81,20 @@ inline unsigned qualify(const gbarecomp::ExtendedViewFrameInfo& frame,
     // one layer's scroll was the "right side never loads" bug — the sides
     // below are judged per layer, at each layer's own scroll.
 
-    // Side rule (v4): judge each side by what is actually loaded in the
+    // Side rule (v5): judge each side by what is actually loaded in the
     // margin strip, per layer, at that layer's own scroll — the same
     // texels the renderer will sample. A side opens when at least one
     // enabled 512x256 layer's strip is mostly loaded (>= 60%) and no
-    // layer's strip is torn (10-60%: half-loaded, would show a ragged
-    // edge). A layer whose strip is empty (<= 10%) is transparent there
-    // and does not vote. Layers that are not 512-wide are skipped: their
+    // layer's strip is torn. "Torn" is judged against the layer's own
+    // density inside the visible window: a strip counts as torn only
+    // when it is part-filled (10-60%) AND clearly emptier than the same
+    // layer in the window (by 20+ points) — that is a genuinely
+    // half-loaded ground. A sparse overlay layer (roofs, signs) is
+    // sparse everywhere, window and margin alike; v4 called its margin
+    // "torn" and vetoed sides whose ground was fully loaded, which is
+    // why towns and interiors stayed boxed while the overworld opened.
+    // A layer whose strip is empty (<= 10%) is transparent there and
+    // does not vote. Layers that are not 512-wide are skipped: their
     // margins wrap inside their own smaller ring, as before.
     const std::uint16_t dispcnt = read16(io, 0x00);
     unsigned sides = 0;
@@ -102,12 +107,20 @@ inline unsigned qualify(const gbarecomp::ExtendedViewFrameInfo& frame,
             if (!(dispcnt & (0x100u << layer))) continue;
             const std::uint16_t cnt = read16(io, 0x08 + layer * 2);
             if (((cnt >> 14) & 3u) != 1u) continue;  // size bits: 1 = 512x256
-            const unsigned pct = strip_filled_percent(
-                vram, ((cnt >> 8) & 0x1Fu) * 0x800u,
-                read16(io, 0x10 + layer * 4) & 0x1FFu,
-                read16(io, 0x12 + layer * 4) & 0x1FFu, east_side, extra);
-            if (pct >= 60) any_full = true;
-            else if (pct > 10) any_torn = true;
+            const unsigned screenbase = ((cnt >> 8) & 0x1Fu) * 0x800u;
+            const unsigned scroll_x = read16(io, 0x10 + layer * 4) & 0x1FFu;
+            const unsigned scroll_y = read16(io, 0x12 + layer * 4) & 0x1FFu;
+            const int first = east_side
+                ? static_cast<int>(scroll_x + native_width)
+                : static_cast<int>(scroll_x) - static_cast<int>(extra);
+            const unsigned pct = band_filled_percent(
+                vram, screenbase, first, scroll_y, extra);
+            if (pct >= 60) { any_full = true; continue; }
+            if (pct <= 10) continue;
+            const unsigned win = band_filled_percent(
+                vram, screenbase, static_cast<int>(scroll_x), scroll_y,
+                native_width);
+            if (pct + 20 < win) any_torn = true;
         }
         if (any_full && !any_torn) sides |= east_side ? east : west;
     }
