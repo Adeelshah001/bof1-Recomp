@@ -11,10 +11,14 @@ $root = $PSScriptRoot
 $local = Join-Path $root 'LocalBuild'
 $roms = Join-Path $local 'roms'
 $cli = Join-Path $local 'cli'
-$framework = Join-Path $local 'gbarecomp'
+# The framework checkout lives OUTSIDE this folder: the patches are applied
+# with git, and git working trees misbehave inside cloud-synced folders
+# (stale file content served to git made every patch fail here). LOCALAPPDATA
+# is plain local disk. CMake is pointed at it via -DGBARECOMP_ROOT below.
+$framework = Join-Path $env:LOCALAPPDATA 'BOF1R\gbarecomp'
 $output = Join-Path $local 'BOF1R_Recomp'
 $build = Join-Path $local 'build'
-$buildOutput = Join-Path $root 'Build'
+$buildOutput = $root  # one-build rule: the single exe lives in the root, replaced each build
 $dataDirectory = Join-Path $root 'game-data'
 
 function Invoke-Checked($Program, [string[]]$Arguments) {
@@ -94,13 +98,8 @@ foreach ($asset in $patched, $bios) {
     Assert-Hash $destination (Get-FileHash -Algorithm SHA1 -LiteralPath $asset).Hash
 }
 
-# Copy game.toml to build output with paths fixed for Build/ directory
-$gameToml = Get-Content -LiteralPath (Join-Path $root 'game.toml') -Raw
-$gameToml = $gameToml -replace 'path = "game-data/', 'path = "../game-data/'
-[IO.File]::WriteAllText((Join-Path $buildOutput 'game.toml'), $gameToml)
-
-# Copy config.ini to build output
-Copy-Item -LiteralPath (Join-Path $root 'config.ini') -Destination (Join-Path $buildOutput 'config.ini') -Force
+# The exe lives in the root now, so it reads the root game.toml and
+# config.ini directly - no adjusted copies in a subfolder anymore.
 
 # Fetch/verify GBARecomp framework
 $frameworkRevision = 'c1a5fda36fb41c2fcba6c901692006ac69d50555'
@@ -124,10 +123,10 @@ foreach ($patchName in 'gbarecomp-stage2-overlay-76936bd.patch', 'gbarecomp-hidd
     # yet" makes git exit nonzero, which must not kill the script.
     $prevEAP = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
-    & git -C $framework apply --reverse --check $frameworkPatch 2>$null
+    & git -C $framework apply --reverse --check --ignore-whitespace $frameworkPatch 2>$null
     $patchApplied = $LASTEXITCODE -eq 0
     $ErrorActionPreference = $prevEAP
-    if (-not $patchApplied) { Invoke-Checked git @('-C', $framework, 'apply', $frameworkPatch) }
+    if (-not $patchApplied) { Invoke-Checked git @('-C', $framework, 'apply', '--ignore-whitespace', $frameworkPatch) }
 }
 if (-not (Test-Path -LiteralPath (Join-Path $framework 'external/arm-recomp-core/CMakeLists.txt'))) {
     Invoke-Checked git @('-C', $framework, 'submodule', 'update', '--init', '--depth', '1', 'external/arm-recomp-core')
@@ -161,9 +160,22 @@ if ((Get-Command cl.exe, cmake.exe, ninja.exe -ErrorAction SilentlyContinue).Cou
     $env:Path = "$(Join-Path $cmakeTools 'CMake/bin');$(Join-Path $cmakeTools 'Ninja');$env:Path"
 }
 
+# A CMake cache remembers absolute paths from the run that created it. If
+# this one points at a different project or framework location, it is stale:
+# delete the build folder and let configure start clean.
+$cacheFile = Join-Path $build 'CMakeCache.txt'
+if (Test-Path -LiteralPath $cacheFile) {
+    $cacheText = Get-Content -LiteralPath $cacheFile -Raw
+    if (-not $cacheText.Contains(($root -replace '\\', '/')) -or
+        -not $cacheText.Contains(($framework -replace '\\', '/'))) {
+        Remove-Item -Recurse -Force -LiteralPath $build
+    }
+}
+
 # Build
 Invoke-Checked cmake.exe @('-S', $root, '-B', $build, '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release',
-    '-DCMAKE_TRY_COMPILE_CONFIGURATION=Release', "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=$buildOutput")
+    '-DCMAKE_TRY_COMPILE_CONFIGURATION=Release', "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=$buildOutput",
+    "-DGBARECOMP_ROOT=$($framework -replace '\\', '/')")
 Invoke-Checked cmake.exe @('--build', $build, '--target', 'BOF1R', '--parallel', '4')
 
 # Fetch/verify MinGW GCC for the overlay heal compiler. Speed over size:
