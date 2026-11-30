@@ -174,7 +174,7 @@ if (Test-Path -LiteralPath $cacheFile) {
 
 # Build
 Invoke-Checked cmake.exe @('-S', $root, '-B', $build, '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release',
-    '-DCMAKE_TRY_COMPILE_CONFIGURATION=Release', "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=$buildOutput"")
+    '-DCMAKE_TRY_COMPILE_CONFIGURATION=Release', "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=$buildOutput")
 Invoke-Checked cmake.exe @('--build', $build, '--target', 'BOF1R', '--parallel', '4')
 
 # Fetch/verify MinGW GCC for the overlay heal compiler. Speed over size:
