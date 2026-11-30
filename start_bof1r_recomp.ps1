@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param()
+param([switch]$FastBuild)
 
 $ErrorActionPreference = 'Stop'
 # The patch loop below probes git with commands that are EXPECTED to fail
@@ -69,6 +69,16 @@ function Apply-ImprovedPatch([byte[]]$Rom, [byte[]]$Patch) {
 # Ensure directories exist
 New-Item -ItemType Directory -Force -Path $roms, $cli, $output, $buildOutput, $dataDirectory | Out-Null
 
+# Progress markers for the launcher (##PHASE lines on stdout; harmless
+# in a console). Ranges (lo-hi) are interpolated by the build tool's own
+# [n/m] step lines.
+Write-Output '##PHASE 2 Starting'
+
+# -FastBuild skips everything that prepares inputs (ROM, framework,
+# SDL2, recompiled game code) and goes straight to the cmake build -
+# valid only when a full build already exists. The launcher uses it for
+# updates that only touch the game's own src/ files.
+if (-not $FastBuild) {
 # Extract and patch ROM
 $stockName = 'Breath of Fire (USA).gba'
 $patchName = 'Breath of Fire Improved 2.2.ips'
@@ -90,6 +100,7 @@ if ($patchedHash -ne '9344dcd2c815e6a5f54ead51dc45d734c3141506') { throw 'Patche
 $patched = Join-Path $roms 'bof1_improved_usa.gba'
 [IO.File]::WriteAllBytes($patched, $buffer)
 Write-Host "Verified patched USA ROM ($patchedHash)."
+Write-Output '##PHASE 8 ROM verified'
 
 foreach ($asset in $patched, $bios) {
     $name = Split-Path -Leaf $asset
@@ -132,6 +143,7 @@ foreach ($patchName in 'gbarecomp-stage2-overlay-76936bd.patch', 'gbarecomp-hidd
 if (-not (Test-Path -LiteralPath (Join-Path $framework 'external/arm-recomp-core/CMakeLists.txt'))) {
     Invoke-Checked git @('-C', $framework, 'submodule', 'update', '--init', '--depth', '1', 'external/arm-recomp-core')
 }
+Write-Output '##PHASE 18 Framework ready'
 
 # Fetch/verify SDL2
 $sdlZip = Join-Path $local 'SDL2-devel-2.32.10-VC.zip'
@@ -141,14 +153,19 @@ if (-not (Test-Path -LiteralPath $sdlZip)) {
 }
 Assert-Hash $sdlZip 'af347939395a58b365846aaea27391e69f9ec9d4dd650d6ac40802159b418a6e' 'SHA256'
 Invoke-Checked tar.exe @('-xf', $sdlZip, '-C', $local)
+Write-Output '##PHASE 26 SDL2 ready'
 
 # Fetch/verify GBARecomp CLI
 $cliZip = Join-Path $root 'gbarecomp-cli-windows-x86_64.zip'
 Assert-Hash $cliZip '35e0d204026c5d3b13af77e5c02a869b9367f7865e9822c8f8233c6a45a23d9e' 'SHA256'
 Invoke-Checked tar.exe @('-xf', $cliZip, '-C', $cli)
 $core = Join-Path $cli '_internal/gba_recompile-core.exe'
+Write-Output '##PHASE 30-52 Recompiling game code'
 Invoke-Checked $core @('--rom', $patched, '--config', (Join-Path $root 'game.toml'), '--out', (Join-Path $output 'generated'))
+Write-Output '##PHASE 52 Game code recompiled'
 Invoke-Checked $core @('--bios', $bios, '--config', (Join-Path $framework 'bios/gba_bios.toml'), '--out', (Join-Path $output 'bios'))
+Write-Output '##PHASE 58 BIOS recompiled'
+}
 
 # Ensure Visual Studio build tools
 if ((Get-Command cl.exe, cmake.exe, ninja.exe -ErrorAction SilentlyContinue).Count -ne 3) {
@@ -160,6 +177,7 @@ if ((Get-Command cl.exe, cmake.exe, ninja.exe -ErrorAction SilentlyContinue).Cou
     $cmakeTools = Join-Path $vs 'Common7/IDE/CommonExtensions/Microsoft/CMake'
     $env:Path = "$(Join-Path $cmakeTools 'CMake/bin');$(Join-Path $cmakeTools 'Ninja');$env:Path"
 }
+if ($FastBuild) { Write-Output '##PHASE 25 Build tools ready' } else { Write-Output '##PHASE 64 Build tools ready' }
 
 # A CMake cache remembers absolute paths from the run that created it. If
 # this one points at a different project or framework location, it is stale:
@@ -174,9 +192,15 @@ if (Test-Path -LiteralPath $cacheFile) {
 }
 
 # Build
+if ($FastBuild -and -not (Test-Path -LiteralPath (Join-Path $build 'CMakeCache.txt'))) {
+    throw 'Fast build needs an existing full build. Run without -FastBuild once.'
+}
+if ($FastBuild) { Write-Output '##PHASE 28 Configuring' } else { Write-Output '##PHASE 66 Configuring' }
 Invoke-Checked cmake.exe @('-S', $root, '-B', $build, '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release',
     '-DCMAKE_TRY_COMPILE_CONFIGURATION=Release', "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=$buildOutput")
+if ($FastBuild) { Write-Output '##PHASE 32-92 Building' } else { Write-Output '##PHASE 68-94 Building' }
 Invoke-Checked cmake.exe @('--build', $build, '--target', 'BOF1R', '--parallel', '4')
+Write-Output '##PHASE 94 Built'
 
 # Fetch/verify MinGW GCC for the overlay heal compiler. Speed over size:
 # healed code is compiled by g++ -O2 instead of the unoptimized TinyCC.
@@ -196,5 +220,36 @@ New-Item -ItemType Directory -Force (Join-Path $overlay 'include') | Out-Null
 foreach ($header in 'overlay_abi.h', 'overlay_runtime_arm.h') {
     Copy-Item -LiteralPath (Join-Path $framework "src/runtime/$header") -Destination (Join-Path $overlay "include/$header") -Force
 }
+Write-Output '##PHASE 98 Toolchain ready'
 
+# Build the launcher (single-file Win32 GUI) when its source is newer
+# than the exe. If the exe is locked because the launcher itself started
+# this build, the new one lands as .new.exe and the launcher swaps it in
+# when it closes.
+$launcherSrc = Join-Path $root 'launcher/launcher.cpp'
+$launcherExe = Join-Path $root 'BOF1R-Launcher.exe'
+if (Test-Path -LiteralPath $launcherSrc) {
+    $needLauncher = -not (Test-Path -LiteralPath $launcherExe) -or
+        (Get-Item -LiteralPath $launcherSrc).LastWriteTimeUtc -gt (Get-Item -LiteralPath $launcherExe).LastWriteTimeUtc
+    if ($needLauncher) {
+        $tmpExe = Join-Path $root 'BOF1R-Launcher.build.exe'
+        # The launcher must never break the game build: compile failures
+        # only warn.
+        try {
+            & cl.exe '/nologo' '/EHsc' '/O2' '/MT' '/W3' $launcherSrc `
+                ('/Fo:' + (Join-Path $local 'launcher.obj')) ('/Fe:' + $tmpExe) `
+                '/link' '/SUBSYSTEM:WINDOWS' 'user32.lib' 'comdlg32.lib' 'comctl32.lib'
+            if ($LASTEXITCODE -ne 0) { throw "cl.exe exited with code $LASTEXITCODE." }
+            try {
+                Move-Item -Force -LiteralPath $tmpExe -Destination $launcherExe
+            } catch {
+                Move-Item -Force -LiteralPath $tmpExe -Destination (Join-Path $root 'BOF1R-Launcher.new.exe')
+            }
+        } catch {
+            Write-Warning "Launcher build failed (game build unaffected): $_"
+        }
+    }
+}
+
+Write-Output '##PHASE 100 Complete'
 Write-Host "Build complete. Executable at $(Join-Path $buildOutput 'BOF1R.exe')"
