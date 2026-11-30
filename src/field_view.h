@@ -67,7 +67,23 @@ constexpr unsigned qualify(const gbarecomp::ExtendedViewFrameInfo& frame, const 
     // seen in both the Drogen and overworld captures).
     if (read16(io, 0x08) != 0x4405) return 0;
     const unsigned camera_x = read16(io, 0x10) & 0x1FFu;
-    return margins(camera_x, frame.extra_left, frame.extra_right);
+    unsigned sides = margins(camera_x, frame.extra_left, frame.extra_right);
+
+    // BG1-BG3 scroll on their own registers and can sit at a different
+    // camera than BG0. A side may open only if every enabled 512-wide
+    // layer has the slack for it; otherwise that layer's margin would
+    // sample past its loaded window and show seam garbage. Layers that
+    // are not 512-wide don't veto — their margins already wrap inside
+    // their own smaller ring today.
+    const std::uint16_t dispcnt = read16(io, 0x00);
+    for (unsigned layer = 1; layer < 4; ++layer) {
+        if (!(dispcnt & (0x100u << layer))) continue;
+        const std::uint16_t cnt = read16(io, 0x08 + layer * 2);
+        if (((cnt >> 14) & 3u) != 1u) continue;  // size bits: 1 = 512x256
+        const unsigned layer_camera_x = read16(io, 0x10 + layer * 4) & 0x1FFu;
+        sides &= margins(layer_camera_x, frame.extra_left, frame.extra_right);
+    }
+    return sides;
 }
 
 }  // namespace field_view_v2

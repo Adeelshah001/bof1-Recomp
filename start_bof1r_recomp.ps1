@@ -117,7 +117,8 @@ if ($LASTEXITCODE -ne 0 -or $revision -ne $frameworkRevision) { throw "Expected 
 Invoke-Checked git @('-C', $framework, 'config', 'core.autocrlf', 'false')
 Invoke-Checked git @('-C', $framework, 'reset', '--hard', 'HEAD')
 foreach ($patchName in 'gbarecomp-stage2-overlay-76936bd.patch', 'gbarecomp-hidden-title-startup.patch',
-    'gbarecomp-wide-blank-margins.patch', 'gbarecomp-live-widescreen-toggle.patch', 'gbarecomp-bof1r-fixes.patch') {
+    'gbarecomp-wide-blank-margins.patch', 'gbarecomp-live-widescreen-toggle.patch', 'gbarecomp-bof1r-fixes.patch',
+    'gbarecomp-bof1r-wide-perf.patch') {
     $frameworkPatch = Join-Path $root "patches/$patchName"
     # Probe with the error level downgraded just for this call: "not applied
     # yet" makes git exit nonzero, which must not kill the script.
