@@ -39,6 +39,7 @@ int main(int argc, char** argv) {
     options.resize_driven_view = true;
     options.enable_widescreen_toggle = true;
     options.startup_ready = bof1r::title_ready;
+    options.extended_view_init = bof1r::install_battle_view;
     options.extended_view_frame = bof1r::update_field_view;
 
     std::string config = (install / "game.toml").string();
