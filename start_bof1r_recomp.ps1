@@ -236,7 +236,7 @@ if (Test-Path -LiteralPath $launcherSrc) {
         # The launcher must never break the game build: compile failures
         # only warn.
         try {
-            & cl.exe '/nologo' '/EHsc' '/O2' '/MT' '/W3' $launcherSrc `
+            & cl.exe '/nologo' '/std:c++20' '/EHsc' '/O2' '/MT' '/W3' $launcherSrc `
                 ('/Fo:' + (Join-Path $local 'launcher.obj')) ('/Fe:' + $tmpExe) `
                 '/link' '/SUBSYSTEM:WINDOWS' 'user32.lib' 'comdlg32.lib' 'comctl32.lib'
             if ($LASTEXITCODE -ne 0) { throw "cl.exe exited with code $LASTEXITCODE." }
