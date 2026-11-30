@@ -148,16 +148,19 @@ Invoke-Checked cmake.exe @('-S', $root, '-B', $build, '-G', 'Ninja', '-DCMAKE_BU
     '-DCMAKE_TRY_COMPILE_CONFIGURATION=Release', "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=$buildOutput")
 Invoke-Checked cmake.exe @('--build', $build, '--target', 'BOF1R', '--parallel', '4')
 
-# Fetch/verify TinyCC for overlay toolchain
-$tccZip = Join-Path $local 'tcc-0.9.27-win64-bin.zip'
-if (-not (Test-Path -LiteralPath $tccZip)) {
-    Invoke-Checked curl.exe @('--fail', '--location', '--output', $tccZip,
-        'https://download.savannah.gnu.org/releases/tinycc/tcc-0.9.27-win64-bin.zip')
+# Fetch/verify MinGW GCC for the overlay heal compiler. Speed over size:
+# healed code is compiled by g++ -O2 instead of the unoptimized TinyCC.
+$gccZip = Join-Path $local 'winlibs-x86_64-posix-seh-gcc-16.2.0-mingw-w64ucrt-14.0.0-r3.zip'
+if (-not (Test-Path -LiteralPath $gccZip)) {
+    Invoke-Checked curl.exe @('--fail', '--location', '--output', $gccZip,
+        'https://github.com/brechtsanders/winlibs_mingw/releases/download/16.2.0posix-23.1.3-14.0.0-ucrt-r3/winlibs-x86_64-posix-seh-gcc-16.2.0-mingw-w64ucrt-14.0.0-r3.zip')
 }
-Assert-Hash $tccZip '34a721949a2583fdff725312da092fa0f5f1f284b702e6f811c6954714faabb2' 'SHA256'
+Assert-Hash $gccZip '3c69305081e4a647144339a936244fcf7d3d9e558319e1ad7be2cd2886d4b6a1' 'SHA256'
 $overlay = Join-Path $buildOutput 'overlay_toolchain'
-if (-not (Test-Path -LiteralPath (Join-Path $overlay 'tcc/tcc.exe'))) {
-    & (Join-Path $framework 'tools/fetch_tcc.ps1') -Toolchain $overlay -EngineRoot $framework -CacheDir $local
+if (-not (Test-Path -LiteralPath (Join-Path $overlay 'mingw64/bin/g++.exe'))) {
+    Invoke-Checked tar.exe @('-xf', $gccZip, '-C', $local)
+    New-Item -ItemType Directory -Force $overlay | Out-Null
+    Copy-Item -Recurse -Force (Join-Path $local 'mingw64') (Join-Path $overlay 'mingw64')
 }
 foreach ($header in 'overlay_abi.h', 'overlay_runtime_arm.h') {
     Copy-Item -LiteralPath (Join-Path $framework "src/runtime/$header") -Destination (Join-Path $overlay "include/$header") -Force

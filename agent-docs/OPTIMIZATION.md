@@ -16,11 +16,18 @@ framework hot spots found during the bug investigations.
 - Healed-code cache is saved between runs (second launch onwards skips
   re-healing), diagnostic replay is off, save flushing is debounced.
 
+- **Heal compiler swapped: TinyCC -> GCC** (approved by Adeel
+  2026-11-30, speed and quality first, size later). The build script
+  now downloads a pinned MinGW GCC 16.2 (winlibs, SHA-256 verified) and
+  stages it beside the exe as overlay_toolchain/mingw64; the launcher
+  points the heal system at that g++ and forces the gcc backend, so
+  healed code is compiled with -O2 like the rest of the game. The old
+  TinyCC download/staging is gone. Healing a new spot the first time
+  takes a little longer than TCC did; the result is cached and much
+  faster to run. If the bundled g++ is ever missing, the game still
+  runs — those spots just stay on the slow interpreter.
+
 ## Flagged, NOT applied (Adeel's call)
-- **Heal compiler**: code the game heals at runtime is compiled by TCC
-  with no optimization. Swapping the build to download a MinGW gcc
-  instead would make healed code much faster (-O2). Bigger build change;
-  TCC was chosen on purpose for reliability. Say the word and it goes in.
 - **Fast-forward speed** is set to 2x (launcher default). 4x is a
   one-line settings change if wanted.
 

@@ -18,7 +18,13 @@ int main(int argc, char** argv) {
         _putenv_s("GBARECOMP_HEAL_CACHE", (install / "cache").string().c_str());
     }
     if (!std::getenv("GBARECOMP_HEAL_BACKEND")) {
-        _putenv_s("GBARECOMP_HEAL_BACKEND", "auto-no-gcc");
+        _putenv_s("GBARECOMP_HEAL_BACKEND", "gcc");
+    }
+    if (!std::getenv("GBARECOMP_HEAL_CXX")) {
+        _putenv_s("GBARECOMP_HEAL_CXX",
+                  (install / "overlay_toolchain" / "mingw64" / "bin" / "g++.exe")
+                      .string()
+                      .c_str());
     }
 
     char rom_sha1[] = "9344dcd2c815e6a5f54ead51dc45d734c3141506";
