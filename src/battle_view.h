@@ -1,21 +1,22 @@
 #pragma once
-// Widescreen grassland battle ground.
+// Widescreen battle ground — whole game, every terrain.
 //
-// What the captures actually showed (three battles sampled live): the
-// battle ground is a fixed base layout plus per-battle decorative blobs
-// (dirt patches, rocks, water edge) at varying positions, and BG2 sits at
-// a nonzero scroll (264,0). Two consequences:
-//   - Identification uses only the 425 tilemap cells that were identical
-//     in every sampled battle (battle_grassland_data.h), plus the
-//     grassland palette bank (with slack for fade/flash frames, which
-//     dim every colour; the check simply retries each frame until the
-//     battle settles).
-//   - The margin strips cannot be canned art - the blobs differ per
-//     battle. The provider mirror-continues the LIVE tilemap instead:
-//     each margin column repeats the nearest window column with its
-//     horizontal-flip bit toggled, so the ground continues seamlessly
-//     for whatever layout the current battle rolled. No VRAM upload,
-//     no save/restore.
+// What the captures showed: a battle ground is a fixed base layout plus
+// per-battle decorative blobs (dirt patches, rocks, water edge) at
+// varying positions, so the margin strips cannot be canned art and no
+// per-terrain art or layout data can work game-wide. The provider
+// mirror-continues the LIVE tilemap instead: each margin column repeats
+// the nearest window column with its horizontal-flip bit toggled, so
+// the ground continues seamlessly for whatever layout the current
+// battle rolled, on any terrain. No VRAM upload, no save/restore.
+//
+// Identification is equally generic — nothing terrain-specific: the
+// battle screen setup (Mode 0, BG2 as the 256x256 ground layer) plus a
+// visible ground window that is almost fully tiled. Every sampled
+// battle (grassland bright/dark, cave) measured 100% filled; a menu,
+// title or field screen never matches the setup, and a sparse layer
+// never reaches the fill bar. The check retries each frame, so fade-in
+// frames at battle start simply latch a few frames later.
 // Kill switch: GBARECOMP_BOF1R_BATTLE_WIDE=0 disables the latch.
 
 #include <cstddef>
@@ -23,7 +24,6 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "battle_grassland_data.h"
 #include "gba_bus.h"
 #include "gba_ppu.h"
 #include "runtime.h"
@@ -31,8 +31,6 @@
 
 namespace bof1r {
 namespace battle_view {
-
-namespace bg = battle_grassland;
 
 constexpr std::size_t kBg2MapOffset = 0x0800;  // screenbase 1
 constexpr unsigned kAbsentFrameLimit = 30;
@@ -58,31 +56,32 @@ inline bool io_signature(const gbarecomp::ExtendedViewFrameInfo& frame) {
     return read16(io, 0x00) == 0x3F00 && read16(io, 0x0C) == 0x0146;
 }
 
-// Full grassland check against the invariant base cells + palette bank.
-inline bool grassland_signature(gba::GbaBus* bus) {
+// Generic ground check: the visible BG2 window is a real battle floor,
+// i.e. almost every tile cell is filled. Sampled battles measure 100%;
+// the 90% bar leaves room for a terrain with a few genuinely empty
+// cells while staying far above anything a menu, title or sparse
+// overlay layer could reach. Tile entries are unaffected by palette
+// fades, so this is stable through the battle-start transition.
+inline bool ground_signature(gba::GbaBus* bus,
+                             const gbarecomp::ExtendedViewFrameInfo& frame) {
     const auto vram = bus->vram_read_view();
     if (vram.size() < kBg2MapOffset + 2048) return false;
-    const std::uint8_t* pal = bus->pal_ptr();
-    unsigned pal_matches = 0, pal_dark_matches = 0;
-    for (unsigned i = 0; i < 16; ++i) {
-        const std::uint16_t live = read16(pal, 3 * 32 + i * 2);
-        if (live == bg::kBank3Palette[i]) ++pal_matches;
-        if (live == bg::kBank3PaletteDark[i]) ++pal_dark_matches;
-    }
-    // Bright or dark-land palette; slack covers fade/flash frames, which
-    // dim the colours - the check simply retries until the battle settles.
-    if (pal_matches < 12 && pal_dark_matches < 12) return false;
-    unsigned matches = 0;
-    constexpr unsigned kAnchorCount =
-        sizeof(bg::kInvariantAnchors) / sizeof(bg::kInvariantAnchors[0]);
-    for (unsigned i = 0; i < kAnchorCount; ++i) {
-        const unsigned idx = bg::kInvariantAnchors[i][0];
-        if (read16(vram.data(), kBg2MapOffset + idx * 2) ==
-            bg::kInvariantAnchors[i][1]) {
-            ++matches;
+    const unsigned scroll_x = read16(frame.io, 0x18) & 0x1FF;
+    const unsigned scroll_y = read16(frame.io, 0x1A) & 0x1FF;
+    const unsigned tx0 = (scroll_x >> 3) & 31u;
+    const unsigned ty0 = (scroll_y >> 3) & 31u;
+    unsigned filled = 0;
+    for (unsigned row = 0; row < 20; ++row) {
+        const unsigned ty = (ty0 + row) & 31u;
+        for (unsigned col = 0; col < 30; ++col) {
+            const unsigned tx = (tx0 + col) & 31u;
+            if (read16(vram.data(), kBg2MapOffset + (ty * 32u + tx) * 2u) &
+                0x3FFu) {
+                ++filled;
+            }
         }
     }
-    return matches * 20 >= kAnchorCount * 19;  // >= 95%
+    return filled >= 540;  // >= 90% of the 30x20 window
 }
 
 struct Latch {
@@ -200,7 +199,7 @@ inline bool update_battle_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
         return true;  // grace period: ride out flashes and transitions
     }
     if (!io_ok) return false;
-    if (!grassland_signature(bus)) return false;
+    if (!ground_signature(bus, *frame)) return false;
     latch_on(bus, *frame);
     return true;
 }

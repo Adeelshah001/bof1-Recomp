@@ -138,7 +138,7 @@ inline void update_field_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
     static unsigned pending_sides = 0;
     static unsigned pending_frames = 0;
 
-    // While a grassland battle is latched wide, the battle branch owns the
+    // While a battle is latched wide, the battle branch owns the
     // margin globals (provider strips instead of pillarbox). The field
     // rules below run unchanged whenever it is not latched.
     if (battle_view::update_battle_view(frame)) {
