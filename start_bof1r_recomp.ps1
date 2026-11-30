@@ -11,11 +11,11 @@ $root = $PSScriptRoot
 $local = Join-Path $root 'LocalBuild'
 $roms = Join-Path $local 'roms'
 $cli = Join-Path $local 'cli'
-# The framework checkout lives OUTSIDE this folder: the patches are applied
-# with git, and git working trees misbehave inside cloud-synced folders
-# (stale file content served to git made every patch fail here). LOCALAPPDATA
-# is plain local disk. CMake is pointed at it via -DGBARECOMP_ROOT below.
-$framework = Join-Path $env:LOCALAPPDATA 'BOF1R\gbarecomp'
+# The project lives on a local disk folder now (it used to sit inside a
+# cloud-synced folder, where git working trees misbehave: stale file
+# content served to git made every patch fail). Keep the whole project -
+# this checkout included - out of any synced folder.
+$framework = Join-Path $local 'gbarecomp'
 $output = Join-Path $local 'BOF1R_Recomp'
 $build = Join-Path $local 'build'
 $buildOutput = $root  # one-build rule: the single exe lives in the root, replaced each build
@@ -174,8 +174,7 @@ if (Test-Path -LiteralPath $cacheFile) {
 
 # Build
 Invoke-Checked cmake.exe @('-S', $root, '-B', $build, '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release',
-    '-DCMAKE_TRY_COMPILE_CONFIGURATION=Release', "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=$buildOutput",
-    "-DGBARECOMP_ROOT=$($framework -replace '\\', '/')")
+    '-DCMAKE_TRY_COMPILE_CONFIGURATION=Release', "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=$buildOutput"")
 Invoke-Checked cmake.exe @('--build', $build, '--target', 'BOF1R', '--parallel', '4')
 
 # Fetch/verify MinGW GCC for the overlay heal compiler. Speed over size:
