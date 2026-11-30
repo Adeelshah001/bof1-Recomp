@@ -162,6 +162,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $overlay 'mingw64/bin/g++.exe'))) {
     New-Item -ItemType Directory -Force $overlay | Out-Null
     Copy-Item -Recurse -Force (Join-Path $local 'mingw64') (Join-Path $overlay 'mingw64')
 }
+New-Item -ItemType Directory -Force (Join-Path $overlay 'include') | Out-Null
 foreach ($header in 'overlay_abi.h', 'overlay_runtime_arm.h') {
     Copy-Item -LiteralPath (Join-Path $framework "src/runtime/$header") -Destination (Join-Path $overlay "include/$header") -Force
 }
