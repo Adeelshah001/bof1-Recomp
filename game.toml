@@ -1,0 +1,248 @@
+[game]
+name = "Breath of Fire Improved"
+short_name = "bof1r"
+
+[program]
+name = "Breath of Fire Improved (USA)"
+id = "ABFE"
+load_address = 0x08000000
+size = 0x00400000
+entry_pc = 0x08000000
+codegen_shards = 16
+
+[identity]
+sha1 = "9344dcd2c815e6a5f54ead51dc45d734c3141506"
+
+[rom]
+path = "game-data/bof1_improved_usa.gba"
+sha1 = "9344dcd2c815e6a5f54ead51dc45d734c3141506"
+
+[bios]
+path = "game-data/gba_bios.bin"
+sha1 = "300c20df6731a33952ded8c436f7f186d25d3492"
+hle = false
+skip_intro = true
+
+[save]
+type = "sram"
+size = 32768
+path = "Saves/bof1_improved_usa.sav"
+
+[video]
+view_width = 284
+
+# Startup, VBlank and audio callback tables verified against the patched ROM.
+[[jump_table]]
+name = "irq_vector_table"
+addr = 0x080A6258
+stride = 4
+count = 15
+format = "abs32"
+entries_mode = "auto"
+
+[[jump_table]]
+name = "vblank_callback_table"
+addr = 0x080F3F00
+stride = 4
+count = 2
+format = "abs32"
+entries_mode = "auto"
+
+[[jump_table]]
+name = "m4a_cmd_table"
+addr = 0x080BB03C
+stride = 4
+count = 36
+format = "abs32"
+entries_mode = "auto"
+
+# Restored from phase2_updates (verified Nov 28; dropped from root during later edits).
+[[jump_table]]
+name = "map_event_table_a"
+addr = 0x080F5F64
+stride = 8
+count = 10
+format = "abs32"
+entries_mode = "auto"
+note = "Fn pointers (+4) in 0xFFFF-terminated 8-byte struct table at 0x080F5F60 (dispatched at 0x080072E2); reaches 0x08006F70..0x08007128 and 0x0800B094"
+
+[[jump_table]]
+name = "map_event_table_b"
+addr = 0x080F585C
+stride = 8
+count = 4
+format = "abs32"
+entries_mode = "auto"
+note = "Fn pointers (+4) in 0xFFFF-terminated 8-byte struct table at 0x080F5858 (dispatched at 0x080071F6); reaches 0x080076F4..0x08007754"
+
+[[jump_table]]
+name = "map_event_table_c"
+addr = 0x080F90DC
+stride = 8
+count = 10
+format = "abs32"
+entries_mode = "auto"
+note = "Dispatched at 0x08023DE6; reaches 0x080272CC"
+
+[[jump_table]]
+name = "entity_handler_table"
+addr = 0x080FBA98
+stride = 4
+count = 12
+format = "abs32"
+entries_mode = "auto"
+note = "Loaded at 0x0803FB86 (index = byte >> 1); reaches 0x0803FC58 and 0x0804095C"
+
+[[jump_table]]
+name = "battle_script_table"
+addr = 0x080A66AC
+stride = 4
+count = 6
+format = "abs32"
+entries_mode = "auto"
+note = "6-word fn table copied to stack via 2x ldmia {r2,r3,r5} at 0x08053D56; reaches 0x08054870 and 0x0805488E"
+
+[[jump_table]]
+name = "battle_anim_table"
+addr = 0x080FC8E4
+stride = 4
+count = 83
+format = "abs32"
+entries_mode = "auto"
+note = "83 Thumb battle/animation callbacks (mirrored identically at 0x080FE330); reaches 0x08048898 and 0x080493C8"
+
+[[extra_func]]
+addr = 0x0809ED90
+mode = "thumb"
+name = "m4a_sound_main_trampoline"
+note = "Target of the ARM-to-Thumb audio veneer at 0x08318C30."
+
+[[extra_func]]
+addr = 0x030056BC
+source_addr = 0x083190FC
+mode = "arm"
+note = "Verified exact ROM backing in five live IWRAM snapshots."
+
+# 0x030054B0 (HQ audio mixer entry) intentionally NOT declared: self-modifying IWRAM
+# code (runtime overwrites NOP slots at 0x03005474..0x030054A4). Baking it in would
+# freeze unpatched NOPs and break HQ audio — see phase2 notes. It stays on
+# interpreter/self-heal until a RAM overlay or native audio hook replaces it.
+# shortcut: interpreter fallback for the mixer, upgrade when RAM overlay lands.
+
+# IWRAM functions from self-heal miss log (high volume)
+[[extra_func]]
+addr = 0x030056D4
+mode = "arm"
+note = "Bridged x362. Mutable code in IWRAM."
+
+# Stable crash fix: STRICT_STATIC dispatch miss at this PC
+[[extra_func]]
+addr = 0x0809E490
+mode = "thumb"
+note = "Stable crash PC - STRICT_STATIC dispatch miss. Add reviewed static discovery."
+
+# Remaining standalone misses from self-heal log (low volume, add as extra_func)
+[[extra_func]]
+addr = 0x08001170
+mode = "thumb"
+note = "Bridged x1"
+
+[[extra_func]]
+addr = 0x08007718
+mode = "thumb"
+note = "Bridged x1"
+
+[[extra_func]]
+addr = 0x08026D28
+mode = "thumb"
+note = "Bridged x1"
+
+[[extra_func]]
+addr = 0x08027280
+mode = "thumb"
+note = "Bridged x1"
+
+[[extra_func]]
+addr = 0x08027288
+mode = "thumb"
+note = "Bridged x1"
+
+[[extra_func]]
+addr = 0x08048898
+mode = "thumb"
+note = "Bridged x3 - strict-static diagnostic stop in Working"
+
+[[extra_func]]
+addr = 0x080488FA
+mode = "thumb"
+note = "Bridged x3"
+
+[[extra_func]]
+addr = 0x080493C8
+mode = "thumb"
+note = "Bridged x6"
+
+[[extra_func]]
+addr = 0x080627E0
+mode = "thumb"
+note = "Bridged x1"
+
+[[extra_func]]
+addr = 0x08062804
+mode = "thumb"
+note = "Bridged x1"
+
+[[extra_func]]
+addr = 0x08062984
+mode = "thumb"
+note = "Bridged x6"
+
+[[extra_func]]
+addr = 0x0806298C
+mode = "thumb"
+note = "Bridged x8"
+
+[[extra_func]]
+addr = 0x08068B40
+mode = "thumb"
+note = "Bridged x1"
+
+[[extra_func]]
+addr = 0x08068B4E
+mode = "thumb"
+note = "Bridged x1"
+
+[[extra_func]]
+addr = 0x08068CB8
+mode = "thumb"
+note = "Bridged x42"
+
+[[extra_func]]
+addr = 0x08068CCC
+mode = "thumb"
+note = "Bridged x40"
+
+[[extra_func]]
+addr = 0x08068DAC
+mode = "thumb"
+note = "Bridged x1"
+
+[[extra_func]]
+addr = 0x08068DB8
+mode = "thumb"
+note = "Bridged x1"
+
+[[extra_func]]
+addr = 0x080693AC
+mode = "thumb"
+note = "Bridged x38"
+
+[[extra_func]]
+addr = 0x080693B2
+mode = "thumb"
+note = "Bridged x2"
+
+[[extra_func]]
+addr = 0x08069728
+mode = "thumb"
+note = "Bridged x1"

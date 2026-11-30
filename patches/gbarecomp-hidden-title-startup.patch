@@ -1,0 +1,219 @@
+diff --git a/src/runtime/host_window.cpp b/src/runtime/host_window.cpp
+index 514d403..32f5b31 100644
+--- a/src/runtime/host_window.cpp
++++ b/src/runtime/host_window.cpp
+@@ -484,6 +484,7 @@ struct Backend {
+     bool expanded_view = false;  // native games retain the historical SDL path
+     bool resize_driven_view = false;
+     bool freely_resizable_window = false;
++    bool reveal_startup = false;
+     bool linear_filter = false;
+     bool sharp_filter = false;
+ 
+@@ -1765,7 +1766,7 @@ bool HostWindow::is_available() { return true; }
+ bool HostWindow::open(int scale, int base_w, int base_h, const char* title,
+                       const char* screen, bool linear_filter, bool sharp_filter,
+                       bool resize_driven_view,
+-                      bool freely_resizable_window) {
++                      bool freely_resizable_window, bool start_hidden) {
+     if (open_) return true;
+     if (scale < 1) scale = 1;
+     if (base_w < 1) base_w = 240;
+@@ -1852,7 +1853,8 @@ bool HostWindow::open(int scale, int base_w, int base_h, const char* title,
+     const int win_h = base_h * scale;
+     const char* hidden_env = std::getenv("GBARECOMP_WINDOW_HIDDEN");
+     const bool hidden_window = hidden_env && *hidden_env && *hidden_env != '0';
+-    Uint32 window_flags = (hidden_window ? SDL_WINDOW_HIDDEN : SDL_WINDOW_SHOWN) |
++    b->reveal_startup = start_hidden && !hidden_window;
++    Uint32 window_flags = (hidden_window || start_hidden ? SDL_WINDOW_HIDDEN : SDL_WINDOW_SHOWN) |
+         ((b->expanded_view || b->resize_driven_view ||
+           b->freely_resizable_window)
+              ? static_cast<Uint32>(SDL_WINDOW_RESIZABLE) : Uint32{0});
+@@ -2324,6 +2326,15 @@ void HostWindow::push_audio_samples(const int16_t* samples, std::size_t count) {
+     push_audio_block(samples, count, 65536u);
+ }
+ 
++bool HostWindow::reveal_startup() {
++    if (!open_ || !impl_) return false;
++    auto* b = static_cast<Backend*>(impl_);
++    if (!b->reveal_startup) return false;
++    b->reveal_startup = false;
++    SDL_ShowWindow(b->window);
++    return true;
++}
++
+ void HostWindow::set_title(const char* title) {
+     if (!open_ || !impl_ || !title) return;
+     auto* b=static_cast<Backend*>(impl_);
+@@ -3616,12 +3627,13 @@ bool HostWindow::open(int /*scale*/, int /*base_w*/, int /*base_h*/,
+                       const char* /*title*/, const char* /*screen*/,
+                       bool /*linear_filter*/, bool /*sharp_filter*/,
+                       bool /*resize_driven_view*/,
+-                      bool /*freely_resizable_window*/) {
++                      bool /*freely_resizable_window*/, bool /*start_hidden*/) {
+     std::fprintf(stderr,
+                  "host_window: built without SDL2; --window unavailable\n");
+     return false;
+ }
+ 
++bool HostWindow::reveal_startup() { return false; }
+ void HostWindow::close() { open_ = false; }
+ void HostWindow::set_title(const char*) {}
+ 
+diff --git a/src/runtime/host_window.h b/src/runtime/host_window.h
+index 5c59fd8..c8df343 100644
+--- a/src/runtime/host_window.h
++++ b/src/runtime/host_window.h
+@@ -60,7 +60,9 @@ public:
+               const char* title = "gbarecomp", const char* screen = nullptr,
+               bool linear_filter = false, bool sharp_filter = false,
+               bool resize_driven_view = false,
+-              bool freely_resizable_window = false);
++              bool freely_resizable_window = false,
++              bool start_hidden = false);
++    bool reveal_startup();
+     void close();
+     void set_title(const char* title);
+     bool is_open() const { return open_; }
+diff --git a/src/runtime/runtime.cpp b/src/runtime/runtime.cpp
+index 1d17757..2068b59 100644
+--- a/src/runtime/runtime.cpp
++++ b/src/runtime/runtime.cpp
+@@ -3168,6 +3168,10 @@ int run_game(int argc, char** argv, const RunOptions& opts) {
+     // the Windows timer-resolution bump doesn't apply to headless/TCP
+     // batch runs (which intentionally run uncapped).
+     std::optional<FramePacer> pacer;
++    const char* startup_input_replay = std::getenv("GBARECOMP_INPUT_REPLAY");
++    bool startup_pending = args.window && opts.startup_ready && args.load_state.empty() &&
++        args.replay_diagnostic.empty() && !opts.resume_suspend_state_on_launch &&
++        !(startup_input_replay && *startup_input_replay);
+     // Windowed observe-mode TCP (see Args::tcp_observe_port). Savestate
+     // requests from its thread are executed by the main loop at the next
+     // present, the only point where machine state is consistent.
+@@ -3244,7 +3248,7 @@ int run_game(int argc, char** argv, const RunOptions& opts) {
+                       runtime_title,
+                       args.screen.empty() ? nullptr : args.screen.c_str(),
+                       args.linear_filter, args.sharp_filter,
+-                      resize_view_enabled, opts.freely_resizable_window)) {
++                      resize_view_enabled, opts.freely_resizable_window, startup_pending)) {
+             gbarecomp::overlay_loader_shutdown();
+             runtime_shutdown();
+             return 1;
+@@ -3322,7 +3326,7 @@ int run_game(int argc, char** argv, const RunOptions& opts) {
+                          "(reads, touch_*, game commands, queued savestates; no step)\n",
+                          observe_port);
+         }
+-        if (args.fullscreen) win.set_fullscreen(args.fullscreen);
++        if (args.fullscreen && !startup_pending) win.set_fullscreen(args.fullscreen);
+         win.set_volume(args.volume);
+         win.set_fps_readout(opts.show_fps_by_default);
+ #if defined(GBARECOMP_RUNTIME_UI)
+@@ -3848,8 +3852,12 @@ int run_game(int argc, char** argv, const RunOptions& opts) {
+ 
+     auto pump_host_input = [&]() {
+         if (!args.window) return;
+-        capture_rewind_point();
++        if (!startup_pending) capture_rewind_point();
+         auto ev = win.pump();
++        if (startup_pending) {
++            host_quit = host_quit || ev.quit;
++            return;
++        }
+         if (observer) {
+             // Observe-mode TCP savestate requests run here, at a present
+             // boundary on the guest thread.
+@@ -4233,7 +4241,34 @@ int run_game(int argc, char** argv, const RunOptions& opts) {
+ #if defined(GBARECOMP_WEB_HOST)
+     uint64_t host_audio_state_epoch = g_runtime_state_epoch;
+ #endif
++    const auto startup_begin = std::chrono::steady_clock::now();
++    auto finish_hidden_startup = [&](uint64_t frame) {
++        if (!startup_pending) return false;
++        const bool ready = opts.startup_ready();
++        const auto elapsed = std::chrono::steady_clock::now() - startup_begin;
++        if (!ready && frame < 2400 && elapsed < std::chrono::seconds(12)) return false;
++        startup_pending = false;
++        bus.audio().discard_playback();
++        if (pacer) pacer->reset();
++        std::fprintf(stderr, "startup_title_%s frame=%llu seconds=%.3f\n",
++                     ready ? "ready" : "timeout", static_cast<unsigned long long>(frame),
++                     std::chrono::duration<double>(elapsed).count());
++        return true;
++    };
++    auto present_window_frame = [&](bool reveal) {
++        present_live_frame();
++        // Some SDL renderers defer a hidden swap. Present the same frame
++        // again after showing it so the first visible frame has its pixels.
++        if (reveal && win.reveal_startup()) {
++            if (args.fullscreen) win.set_fullscreen(args.fullscreen);
++            present_live_frame();
++        }
++    };
+     auto drain_host_audio = [&]() {
++        if (startup_pending) {
++            bus.audio().discard_playback();
++            return;
++        }
+         int16_t audio_buf[2048];
+ #if defined(GBARECOMP_WEB_HOST)
+         if (host_audio_state_epoch != g_runtime_state_epoch) {
+@@ -4545,9 +4580,10 @@ int run_game(int argc, char** argv, const RunOptions& opts) {
+                 uint64_t fp_t3 = 0;
+                 uint64_t fp_t4 = 0;
+                 if (phase_active) fp_t0 = FramePhaseRing::now_ns();
+-                const bool present_frame = !fast_forward_active ||
+-                    (frame % static_cast<uint64_t>(
+-                         fast_forward_multiplier) == 0);
++                const bool reveal_startup = finish_hidden_startup(frame);
++                const bool present_frame = !startup_pending && (reveal_startup ||
++                    !fast_forward_active || (frame % static_cast<uint64_t>(
++                         fast_forward_multiplier) == 0));
+                 if (present_frame) {
+                     const bool view_changed = sync_resize_driven_view();
+                     if (ppu.has_latched_framebuffer() && !view_changed) {
+@@ -4563,7 +4599,7 @@ int run_game(int argc, char** argv, const RunOptions& opts) {
+                     }
+                 }
+                 if (phase_active) fp_t1 = FramePhaseRing::now_ns();
+-                if (present_frame) present_live_frame();
++                if (present_frame) present_window_frame(reveal_startup);
+                 if (phase_active) fp_t2 = FramePhaseRing::now_ns();
+                 drain_host_audio();
+                 // Windowed present-in-place stays inside one step_once() for
+@@ -4986,9 +5022,10 @@ int run_game(int argc, char** argv, const RunOptions& opts) {
+                 uint64_t fp_t3 = 0;
+                 uint64_t fp_t4 = 0;
+                 if (phase_active) fp_t0 = FramePhaseRing::now_ns();
+-                const bool present_frame = !fast_forward_active ||
+-                    (frame % static_cast<uint64_t>(
+-                         fast_forward_multiplier) == 0);
++                const bool reveal_startup = finish_hidden_startup(frame);
++                const bool present_frame = !startup_pending && (reveal_startup ||
++                    !fast_forward_active || (frame % static_cast<uint64_t>(
++                         fast_forward_multiplier) == 0));
+                 if (present_frame) {
+                     const bool view_changed = sync_resize_driven_view();
+                     if (ppu.has_latched_framebuffer() && !view_changed) {
+@@ -5004,7 +5041,7 @@ int run_game(int argc, char** argv, const RunOptions& opts) {
+                     }
+                 }
+                 if (phase_active) fp_t1 = FramePhaseRing::now_ns();
+-                if (present_frame) present_live_frame();
++                if (present_frame) present_window_frame(reveal_startup);
+                 // Framedump (capture runs only) is attributed to present_us.
+                 if (framedump_dir && frame >= framedump_start &&
+                     framedump_written < framedump_max) {
+diff --git a/src/runtime/runtime.h b/src/runtime/runtime.h
+index 7e086e4..36c6291 100644
+--- a/src/runtime/runtime.h
++++ b/src/runtime/runtime.h
+@@ -120,6 +120,9 @@ struct RunOptions {
+     // native game image aspect-correct with letter/pillar boxing.
+     bool freely_resizable_window = false;
+ 
++    // For a cold windowed boot, reveal after this completed guest frame.
++    bool (*startup_ready)() = nullptr;
++
+     // Player-facing diagnostics. The counter reports actual presents per
+     // second in the native window title; games may ship it enabled while
+     // retaining the shared hotkey/menu toggle.

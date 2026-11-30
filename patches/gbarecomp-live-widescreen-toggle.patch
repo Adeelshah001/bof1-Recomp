@@ -1,0 +1,208 @@
+diff --git a/src/runtime/host_window.cpp b/src/runtime/host_window.cpp
+--- a/src/runtime/host_window.cpp
++++ b/src/runtime/host_window.cpp
+@@ -3425,6 +3425,8 @@
+             // keycodes are contiguous, so slot = sym - F1 + 1.
+             SDL_Keycode sym = e.key.keysym.sym;
+             Uint16 mods = e.key.keysym.mod;
++            if (sym == SDLK_F10 && !(mods & (KMOD_CTRL | KMOD_ALT | KMOD_SHIFT | KMOD_GUI)))
++                ev.toggle_widescreen = !ev.toggle_widescreen;
+             if (sym == SDLK_ESCAPE) {
+                 ev.quit = true;
+             } else if (sym >= SDLK_F1 && sym <= SDLK_F9) {
+diff --git a/src/runtime/host_window.h b/src/runtime/host_window.h
+--- a/src/runtime/host_window.h
++++ b/src/runtime/host_window.h
+@@ -231,6 +231,7 @@
+         // the run loop, volume adjusts pushed-sample gain, FPS toggles the
+         // title-bar readout.
+         bool     toggle_fullscreen = false;
++        bool     toggle_widescreen = false;
+         bool     toggle_pause = false;
+         bool     window_bigger = false;
+         bool     window_smaller = false;
+diff --git a/src/runtime/runtime.h b/src/runtime/runtime.h
+--- a/src/runtime/runtime.h
++++ b/src/runtime/runtime.h
+@@ -122,6 +122,9 @@
+ 
+     // For a cold windowed boot, reveal after this completed guest frame.
+     bool (*startup_ready)() = nullptr;
++
++    // F10 switches between fixed 240- and 284-pixel views for this title.
++    bool enable_widescreen_toggle = false;
+ 
+     // Player-facing diagnostics. The counter reports actual presents per
+     // second in the native window title; games may ship it enabled while
+diff --git a/src/runtime/runtime.cpp b/src/runtime/runtime.cpp
+--- a/src/runtime/runtime.cpp
++++ b/src/runtime/runtime.cpp
+@@ -228,6 +228,7 @@
+     // legacy `widescreen=N` inputs are converted immediately to 240 + 2*N so
+     // there is never a second source of truth downstream.
+     int view_width = 240;
++    bool view_width_set = false;
+     // Opt-in policy where the window drawable aspect selects view_width live.
+     // Authorization remains game-owned through RunOptions::resize_driven_view.
+     bool resize_view = false;
+@@ -489,6 +490,52 @@
+     }
+     *out = static_cast<int>(v);
+     return true;
++}
++
++constexpr unsigned kFixedWidescreenWidth = (160 * 16 + 4) / 9;
++
++// Read or replace the one title-owned key while preserving other settings.
++int widescreen_preference(const std::string& path, int update = -1) {
++    std::ifstream input(path);
++    std::error_code ec;
++    if (!input && (std::filesystem::exists(path, ec) || ec)) return -1;
++    const std::string setting = "widescreen = " + std::to_string(update) + "\n";
++    std::string kept, raw;
++    bool video = false;
++    bool inserted = false;
++    int saved = -1;
++    while (std::getline(input, raw)) {
++        const std::string line = trim(strip_comment(raw));
++        if (!line.empty() && line.front() == '[') {
++            const auto end = line.find(']');
++            video = end != std::string::npos &&
++                lower_ascii(trim(std::string_view(line).substr(1, end - 1))) == "video";
++            if (video && update >= 0 && !inserted) {
++                kept += raw + "\n" + setting;
++                inserted = true;
++                continue;
++            }
++        }
++        const auto eq = line.find('=');
++        if (video && eq != std::string::npos &&
++            lower_ascii(trim(std::string_view(line).substr(0, eq))) == "widescreen") {
++            const auto value = trim(std::string_view(line).substr(eq + 1));
++            if (value == "0" || value == "1") saved = value[0] - '0';
++            continue;
++        }
++        if (update >= 0) kept += raw + '\n';
++    }
++    if (input.bad()) return -1;
++    if (update < 0) return saved;
++    input.close();  // Windows must release the original before replacement.
++    if (!inserted) kept += "\n[Video]\n" + setting;
++    const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
++    const std::string temporary = path + ".video-" + std::to_string(stamp) + ".tmp";
++    std::ofstream output(temporary, std::ios::binary);
++    output << kept;
++    output.close();
++    if (!output || !debug::replace_file_preserving(temporary, path, nullptr)) return -1;
++    return update;
+ }
+ 
+ bool parse_float(std::string_view text, float* out) {
+@@ -1033,6 +1080,7 @@
+                 if (err) *err = "invalid --view-width value (expected >= 240)";
+                 return false;
+             }
++            args->view_width_set = true;
+             continue;
+         }
+         if (s == "--resize-view") {
+@@ -1072,6 +1120,7 @@
+                 if (err) *err = "invalid --widescreen value (expected >= 0)";
+                 return false;
+             }
++            args->view_width_set = true;
+             continue;
+         }
+         if (s == "--save" || s == "--save-path") {
+@@ -1782,6 +1831,19 @@
+     if (const char* e = std::getenv("GBARECOMP_VIEW_ZOOM")) {
+         const float z = static_cast<float>(std::atof(e));
+         if (z >= 0.25f && z <= 4.0f) args.view_zoom = z;
++    }
++    const bool widescreen_toggle_enabled = args.window && opts.enable_widescreen_toggle &&
++        opts.max_view_width >= kFixedWidescreenWidth && !mod_controls_view &&
++        args.replay_diagnostic.empty();
++    const std::string widescreen_config = widescreen_toggle_enabled
++        ? (std::filesystem::path(argv[0]).parent_path() / "config.ini").string()
++        : std::string{};
++    if (widescreen_toggle_enabled && !args.view_width_set && !args.view_mode_set) {
++        const int saved = widescreen_preference(widescreen_config);
++        if (saved >= 0) {
++            args.view_width = saved ? kFixedWidescreenWidth : 240u;
++            args.resize_view = false;
++        }
+     }
+     const bool density_view =
+         args.view_density || opts.resize_view_sizing == RunOptions::ViewSizing::Density;
+@@ -3107,7 +3169,28 @@
+         live_fb.assign(ppu.render_bytes(), 0);
+         return true;
+     };
++    bool widescreen_toggle_pending = false;
+     auto sync_resize_driven_view = [&]() -> bool {
++        if (widescreen_toggle_pending && win.is_open()) {
++            widescreen_toggle_pending = false;
++            const bool enable = !ppu.view_expanded();
++            const auto geometry = resolve_view_geometry(enable ? kFixedWidescreenWidth : 240u,
++                opts.max_view_width, false, gba::GbaPpu::kMaxRenderWidth);
++            if (!apply_runtime_view_geometry(geometry)) return false;
++            if (resize_view_enabled) {
++                resize_view_enabled = false;
++                win.set_resize_driven_view(false);
++            }
++#if defined(GBARECOMP_RUNTIME_UI)
++            runtime_ui_context.view_mode_dirty = false;
++            runtime_ui_context.view_mode = enable ? RECOMP_RUNTIME_UI_VIEW_FIXED_16_9
++                                                  : RECOMP_RUNTIME_UI_VIEW_NATIVE;
++#endif
++            const bool saved = widescreen_preference(widescreen_config, enable ? 1 : 0) >= 0;
++            std::fprintf(stderr, "widescreen_toggle width=%u height=%u saved=%u\n",
++                         ppu.render_width(), ppu.render_height(), unsigned(saved));
++            return true;
++        }
+ #if defined(GBARECOMP_RUNTIME_UI)
+         if (runtime_ui_context.view_mode_dirty && win.is_open()) {
+             runtime_ui_context.view_mode_dirty = false;
+@@ -3770,12 +3853,14 @@
+     // as HostWindow input without depending on desktop focus or synthetic OS
+     // modifier state. Format:
+     //   GBARECOMP_ASSIST_SCRIPT="1:fast_on;600:fast_off;620:save1;"
++    // A title with the F10 toggle can also use "N:widescreen".
+     //                           "700:load1;800:rewind"
+     // Pump indices never move backward when a state is loaded, so a script
+     // cannot accidentally replay earlier actions after a restore.
+     enum class AssistScriptAction {
+         FastOn,
+         FastOff,
++        Widescreen,
+         Save,
+         Load,
+         Rewind,
+@@ -3817,6 +3902,8 @@
+                 event.action = AssistScriptAction::FastOn;
+             } else if (action == "fast_off") {
+                 event.action = AssistScriptAction::FastOff;
++            } else if (action == "widescreen" && widescreen_toggle_enabled) {
++                event.action = AssistScriptAction::Widescreen;
+             } else if (action == "rewind") {
+                 event.action = AssistScriptAction::Rewind;
+             } else if (action.rfind("save", 0) == 0 ||
+@@ -3894,6 +3981,9 @@
+                     break;
+                 case AssistScriptAction::FastOff:
+                     assist_script_fast = false;
++                    break;
++                case AssistScriptAction::Widescreen:
++                    ev.toggle_widescreen = !ev.toggle_widescreen;
+                     break;
+                 case AssistScriptAction::Save:
+                     ev.save_slot = event.slot;
+@@ -4027,6 +4117,8 @@
+ #endif
+         fast_forward_active = assist_tools_enabled() &&
+                               (ev.fast_forward || fast_forward_latched);
++        if (widescreen_toggle_enabled && ev.toggle_widescreen)
++            widescreen_toggle_pending = !widescreen_toggle_pending;
+         // System hotkeys (config.ini [KeyMap], rebindable in the launcher).
+         if (ev.toggle_fullscreen) {
+             // Toggle between windowed and the configured mode. A session

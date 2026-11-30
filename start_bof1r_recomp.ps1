@@ -1,0 +1,166 @@
+[CmdletBinding()]
+param()
+
+$ErrorActionPreference = 'Stop'
+$root = $PSScriptRoot
+$local = Join-Path $root 'LocalBuild'
+$roms = Join-Path $local 'roms'
+$cli = Join-Path $local 'cli'
+$framework = Join-Path $local 'gbarecomp'
+$output = Join-Path $local 'BOF1R_Recomp'
+$build = Join-Path $local 'build'
+$buildOutput = Join-Path $root 'Build'
+$dataDirectory = Join-Path $root 'game-data'
+
+function Invoke-Checked($Program, [string[]]$Arguments) {
+    & $Program @Arguments
+    if ($LASTEXITCODE -ne 0) { throw "$Program exited with code $LASTEXITCODE." }
+}
+
+function Assert-Hash($Path, $Expected, $Algorithm = 'SHA1') {
+    if ((Get-FileHash -LiteralPath $Path -Algorithm $Algorithm).Hash -ne $Expected) {
+        throw "Unexpected $Algorithm for $Path. Expected $Expected."
+    }
+}
+
+function Apply-ImprovedPatch([byte[]]$Rom, [byte[]]$Patch) {
+    $ascii = [System.Text.Encoding]::ASCII
+    if ($Patch.Length -lt 8 -or $ascii.GetString($Patch, 0, 5) -cne 'PATCH') {
+        throw 'Invalid IPS header.'
+    }
+
+    $i = 5
+    while ($i + 3 -le $Patch.Length) {
+        if ($ascii.GetString($Patch, $i, 3) -ceq 'EOF') {
+            if ($i + 3 -ne $Patch.Length) { throw 'Unexpected IPS data after EOF.' }
+            return
+        }
+        if ($i + 5 -gt $Patch.Length) { throw 'Truncated IPS record.' }
+        $offset = ([int]$Patch[$i] -shl 16) -bor ([int]$Patch[$i + 1] -shl 8) -bor $Patch[$i + 2]
+        $count = ([int]$Patch[$i + 3] -shl 8) -bor $Patch[$i + 4]
+        $i += 5
+
+        if ($count -eq 0) {
+            if ($i + 3 -gt $Patch.Length) { throw 'Truncated IPS repeat record.' }
+            $repeat = ([int]$Patch[$i] -shl 8) -bor $Patch[$i + 1]
+            if ($repeat -eq 0 -or $offset + $repeat -gt $Rom.Length) { throw 'Invalid IPS repeat extent.' }
+            for ($j = 0; $j -lt $repeat; $j++) { $Rom[$offset + $j] = $Patch[$i + 2] }
+            $i += 3
+        } else {
+            if ($i + $count -gt $Patch.Length -or $offset + $count -gt $Rom.Length) {
+                throw 'Invalid IPS record extent.'
+            }
+            [Array]::Copy($Patch, $i, $Rom, $offset, $count)
+            $i += $count
+        }
+    }
+    throw 'Missing IPS EOF.'
+}
+
+# Ensure directories exist
+New-Item -ItemType Directory -Force -Path $roms, $cli, $output, $buildOutput, $dataDirectory | Out-Null
+
+# Extract and patch ROM
+$stockName = 'Breath of Fire (USA).gba'
+$patchName = 'Breath of Fire Improved 2.2.ips'
+Invoke-Checked tar.exe @('-xf', (Join-Path $root 'Breath of Fire (USA).zip'), '-C', $roms, $stockName)
+Invoke-Checked tar.exe @('-xf', (Join-Path $root 'Breath of Fire Improved (GBA) - RHDN 3214.7z'), '-C', $roms, $patchName)
+$stock = Join-Path $roms $stockName
+$patch = Join-Path $roms $patchName
+$bios = Join-Path $root 'gba_bios.bin'
+Assert-Hash $stock 'b30533f68037b47d5439bab0182169e4a643a38d'
+Assert-Hash $patch 'bae4a2bbbef02b780f90af9ac3bc8c35a0112289'
+Assert-Hash $bios '300c20df6731a33952ded8c436f7f186d25d3492'
+
+$buffer = [IO.File]::ReadAllBytes($stock)
+Apply-ImprovedPatch $buffer ([IO.File]::ReadAllBytes($patch))
+$sha1 = [Security.Cryptography.SHA1]::Create()
+try { $patchedHash = [BitConverter]::ToString($sha1.ComputeHash($buffer)).Replace('-', '') }
+finally { $sha1.Dispose() }
+if ($patchedHash -ne '9344dcd2c815e6a5f54ead51dc45d734c3141506') { throw 'Patched ROM SHA-1 mismatch.' }
+$patched = Join-Path $roms 'bof1_improved_usa.gba'
+[IO.File]::WriteAllBytes($patched, $buffer)
+Write-Host "Verified patched USA ROM ($patchedHash)."
+
+foreach ($asset in $patched, $bios) {
+    $name = Split-Path -Leaf $asset
+    $destination = Join-Path $dataDirectory $name
+    if (-not (Test-Path -LiteralPath $destination)) { [IO.File]::Copy($asset, $destination) }
+    Assert-Hash $destination (Get-FileHash -Algorithm SHA1 -LiteralPath $asset).Hash
+}
+
+# Copy game.toml to build output with paths fixed for Build/ directory
+$gameToml = Get-Content -LiteralPath (Join-Path $root 'game.toml') -Raw
+$gameToml = $gameToml -replace 'path = "game-data/', 'path = "../game-data/'
+[IO.File]::WriteAllText((Join-Path $buildOutput 'game.toml'), $gameToml)
+
+# Copy config.ini to build output
+Copy-Item -LiteralPath (Join-Path $root 'config.ini') -Destination (Join-Path $buildOutput 'config.ini') -Force
+
+# Fetch/verify GBARecomp framework
+$frameworkRevision = 'c1a5fda36fb41c2fcba6c901692006ac69d50555'
+if (-not (Test-Path -LiteralPath (Join-Path $framework '.git'))) {
+    Invoke-Checked git @('-c', 'core.longpaths=true', 'clone', '--branch', 'v0.4.1', '--depth', '1',
+        'https://github.com/mstan/gbarecomp.git', $framework)
+}
+$revision = git -C $framework rev-parse HEAD
+if ($LASTEXITCODE -ne 0 -or $revision -ne $frameworkRevision) { throw "Expected GBARecomp $frameworkRevision." }
+foreach ($patchName in 'gbarecomp-stage2-overlay-76936bd.patch', 'gbarecomp-hidden-title-startup.patch',
+    'gbarecomp-wide-blank-margins.patch', 'gbarecomp-live-widescreen-toggle.patch', 'gbarecomp-bof1r-fixes.patch') {
+    $frameworkPatch = Join-Path $root "patches/$patchName"
+    & git -C $framework apply --reverse --check $frameworkPatch 2>$null
+    if ($LASTEXITCODE -ne 0) { Invoke-Checked git @('-C', $framework, 'apply', $frameworkPatch) }
+}
+if (-not (Test-Path -LiteralPath (Join-Path $framework 'external/arm-recomp-core/CMakeLists.txt'))) {
+    Invoke-Checked git @('-C', $framework, 'submodule', 'update', '--init', '--depth', '1', 'external/arm-recomp-core')
+}
+
+# Fetch/verify SDL2
+$sdlZip = Join-Path $local 'SDL2-devel-2.32.10-VC.zip'
+if (-not (Test-Path -LiteralPath $sdlZip)) {
+    Invoke-Checked curl.exe @('--fail', '--location', '--output', $sdlZip,
+        'https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-devel-2.32.10-VC.zip')
+}
+Assert-Hash $sdlZip 'af347939395a58b365846aaea27391e69f9ec9d4dd650d6ac40802159b418a6e' 'SHA256'
+Invoke-Checked tar.exe @('-xf', $sdlZip, '-C', $local)
+
+# Fetch/verify GBARecomp CLI
+$cliZip = Join-Path $root 'gbarecomp-cli-windows-x86_64.zip'
+Assert-Hash $cliZip '35e0d204026c5d3b13af77e5c02a869b9367f7865e9822c8f8233c6a45a23d9e' 'SHA256'
+Invoke-Checked tar.exe @('-xf', $cliZip, '-C', $cli)
+$core = Join-Path $cli '_internal/gba_recompile-core.exe'
+Invoke-Checked $core @('--rom', $patched, '--config', (Join-Path $root 'game.toml'), '--out', (Join-Path $output 'generated'))
+Invoke-Checked $core @('--bios', $bios, '--config', (Join-Path $framework 'bios/gba_bios.toml'), '--out', (Join-Path $output 'bios'))
+
+# Ensure Visual Studio build tools
+if ((Get-Command cl.exe, cmake.exe, ninja.exe -ErrorAction SilentlyContinue).Count -ne 3) {
+    $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+    $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+    if (-not $vs) { throw 'Visual Studio C++ Build Tools with x64 support are required.' }
+    Import-Module (Join-Path $vs 'Common7/Tools/Microsoft.VisualStudio.DevShell.dll')
+    Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+    $cmakeTools = Join-Path $vs 'Common7/IDE/CommonExtensions/Microsoft/CMake'
+    $env:Path = "$(Join-Path $cmakeTools 'CMake/bin');$(Join-Path $cmakeTools 'Ninja');$env:Path"
+}
+
+# Build
+Invoke-Checked cmake.exe @('-S', $root, '-B', $build, '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release',
+    '-DCMAKE_TRY_COMPILE_CONFIGURATION=Release', "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=$buildOutput")
+Invoke-Checked cmake.exe @('--build', $build, '--target', 'BOF1R', '--parallel', '4')
+
+# Fetch/verify TinyCC for overlay toolchain
+$tccZip = Join-Path $local 'tcc-0.9.27-win64-bin.zip'
+if (-not (Test-Path -LiteralPath $tccZip)) {
+    Invoke-Checked curl.exe @('--fail', '--location', '--output', $tccZip,
+        'https://download.savannah.gnu.org/releases/tinycc/tcc-0.9.27-win64-bin.zip')
+}
+Assert-Hash $tccZip '34a721949a2583fdff725312da092fa0f5f1f284b702e6f811c6954714faabb2' 'SHA256'
+$overlay = Join-Path $buildOutput 'overlay_toolchain'
+if (-not (Test-Path -LiteralPath (Join-Path $overlay 'tcc/tcc.exe'))) {
+    & (Join-Path $framework 'tools/fetch_tcc.ps1') -Toolchain $overlay -EngineRoot $framework -CacheDir $local
+}
+foreach ($header in 'overlay_abi.h', 'overlay_runtime_arm.h') {
+    Copy-Item -LiteralPath (Join-Path $framework "src/runtime/$header") -Destination (Join-Path $overlay "include/$header") -Force
+}
+
+Write-Host "Build complete. Executable at $(Join-Path $buildOutput 'BOF1R.exe')"

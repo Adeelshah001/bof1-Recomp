@@ -1,0 +1,24 @@
+BOF1R - Breath of Fire (GBA) Improved, Windows recomp
+========================================================
+This folder set is the ONE main build. All fixes go here.
+
+Build (on the Windows PC):
+  1. Put your own ROM / patch / BIOS files where the build script expects
+     (it checks them by hash - ROMs and BIOS are NOT in this repo).
+  2. Run: start_bof1r_recomp.ps1
+  3. It applies every patch in patches\ (in its list) and builds BOF1R.exe.
+
+What changed vs the original Drive version (Nov 30):
+  - game.toml: settings reconciled (audio mixer entry removed so HQ audio
+    keeps working; 6 verified jump tables restored).
+  - Save states REMOVED (hotkeys + menu entry gone).
+  - Fast-forward now plays sound.
+  - Save slowdown fix: first-time area data writes are throttled.
+  - Widescreen rules widened: works in any field area on a wide map,
+    not just one room in Drogen.
+
+Notes for all agents: agent-docs\ - read before changing things.
+Nothing gets deleted without Adeel's explicit say-so.
+
+  - The stage2 patch in patches\ is the line-ending-fixed copy, so it
+    applies cleanly on a fresh framework download too.

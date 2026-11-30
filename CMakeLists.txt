@@ -1,0 +1,39 @@
+cmake_minimum_required(VERSION 3.20)
+project(BOF1R LANGUAGES C CXX)
+
+set(GBARECOMP_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/LocalBuild/gbarecomp")
+set(RECOMP_OUTPUT "${CMAKE_CURRENT_SOURCE_DIR}/LocalBuild/BOF1R_Recomp")
+set(GBARECOMP_GENERATED_BIOS_DIR "${RECOMP_OUTPUT}/bios" CACHE PATH "Local BIOS translation")
+set(SDL2_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/LocalBuild/SDL2-2.32.10")
+set(SDL2_INCLUDE_DIR "${SDL2_ROOT}/include" CACHE PATH "SDL2 headers")
+set(SDL2_LIBRARY "${SDL2_ROOT}/lib/x64/SDL2.lib" CACHE FILEPATH "SDL2 x64 import library")
+
+if(NOT EXISTS "${GBARECOMP_ROOT}/CMakeLists.txt"
+   OR NOT EXISTS "${RECOMP_OUTPUT}/generated/dispatch_table.cpp"
+   OR NOT EXISTS "${GBARECOMP_GENERATED_BIOS_DIR}/bios_recompiled.cpp"
+   OR NOT EXISTS "${SDL2_LIBRARY}")
+    message(FATAL_ERROR "Run start_bof1r_recomp.ps1 to prepare the runtime, game, BIOS, and SDL2.")
+endif()
+
+add_subdirectory("${GBARECOMP_ROOT}" gbarecomp_build EXCLUDE_FROM_ALL)
+
+file(GLOB game_sources CONFIGURE_DEPENDS "${RECOMP_OUTPUT}/generated/*.cpp")
+add_library(gbarecomp_game STATIC ${game_sources})
+target_compile_features(gbarecomp_game PRIVATE cxx_std_20)
+target_include_directories(gbarecomp_game PRIVATE
+    "${GBARECOMP_ROOT}/src/armv4t" "${GBARECOMP_ROOT}/src/gba")
+if(MSVC)
+    target_compile_options(gbarecomp_game PRIVATE /O1 /bigobj)
+endif()
+
+add_executable(BOF1R WIN32 src/main.cpp resources.rc)
+if(MSVC)
+    target_link_options(BOF1R PRIVATE /ENTRY:mainCRTStartup)
+endif()
+target_compile_features(BOF1R PRIVATE cxx_std_20)
+target_include_directories(BOF1R PRIVATE "${GBARECOMP_ROOT}/src/gba")
+target_link_gbarecomp_runtime_stack(BOF1R gbarecomp_game)
+add_custom_command(TARGET BOF1R POST_BUILD
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+        "${SDL2_ROOT}/lib/x64/SDL2.dll" "$<TARGET_FILE_DIR:BOF1R>/SDL2.dll"
+    VERBATIM)

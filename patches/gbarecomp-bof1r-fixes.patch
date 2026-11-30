@@ -1,0 +1,110 @@
+diff --git a/src/runtime/host_window.cpp b/src/runtime/host_window.cpp
+index 35a0a0c..ebf5134 100644
+--- a/src/runtime/host_window.cpp
++++ b/src/runtime/host_window.cpp
+@@ -3420,19 +3420,15 @@ HostWindow::Events HostWindow::pump() {
+             g.t_ms = touch_clock_ms();
+             TouchHub::instance().submit_gesture(g);
+         } else if (e.type == SDL_KEYDOWN && e.key.repeat == 0) {
+-            // Edge-triggered hotkeys (ignore key-repeat). F1..F9 are
+-            // save-state slots: plain = load, Shift = save. SDL's F1..F12
+-            // keycodes are contiguous, so slot = sym - F1 + 1.
++            // Edge-triggered hotkeys (ignore key-repeat). Save states are
++            // removed in this build (BOF1R uses real in-game saves only), so
++            // the old F1..F9 slot keys intentionally do nothing.
+             SDL_Keycode sym = e.key.keysym.sym;
+             Uint16 mods = e.key.keysym.mod;
+             if (sym == SDLK_F10 && !(mods & (KMOD_CTRL | KMOD_ALT | KMOD_SHIFT | KMOD_GUI)))
+                 ev.toggle_widescreen = !ev.toggle_widescreen;
+             if (sym == SDLK_ESCAPE) {
+                 ev.quit = true;
+-            } else if (sym >= SDLK_F1 && sym <= SDLK_F9) {
+-                int slot = static_cast<int>(sym - SDLK_F1) + 1;
+-                if (mods & KMOD_SHIFT) ev.save_slot = slot;
+-                else                   ev.load_slot = slot;
+             } else {
+                 // Rebindable system hotkeys (config.ini [KeyMap]).
+                 for (int h = 0; h < HK_COUNT; ++h) {
+diff --git a/src/runtime/runtime.cpp b/src/runtime/runtime.cpp
+index 357bd15..8904387 100644
+--- a/src/runtime/runtime.cpp
++++ b/src/runtime/runtime.cpp
+@@ -3528,17 +3528,6 @@ int run_game(int argc, char** argv, const RunOptions& opts) {
+         // wrote last would silently drop the others.
+         if (opts.launcher_expose_gyro) runtime_ui_extras.push_back(gyro_item);
+ #endif
+-        RecompRuntimeUiItem slot_item{};
+-        slot_item.key         = GBARECOMP_UI_KEY_STATE_SLOT;
+-        slot_item.section     = opts.expose_assist_tools
+-                                    ? "Assist Tools" : "System";
+-        slot_item.label       = "State slot";
+-        slot_item.description = "Slot used by Save state and Load state "
+-                                "(slots 1-9 also have function-key shortcuts).";
+-        slot_item.type        = RECOMP_RUNTIME_UI_INT;
+-        slot_item.minimum     = 1;
+-        slot_item.maximum     = runtime_ui_context.state_slot_count;
+-        slot_item.step        = 1;
+         if (opts.expose_assist_tools) {
+             RecompRuntimeUiItem enabled_item{};
+             enabled_item.key         = GBARECOMP_UI_KEY_ASSIST_ENABLED;
+@@ -3549,7 +3538,6 @@ int run_game(int argc, char** argv, const RunOptions& opts) {
+             enabled_item.type        = RECOMP_RUNTIME_UI_BOOL;
+             runtime_ui_extras.push_back(enabled_item);
+         }
+-        runtime_ui_extras.push_back(slot_item);
+ 
+         if (opts.expose_assist_tools) {
+             RecompRuntimeUiItem save_item{};
+@@ -4374,15 +4362,13 @@ int run_game(int argc, char** argv, const RunOptions& opts) {
+             uint32_t rate = 0;
+             const auto n = bus.audio().drain_sample_block(audio_buf, 2048, rate);
+             if (!n) break;
+-            if (!fast_forward_active) {
+-                gba_mod_audio_mix_at_rate(audio_buf, n, rate);
+-                win.push_audio_block(audio_buf, n, rate);
+-            }
++            gba_mod_audio_mix_at_rate(audio_buf, n, rate);
++            win.push_audio_block(audio_buf, n, rate);
+         }
+ #else
+         uint32_t rate = 0;
+         const auto n = bus.audio().drain_sample_block(audio_buf, 2048, rate);
+-        if (n && !fast_forward_active) {
++        if (n) {
+             gba_mod_audio_mix_at_rate(audio_buf, n, rate);
+             win.push_audio_block(audio_buf, n, rate);
+         }
+diff --git a/src/runtime/runtime_arm_default_aborts.cpp b/src/runtime/runtime_arm_default_aborts.cpp
+index 275663f..e2ca9d2 100644
+--- a/src/runtime/runtime_arm_default_aborts.cpp
++++ b/src/runtime/runtime_arm_default_aborts.cpp
+@@ -47,7 +47,9 @@
+ #include <cstdarg>
+ #include <csignal>
+ #include <cstdint>
++#include <chrono>
+ #include <cstdio>
++#include <cstring>
+ #include <cstdlib>
+ #include <filesystem>
+ #include <map>
+@@ -522,6 +524,19 @@ void self_heal_set_persist_paths(const char* frag_path,
+ }
+ 
+ void self_heal_persist(const char* phase) {
++    // BOF1R fix: debounce the "running" persists. This used to rewrite two
++    // whole report files on the game thread for EVERY first-time missed
++    // function, so entering a new area (a burst of first-time misses) hitched
++    // hard. At most one "running" write per 2 s; the abort/exit writes still
++    // always happen, so no discoveries are lost at shutdown.
++    if (phase && std::strcmp(phase, "running") == 0) {
++        static std::chrono::steady_clock::time_point last{};
++        const auto now = std::chrono::steady_clock::now();
++        if (last.time_since_epoch().count() != 0 &&
++            now - last < std::chrono::seconds(2))
++            return;
++        last = now;
++    }
+     if (!g_persist_frag.empty())
+         write_file_atomically(g_persist_frag, frag_text(), "miss proposal");
+     if (!g_persist_cov.empty())
