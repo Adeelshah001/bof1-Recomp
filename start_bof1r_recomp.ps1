@@ -2,6 +2,11 @@
 param()
 
 $ErrorActionPreference = 'Stop'
+# The patch loop below probes git with commands that are EXPECTED to fail
+# (reverse-check = "is this patch already applied?"). PowerShell 7 turns a
+# failing native command into a fatal error under 'Stop'; turn that off so
+# the probes behave the way the script was written. Harmless on PS 5.1.
+$PSNativeCommandUseErrorActionPreference = $false
 $root = $PSScriptRoot
 $local = Join-Path $root 'LocalBuild'
 $roms = Join-Path $local 'roms'
