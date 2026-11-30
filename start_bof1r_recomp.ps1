@@ -110,6 +110,13 @@ if (-not (Test-Path -LiteralPath (Join-Path $framework '.git'))) {
 }
 $revision = git -C $framework rev-parse HEAD
 if ($LASTEXITCODE -ne 0 -or $revision -ne $frameworkRevision) { throw "Expected GBARecomp $frameworkRevision." }
+# Reset the framework checkout to the exact pinned source before patching.
+# A checkout that was used by hand (or converted to Windows line endings by
+# git) makes the patches fail with "patch does not apply" even though the
+# revision check passed. The framework folder is a build input, re-cloned
+# by this script when missing; the game's own files live outside it.
+Invoke-Checked git @('-C', $framework, 'config', 'core.autocrlf', 'false')
+Invoke-Checked git @('-C', $framework, 'reset', '--hard', 'HEAD')
 foreach ($patchName in 'gbarecomp-stage2-overlay-76936bd.patch', 'gbarecomp-hidden-title-startup.patch',
     'gbarecomp-wide-blank-margins.patch', 'gbarecomp-live-widescreen-toggle.patch', 'gbarecomp-bof1r-fixes.patch') {
     $frameworkPatch = Join-Path $root "patches/$patchName"
