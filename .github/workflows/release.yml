@@ -3,6 +3,7 @@ name: Player release
 on:
   push:
     tags: ['v[0-9]*']
+    branches: ['release/v[0-9]*']
 
 permissions:
   contents: write
@@ -11,23 +12,49 @@ jobs:
   package:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - name: Read release version
+        id: release
+        run: echo "version=${GITHUB_REF_NAME#release/}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v5
+        with:
+          ref: refs/tags/${{ steps.release.outputs.version }}
       - name: Install build tools
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends g++-mingw-w64-x86-64-posix ninja-build
-      - name: Assemble and verify both ZIPs
+      - name: Assemble Linux ZIP
         env:
-          VERSION: ${{ github.ref_name }}
+          VERSION: ${{ steps.release.outputs.version }}
         run: |
-          python3 scripts/package-release.py linux --version "$VERSION" --output dist --cache .release-cache
-          python3 scripts/package-release.py windows --version "$VERSION" --output dist --cache .release-cache --cxx x86_64-w64-mingw32-g++-posix
-          python3 scripts/check-release.py dist/*.zip
-          (cd dist && sha256sum ./*.zip > SHA256SUMS.txt)
+          python3 scripts/package-release.py linux --version "$VERSION" --output "$RUNNER_TEMP/dist" \
+            --cache "$RUNNER_TEMP/release-cache" 2>&1 | tee "$RUNNER_TEMP/package-linux.log"
+      - name: Assemble Windows ZIP
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          python3 scripts/package-release.py windows --version "$VERSION" --output "$RUNNER_TEMP/dist" \
+            --cache "$RUNNER_TEMP/release-cache" --cxx x86_64-w64-mingw32-g++-posix 2>&1 | tee "$RUNNER_TEMP/package-windows.log"
+      - name: Verify both ZIPs
+        run: |
+          python3 scripts/check-release.py "$RUNNER_TEMP"/dist/*.zip 2>&1 | tee "$RUNNER_TEMP/package-check.log"
+          (cd "$RUNNER_TEMP/dist" && sha256sum ./*.zip > SHA256SUMS.txt)
+      - name: Include packaging errors in the run summary
+        if: failure()
+        run: |
+          for log in "$RUNNER_TEMP"/package-*.log; do
+            [ -f "$log" ] || continue
+            printf '### %s\n\n```text\n' "${log##*/}" >> "$GITHUB_STEP_SUMMARY"
+            tail -25 "$log" >> "$GITHUB_STEP_SUMMARY"
+            printf '\n```\n' >> "$GITHUB_STEP_SUMMARY"
+            if grep -qE 'Error:|AssertionError|fatal:' "$log"; then
+              error=$(grep -E 'Error:|AssertionError|fatal:' "$log" | tail -1)
+              printf '::error::%s\n' "${error//%/%25}"
+            fi
+          done
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ github.ref_name }}
+          VERSION: ${{ steps.release.outputs.version }}
         run: |
-          gh release create "$VERSION" dist/*.zip dist/SHA256SUMS.txt \
+          gh release create "$VERSION" "$RUNNER_TEMP"/dist/*.zip "$RUNNER_TEMP/dist/SHA256SUMS.txt" \
             --verify-tag --title "Breath of Fire Recomp $VERSION" --notes-file docs/release-notes.md
