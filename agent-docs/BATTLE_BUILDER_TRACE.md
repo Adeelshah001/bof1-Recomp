@@ -1,0 +1,649 @@
+# Battle background builder — static trace (2026-11-30)
+
+Code reading only; no game was run. Sources: Normmatt disassembly
+(`bof-src/asm/`), the project's Improved USA ROM
+(`roms/bof1_improved_usa.gba`, disassembled directly with
+arm-none-eabi-objdump), and the recomp's generated C
+(`~/rehearsals/battle1/BOF1R/LocalBuild/BOF1R_Recomp/generated/`).
+
+## Read this first: two ROMs, two address layouts
+
+- Normmatt's disassembly is of the **European (En, Fr, De)** ROM
+  (`bof-src/README.md`: builds bof.gba sha1 `FDC7E7B6AB680229DCD159EB4DD7D1967B9E88EE`).
+  Every address in the `.s` files is a **EU** address. EU and USA code is
+  the same game logic, function for function, but **addresses do not carry
+  over** (verified: EU battle functions at 0x080CE018/0x080CE608/0x080CE904
+  do not exist at those addresses in the USA build — zero hits in the
+  generated C and symbol map).
+- All **USA** addresses below were read directly from the project's
+  Improved USA ROM, so they match the game we actually ship.
+
+## Headline finding
+
+**The battle ground is not built by the battle code.** In the USA ROM,
+*no* literal pool in the battle code region (file offsets ≥ 0xC0000, i.e.
+the 0x080Cxxxx+ range that EU `battle.s` covers) references the VRAM BG2
+tilemap (0x06000800), the tilemap staging buffer (0x02019FC0), or either
+palette shadow (0x02020FC0 / 0x020211C0) — pointer scan over the whole ROM:
+staging buffer has 36 pool users, palette shadows 78 + 69, **all** below
+0xC0000. The two apparent 0x06000800 hits ≥ 0xC0000 (0x1A0CA5, 0x1E3185)
+are unaligned data coincidences inside graphics data.
+
+So the ground (tilemap + tiles + palette) is produced by the **engine /
+scene-loading code in the 0x0800xxxx–0x080Bxxxx range (USA)** — the same
+machinery that loads field scenes — and `battle.s` only handles combat,
+actors, UI, sound, and register-shadow pokes. This matches the measured
+behaviour (background follows the current area; the RAM hunt in
+MAP_BUFFER_NOTES.md found no battle-side map buffer).
+
+## Q1 — Which routine builds the BG2 ground tilemap, and from what?
+
+**Not located as a single named routine — trail ends at the engine's
+scene loader (see "where the trail stops").** What is established:
+
+- EU `battle.s` contains **no** write to VRAM 0x06000800 / 0x06004000 and
+  no DMA to palette RAM at all (grep over the whole file: the only DMA3
+  setups are at lines 635, 711, 25379, 26405, 29165, 29198, all accounted
+  for below). The only direct VRAM write in battle init is a *clear*:
+  EU `sub_80CE608` (battle-init orchestrator, called by EU `sub_80CE904`)
+  DMA-fills VRAM **0x06000F80** with 0x0000, 0x40 words (battle.s lines
+  26325–26345, pools at 26405–26406: DMA3 = 0x040000D4, dest 0x06000F80,
+  ctrl 0x81000040) — that is just the last 128 bytes (rows 30–31) of the
+  BG2 tilemap being blanked.
+- EU `sub_80CE018` (battle.s line 25327) DMA-fills the EWRAM staging
+  tilemap buffer **0x02019FC0** with tile entry **0xF1FF**, 0x400 words
+  (ctrl 0x81000400) — the same constant fill the RAM hunt saw live. But
+  its only callers are in `magic.s` (lines 11175, 13384): it is a scratch
+  clear for spell animations, **not** the ground builder.
+- EU `sub_80CFED0` / `sub_80CFF14` (battle.s lines 29137/29170) are a
+  DMA3 save/restore pair swapping 0x5B0 words between EWRAM 0x02004810
+  and IWRAM 0x030025A0 — display-state save around sub-screens, not the
+  ground.
+- Battle UI tilemap drawing uses three blit helpers (EU `sub_80C1F0C`,
+  `sub_80C1FC0`, `sub_80C2048`; battle.s lines 553/645/718) that address
+  screens through a 2-entry descriptor table at EU **0x08216530**
+  (`data/data1.s` line 30888: 0x10 bytes = 2 × {u32 base, u32 width}).
+  These are used all over battle.s for menus/windows — UI only.
+- The engine-side scene loader family (USA) includes a **byte-stream
+  decoder at USA 0x08028D14**: it walks a data stream (cursor in r6,
+  stream base in r9), reads u16 offsets from the stream, and issues
+  CpuFastSet copies whose sizes are `(byte & 0x7F) << 3` words, with a
+  flag test on byte bit 0x80 (objdump of ROM offsets 0x28D14–0x28E2A).
+  It keeps the palette-table base (below) on its stack and reads fields
+  of a caller-supplied record (e.g. `ldrb r2, [r4, #11]`,
+  `ldrh r6, [r0]` via r5). *(Inferred: this is the map/scene data stream
+  decoder — the same one that streams field maps — and the battle ground
+  is one of the things it emits. Not proven for battles specifically.)*
+
+## Q2 — What selects the palette block?
+
+**Found (USA): the palette-bank loader and its table anchor.**
+
+- USA **0x0802411C** is a one-bank palette loader (objdump, ROM offsets
+  0x2411C–0x2414A; pools at 0x2414C/0x24150/0x24154 read from the ROM):
+  - `CpuFastSet` (BIOS SWI 0x0C, stub at USA 0x080A0210) copies **8 words
+    = 32 bytes = one 16-colour bank** from `0x081A0E7C + arg0` (ROM) to
+    `0x02020FC0 + arg1` (EWRAM palette shadow A), then a second
+    CpuFastSet mirrors shadow A → `0x020211C0 + arg1` (shadow B).
+  - Both args are **raw byte offsets** (zero-extended from 16 bits), not
+    indices — the caller does all the arithmetic.
+  - The two shadows are exactly 0x200 apart (0x02020FC0, 0x020211C0):
+    two full 512-byte palette copies. *(Inferred: current palette +
+    fade/backup copy — the engine's fade system works on these.)*
+- The anchor **0x081A0E7C** is the palette region the engine actually
+  references: dozens of literal pools across engine code hold it (ROM
+  offsets 0x2414C, 0x28D60, 0x28FFC, 0x292E0, 0x2B620, 0x2B7A0, 0x3334C,
+  0x3AF90, 0x3B010, 0x6D138, 0x755CC, …). Note this is **0x200 past** the
+  previously measured table start: the grassland scene palette at
+  0x081A1E7C is **anchor + 0x1000** (8 blocks of 512 B from the anchor;
+  block 9 counting from 0x1A0C7C). A scene's bank *n* is loaded by
+  calling the loader with `arg0 = sceneOffset + n*0x20`,
+  `arg1 = n*0x20` *(inferred from the loader's shape; the per-scene
+  caller was not isolated)*.
+- **No pointer to 0x081A0C7C, 0x081A1E7C, or the table base exists
+  anywhere in the USA ROM** (full-ROM word scan) — consistent with
+  everything going through the 0x081A0E7C anchor + computed offsets.
+- The loader has **no direct BL callers** in the ROM (BL scan) — it is
+  reached through a function pointer / dispatch table *(inferred)*.
+- EU side, the battle-init orchestrator EU `sub_80CE608` reads a byte at
+  IWRAM **0x03006B10** (EU) and maps it to values 0x13–0x16 passed to EU
+  `sub_8006AC8` (special cases: byte 0x00, 0x2F, 0x31, 0x33; battle.s
+  lines 26105–26325). EU `sub_80C4B50` reads the ROM area/encounter table
+  at EU **0x08397280** at `[byte + 0x3FF]` and at computed offsets, using
+  the same 0x03006B10 byte. *(Inferred: that byte is the current
+  map/area id the encounter system works from — the same key the scene
+  loader uses to pick the scene record, hence its palette/tiles. The
+  0x13–0x16 values look like music/scene commands, not the palette index
+  itself.)* The USA IWRAM layout differs (no 0x03006B10 pointer exists in
+  the USA ROM), so do not lift the EU RAM address into USA work.
+
+## Q3 — Tileset selection and the decorative patch roll
+
+**Not found.** Established negatives:
+
+- No pointer to the grassland tile start 0x0815E33C exists anywhere in
+  the USA ROM (full-ROM word scan), and no pointer into the surrounding
+  field-tileset region from code — the tileset is reached by computed
+  offset/record field, like the palette. The stream decoder at USA
+  0x08028D14 (Q1) is the kind of code that would emit the tile graphics
+  (it CpuFastSets stream-described chunks), but the battle-specific path
+  was not isolated.
+- The game's small RNG **was** located (EU `sub_8002830`, sub_8002524.s
+  line 401): a 4-byte state at IWRAM **0x03000800** with an index byte at
+  0x03000804 cycling 0–3; each call bumps the index, folds +0x13 into the
+  selected state byte, and returns a byte. It is called all over battle
+  code (damage, AI). **Whether the patch roll uses it is unproven** —
+  no caller was traced to a tilemap-writing loop, because no
+  tilemap-writing loop was found in battle code at all (see headline).
+
+## Q4 — Where is the tint (green −5, blue −6) applied?
+
+**Not found.** Established negatives:
+
+- There is **no** 0x7C00/0x03E0-mask colour math anywhere in the EU
+  disassembly (grep over all of `asm/`), and the USA palette-bank loader
+  (0x0802411C) copies banks **verbatim** — no arithmetic on the colours.
+- The tint is therefore *not* in the bank loader and *not* in any
+  mask-based routine in the disassembly. Remaining candidates, in order:
+  (a) an engine palette pass over shadow A/B that extracts channels with
+  shifts instead of masks (the shift+mask sweep found ~80 candidate
+  functions game-wide — too many to clear by hand here); (b) the fade
+  engine producing the dark variant as a "faded" copy in shadow B
+  (shadow B's 69 pool users were not audited). *(Both inferred
+  candidates, unverified.)*
+
+## Where the trail stops / next steps
+
+1. The battle-side handoff into the engine scene loader was not pinned:
+   the battle state machine (EU `sub_80CEF94`, which calls the init
+   orchestrators EU `sub_80CE904`/`sub_80CE8DC`) passes a scene/map key
+   (the 0x03006B10 byte, EU) to encounter code, but the exact call that
+   makes the engine load the battle scene's graphics was not isolated.
+   Next step: trace callers of USA 0x08028D14 (stream decoder) and of
+   the functions whose pools hold 0x081A0E7C at ROM offsets 0x28D60 /
+   0x292E0, and find which one runs at battle start with the area key.
+2. To find the patch roll: find who writes tile entries into the battle
+   BG2 map *in the engine* — search engine functions that loop over a
+   32-wide grid and call EU `sub_8002830` (RNG) — now a small search
+   because it can be restricted to callers of the stream decoder's
+   output stage.
+3. For the tint: audit writers of palette shadow B (USA 0x020211C0)
+   other than the bank loader's verbatim mirror copy.
+
+## Ruled out (do not re-check)
+
+- A dedicated battle-background table/routine inside `battle.s` — the
+  file's only DMA/VRAM/palette activity is fully accounted for above.
+- Direct pointers to the palette table base, the grassland palette
+  block, or the grassland tiles anywhere in the USA ROM — none exist;
+  all access is anchor (0x081A0E7C) + computed byte offset.
+- The 0x02019FC0 staging-buffer clear (EU `sub_80CE018`) as the builder —
+  it is a magic-animation scratch clear.
+- Mask-based (0x7C00) tint code anywhere in the EU disassembly.
+
+---
+
+# Trace #2 (2026-11-30, later session) — the scene-load family, decoded
+
+Static analysis only, USA ROM, arm-none-eabi-objdump (Thumb) + two
+helper scanners (`tools/trace2/scan_calls.py` — Thumb BL + literal-pool
+scan; `tools/trace2/decode_streams.py` — stream walker). Two claims from
+trace #1 are **corrected** here:
+
+- **0x08028D14 is a palette chunk loader, not the tile/tilemap
+  emitter.** Tiles go through a separate loader (0x08028B94, below).
+- **The bank loader 0x0802411C does have direct Thumb BL callers** —
+  19 of them (0x0801E8AE, 0x0801EA12, 0x0801F304, 0x0801F3DA,
+  0x0801F3E4, 0x0801F3EE, 0x0801F6A8, 0x0801F716, 0x0801F720,
+  0x0801F7EA, 0x0801F8F4, 0x0801F9D8, 0x0801FABA, 0x0801FB9E,
+  0x0801FBA8, 0x0802004C, 0x08024D18, 0x080260B8, 0x08026190).
+  *(Scan result; individual sites not all disassembled. Trace #1's
+  "no BL callers / dispatch only" was wrong.)*
+
+## The global scene record
+
+All scene loading works on one global record in IWRAM:
+
+- Base **0x030023E0**; graphics sub-record at base+0xA0 =
+  **0x03002480**; **MAP_ID (u16) at base+0xA4 = 0x03002484** (matches
+  the rig-measured MAP_ID address).
+- For this record, the palette decoder's index field (sub-record +4)
+  **is** MAP_ID, and its alternate index field (sub-record byte +0xB,
+  RAM 0x0300248B) is a per-scene byte whose ROM source was not traced
+  (see "still missing").
+
+## Q1 — Who calls the decoder 0x08028D14, and with what?
+
+The decoder has exactly **6 Thumb BL call sites**: 0x08010BE2,
+0x080285FA, 0x080287C2, 0x0802921A, 0x0804AE7E, 0x0804AF52. The middle
+three are the scene-load family (fully read); 0x08010BE2 and
+0x0804AE7E/0x0804AF52 were **not** examined.
+
+**Decoder contract** (objdump 0x28D14–0x28E34): args r0 = sub-record
+pointer, r1 = destination byte offset in palette shadow A, r2 = u16
+offset-table base, r3 = stream base. It walks (cmd byte, u16
+src_offset) triples: CpuFastSet copies `(cmd & 0x7F) << 3` words =
+`(cmd & 0x7F) × 32` bytes from **srcbase + src_offset** to shadow A +
+r1 + accumulated; bit 0x80 of cmd = continue. srcbase is read from a
+stack slot indexed by the byte at IWRAM **0x0300169C** whose entry 0
+is the palette anchor **0x081A0E7C** (pool at ROM 0x28D60); entries ≥ 1
+would read uninitialized stack, so the byte is effectively 0 in all
+traced flows *(inferred)*. After the walk it mirrors the loaded 256
+bytes shadow A → shadow B at offset r1 and zeroes colour 0 (first
+2 bytes) of both shadows.
+
+Initial cursor selection inside the decoder:
+- r1 ≥ 0x180 → cursor = u16 at [r2 + sub-record u16 @+4 × 2]
+  (for the global record: [table + MAP_ID × 2]).
+- r1 < 0x180 and flag byte at IWRAM **0x030040EC** ≠ 0 → cursor =
+  u16 at [r2 + sub-record byte @+11 × 2]; plus a side copy
+  ROM[0x080F9760 + sub-record[11]] → EWRAM 0x0202B7AF.
+- r1 < 0x180 and flag == 0 → cursor from helper **0x08028E34**
+  (below).
+
+**0x08028E34 (cursor resolver):** default cursor = table[sub-record
+u16 @+4] (= table[MAP_ID] for the global record). If byte 0x0300169C
+≠ 0 it returns the default at once. Otherwise it applies
+event-dependent overrides from an 11-entry × 6-byte table at ROM
+**0x080AE262** ({u16 map_id, u16 zone, u16 alt_index}): an entry
+matches when its map_id == MAP_ID and its zone == the byte at
+0x030045B1 (zone byte, below); a set event flag (helper 0x08001770)
+then swaps the cursor to table[alt_index]. Special case
+sub-record+4 == 212 (0xD4) consults a byte at EWRAM 0x0202DE82;
+fallback table entry 0x1F3.
+
+**Caller A = 0x080285CC** (record = arg0). Sets [0x03004190] =
+0x02005810, flag byte [0x030040EC] = 1, strh [0x03001670] = 0. Calls:
+decoder(record+0xA0, **dest 0x60 = bank 3**, table **0x0819FEA0**,
+stream **0x081A0A40**); tile loader 0x08028B94(index = byte at
+record+0xAB, table1 0x0819F9E4, stream2 0x0819F3A8); helpers
+0x08028980 / 0x08028A20 (scene-object initializers — they read MAP_ID
+and per-map flag tables at ROM 0x080F0295/0x080F04C4/0x080F0548/
+0x080F0595). Only caller: **0x08073572**, inside function
+0x08073544, which also sets the flag byte, calls 0x080284C0 (scene
+init), 0x0806CE1C, 0x08072FEC, copies a byte from ROM table
+0x08150B3F + [0x0300485E] to EWRAM 0x0202B7AF, then calls A with
+record = **0x030023E0** (the global base).
+
+**Caller B = 0x08028770** (record = arg0). Builds (table, stream)
+pairs from a ROM pointer table at **0x080A62D8** holding exactly 2
+pairs: pair0 = {table 0x0819FAB4, stream 0x0819FF6C}, pair1 = {table
+0x0819F604, stream 0x0819E1B4} (the following words 0x00B20180 /
+0x00110000 are not pointers). Pair chosen by byte 0x0300169C.
+Dest offset r1 = **0x20 (bank 1)** if flag byte 0x030040EC == 0, else
+**0x60 (bank 3)**. Before the decoder it calls **0x08023F5C**
+(player pixel x = ldrh [0x03002AB0+2], y = ldrh [0x03002AB0+6]) and
+stores the returned byte at **0x030045B1** (zone byte, below). Then
+decoder(record+0xA0, r1, pair); tile loader 0x08028B94(index =
+MAP_ID, pair selected from the same table); 0x08028980; 0x08028A20.
+Callers of B: **0x080019E8, 0x0800278A, 0x08067982**.
+
+**Caller C = 0x080291F4** (arg = map id u16). entry = u16 table at
+**0x0821E038**[map_id]; if 0xFFFF, skip; else decoder(record =
+0x03002480, **dest 0x180 = banks 12–15**, table 0x0821E038, stream
+**0x0821E418**), then 0x08029008(ldrh [record+4]). Callers:
+**0x08002790** and **0x08003586** (thin wrapper at 0x08003580).
+
+**Orchestrators:** 0x08002728 (reached via wrapper 0x08002820)
+runs, in order: [0x03004190] = 0x02005810; byte [0x030043F8] =
+(0x08037754(MAP_ID) != 0xFF); 0x080284C0(base); a DMA setup toward
+VRAM 0x06000000; **0x08028770(base)**; **0x080291F4(MAP_ID)**;
+0x0802B7B0; 0x08069088; 0x0803A80C; 0x080591F8; 0x0803D454(MAP_ID)
+unless [base+0xA0] == 4; more scene work. A sibling orchestrator at
+**0x08001970** calls 0x080284C0(base) + 0x08028770(base) +
+0x08033024/0x08003580/0x08001B08/0x0803D454. The 0x08067982 call
+site wraps B in a save/restore of 0x50-byte structs around
+0x080284C0 — consistent with the battle-exit scene-reload path
+*(inferred)*.
+
+**Answer to "is it called during battle setup?": No.** None of the
+decoder's callers, and none of callers A/B/C, sits in battle code;
+all are scene-load paths (field scene entry / transitions / the
+event function 0x08073544 / a save-refresh path). The battle reuses
+the scene loaded when the area was entered — which is exactly why
+the RAM hunt's only large EWRAM rewrites were the battle-**exit**
+reload (the orchestrator re-running), and why the background follows
+the area you are standing in.
+
+## Tile-graphics loader = 0x08028B94
+
+Args: r0 = index, r1 = table1 (u16 offsets), r2 = stream2 base.
+offset = u16 [table1 + index×2]; triple at [stream2 + offset] =
+{u16 subindex, u8 byte2}; 6-byte record at **0x0819D980** +
+subindex×6 = {u24 src_ofs, u8 byte3/flags, u16 size}. If byte3 ≠ 0
+and 0x08037754(index) ≠ 0xFF: size <<= 1 and a copy via 0x080377A8
+happens first. Helper **0x08029268**(0x0815327C + src_ofs, …)
+returns the actual source pointer (a decompressor/expander; sets a
+flag byte when it transforms data). Finally DMA3 is programmed
+(registers at 0x040000D4) from that pointer to **VRAM 0x06004000 +
+((byte2 & 0x7F) << (8 + flag))** with count 0x80000000 |
+(size >> 1). Data base **0x0815327C** (pool at ROM 0x28C68);
+records table **0x0819D980** (pool at ROM 0x28C64).
+
+## Verified decodes (stream walker + record reader, this session)
+
+- **Caller A, index 0:** one chunk — 96 bytes from **anchor +
+  0x1000** → banks 3, 4, 5. This *is* the grassland scene palette
+  block (ROM 0x081A1E7C), so trace #1's "grassland = anchor +
+  0x1000" is now explained mechanically, and the starting scene's
+  sub-record byte +0xB is 0 *(the index that produces it; the byte's
+  own origin is untraced)*.
+- Caller A, indices 1/3: 96 bytes from anchor + 0x1060 → banks 3–5;
+  indices 4/5: bank-level remixes of anchor + 0x1060 / +0x10C0 /
+  +0x1100 / +0x10A0 → banks 3–5. Scene variants are assembled at
+  **bank granularity** from the block region.
+- Caller B pair0, MAP_ID 0 (overworld): 192 bytes from anchor +
+  0x0000 → banks 1–6 (base block; caller A's banks 3–5 land on top
+  when A runs).
+- Caller C, MAP_ID 0: banks 12–15 assembled from 4 scattered banks
+  (anchor + 0x4F00, +0x5120, +0x4720, +0x59A0).
+- **Tiles, caller A index 0:** record → src_ofs 0xB0C0 → ROM
+  **0x0815E33C** — the exact address the earlier byte search found
+  the grassland battle tiles at — size 0x9E0 (79 tiles), byte2 0x30
+  → VRAM 0x06007000. Caller B pair0 index 0: 0x400 bytes from ROM
+  0x0815403C → VRAM 0x06004000.
+
+## Q2 — What computes the palette offset at battle start?
+
+Nothing at battle start (see Q1). At **scene load**, selection is
+entirely table/stream-driven:
+
+- Banks 1–6 base: caller B's stream, index = MAP_ID (via
+  0x08028E34's default), pair by byte 0x0300169C.
+- Banks 3–5 scene overlay: caller A's stream, index = scene
+  sub-record byte +0xB.
+- Banks 12–15: caller C's stream, index = MAP_ID.
+- The "grassland value" is caller A index 0 → the single chunk from
+  anchor + 0x1000.
+
+**Zone byte (new):** 0x08023F5C(x, y) returns the byte at EWRAM
+**0x0202B1C0** + ((y>>8)<<5) + ((x>>8)&0x1F) — a 32-wide grid of
+zone ids over the map in 256-px cells. Caller B refreshes the
+current zone byte at 0x030045B1 on every scene load. A watcher at
+**0x080240BC** recomputes it from the camera position; when it
+changes, the new variant byte v = ROM table **0x081A7A7C**[zone]
+(right after the 55 palette blocks) is stored at 0x030045B2 and
+**0x08028F48(v)** runs: for group 0..3 it reloads **palette banks
+4–7** in *both* shadows from anchor + (byte at
+[0x081A7A7C + 0x100 + (v&3)×64 + group] << 5). Banks 4 (water) and
+5 (rocky) are exactly the banks that differed between the bright
+and dark battles measured earlier — zone-driven bank swaps are
+part of that difference *(the bank-3 part is Q3, still open)*.
+
+## Q3 — Tint audit (green −5, blue −6)
+
+Writers/readers of the shadows, categorized from the literal-pool
+scan (78 A-pools / 69 B-pools from trace #1, re-examined):
+
+- The decoder's A→B mirror (0x08028D14 tail) and the bank loader's
+  A→B mirror (0x0802411C): verbatim.
+- 0x08028F48 (above): writes banks 4–7 of **both** shadows, verbatim
+  from ROM.
+- A palette-effects library at **0x08002C00–0x08005400**: ~12
+  functions reference both shadows in adjacent pool pairs (pools at
+  ROM 0x2C74/0x2CBC, 0x3260/0x32A4, 0x39D4/0x3A1C, 0x3C94/0x3C9C,
+  0x3E10/0x3E14, 0x44B8/0x44BC, 0x4588/0x458C, 0x4698/0x46A0,
+  0x47C8/0x47D0, 0x48E0/0x48E8, 0x49AC/0x49B4, 0x4BC4/0x4BCC,
+  0x52AC/0x52B8, 0x531C/0x5324). One member was read in full:
+  **0x08002E44** steps two packed counters (IWRAM 0x03000806,
+  0x03003FAC) by (+0x300, +0x200) or (−0x300, −0x200) per call —
+  an asymmetric (3:2) fade stepper — and writes derived byte pairs
+  to 0x03001624 / 0x030016AC. The function before 0x08002CCC
+  programs DMA3 to commit shadow A **or** B (selected by a byte at
+  0x030043DC) to palette RAM 0x05000100 (OBJ palette), 0x40 words.
+- **No function read in either trace performs a per-channel
+  constant subtraction on shadow colours.** Combined with trace
+  #1's negative (no 0x7C00-mask math in the disassembly) and with
+  everything else in this system being table/stream-driven, the
+  dark bank-3 variant is **most likely data-assembled** (a stream
+  index selecting different anchor chunks) rather than computed
+  *(inferred)* — but the exact dark bank-3 source was **not**
+  pinned: its 32-byte sequence is not in the ROM (earlier search),
+  and no arithmetic producer was found. Still-open candidates: the
+  three unexamined decoder callers (0x08010BE2, 0x0804AE7E,
+  0x0804AF52) and the unread members of the palette-effects
+  library.
+
+## Q4 — Offline-render recipe: what a capture tool should read
+
+For a scene identified by (MAP_ID, sub-record byte +0xB, zone
+byte), all from the USA ROM:
+
+1. **Palette banks 1–6:** walk caller B's stream — pair table at
+   0x080A62D8 (pair by byte 0x0300169C; pair0 = table 0x0819FAB4 /
+   stream 0x0819FF6C), cursor = table[MAP_ID] (subject to
+   0x08028E34's event overrides), chunks copy from anchor
+   0x081A0E7C + src_offset into banks starting at 1.
+2. **Palette banks 3–5 (scene overlay):** walk caller A's stream
+   (table 0x0819FEA0 / stream 0x081A0A40), cursor =
+   table[sub-record byte +0xB], chunks into banks starting at 3.
+3. **Palette banks 12–15:** walk caller C's stream (table
+   0x0821E038 / stream 0x0821E418), cursor = table[MAP_ID], chunks
+   into banks starting at 12.
+4. **Palette banks 4–7 (zone variant):** v = byte table
+   0x081A7A7C[zone]; bank source for group g = anchor +
+   (byte at [0x081A7A7C + 0x100 + (v&3)×64 + g] << 5).
+5. **Tiles:** for each loader call (caller A: table1 0x0819F9E4 /
+   stream2 0x0819F3A8, index = sub-record byte +0xB; caller B: the
+   pair's table/stream, index = MAP_ID): triple → 6-byte record at
+   0x0819D980 + subindex×6 → tile data at 0x0815327C + src_ofs
+   (via the 0x08029268 expander when byte3 ≠ 0), DMA'd to VRAM
+   0x06004000 + ((byte2 & 0x7F) << (8 + flag)).
+
+**Still missing for a full offline render:**
+1. **The tilemap/layout builder.** None of the traced loaders
+   writes a tilemap — they move palettes and tile graphics only.
+   Who emits the ground layout (and the decorative patch roll)
+   is still unknown; the scene loader's EWRAM outputs measured in
+   the RAM hunt (incl. 0x02019FC0..0x0201A7C0 and
+   0x0201AFC0..0x0201BFC0) are the remaining candidates.
+2. **The ROM source of the scene sub-record byte +0xB**
+   (caller A's index) — set into the scene record from map data
+   by a loader not traced here.
+3. **The dark bank-3 source** (Q3).
+4. Caller B's tile-pair selection reads pairs at
+   [0x080A62D8 + (byte 0x0300169C + MAP_ID) × 8] as the code was
+   read — only 2 pairs exist, so how MAP_ID ≥ 2 scenes pick a
+   pair needs runtime confirmation.
+5. Writers of the variant byte 0x0300169C were not traced
+   (pool refs at ROM 0x28890, 0x28C78, 0x28C98, 0x28D0C, 0x28D64,
+   0x28E84 are all reads in the traced family).
+
+---
+
+# Trace #3 — 2026-11-30 (evening): the tilemap/layout builder FOUND (battle ground)
+
+Method: static disassembly (USA ROM, arm-none-eabi-objdump) + TCP-rig
+confirmation. Rig tools in tools/trace3/ (dis.py, findldr.py,
+findbl.py, pool2func.py, snap_cycle.py, trace_writers.py, wp_drive.py;
+snapshots in trace3/snaps/). Two framework features did the heavy
+lifting: the runtime trace ring (GBARECOMP_RUNTIME_TRACE=1, TCP
+`runtime_trace`) and the mem-write watchpoint
+(GBARECOMP_ABORT_ON_MEM_WRITE_ADDR + GBARECOMP_TRACE_DUMP_DEPTH).
+
+## Corrections to traces #1/#2
+
+- Trace #1's "no pool in the battle code region references the
+  tilemap staging buffer" was WRONG. The staging quarters have ~50
+  pool references ROM-wide, including a battle-region cluster
+  (Q1 pools at ROM 0x80650B4/0x80651AC/0x806520C/0x8065260/0x80652BC;
+  Q2 pools at 0x8063850/0x80640E8; the builder family below).
+- Trace #2's "battles reuse the scene loaded at area entry" holds
+  for PALETTES and TILE GRAPHICS, but NOT for the ground LAYOUT:
+  the layout is built at BATTLE ENTRY (measured, below). That is
+  consistent with trace #2 finding no layout work in the palette/
+  tile loaders — the layout builder is separate battle-setup code.
+
+## The staging area, precisely
+
+EWRAM 0x02019FC0..0x0201BFC0 is 0x2000 bytes = four 32x32 u16
+quarters: Q0 0x02019FC0, Q1 0x0201A7C0, Q2 0x0201AFC0, Q3
+0x0201B7C0 (a 64x32-cell BG workspace). A dirty-block uploader
+(function ending bx lr at 0x0800087C; flags word at IWRAM
+0x03001694) DMAs one quarter per flag bit: bit16 Q0->VRAM
+0x06000000, bit17 Q1->0x06000800, bit18 Q2->0x06001000, bit19
+Q3->0x06001800 (DMA3, 0x400 halfwords each), then clears the bit.
+Right after it (~0x080008B8) a helper DMAs 0x020127A0 -> 0x02011DA0
+(0x500 halfwords), explaining that reload-signature pair (a 2,560 B
+block and its shadow; purpose not pinned).
+
+Measured on the rig (snap_cycle.py, field-spot state, two battles):
+- Field -> battle entry: Q0/Q1 UNCHANGED; Q2 changes 202 cells,
+  Q3 changes 154 cells. The battle ground lives in Q2+Q3.
+- Battle exit: staging restored byte-exact (field vs after-exit
+  diff = 0 in all four quarters) — the exit reload rebuilds the
+  field scene.
+- Battle 1 vs battle 2 settled (same spot, consecutive): ground
+  rows IDENTICAL; only 4 cells differ, at Q2 idx 588/589/619/620
+  (rows 18-19) — the 0xC0xx-palette strip under the arena, i.e.
+  the enemy-side strip, not the ground. The large per-battle
+  ground differences measured earlier (~197/600 cells) must come
+  from the bright/dark VARIANT (palette bits are packed into the
+  layout entries, so a variant flip changes many u16 values),
+  not from a per-fight patch re-roll at this spot. Whether any
+  RNG-driven patch roll exists on top is NOT proven either way.
+
+## The builder (battle ground)
+
+Watchpoint proof: GBARECOMP_ABORT_ON_MEM_WRITE_ADDR=0x0201B1D8
+(a Q2 arena-interior cell) tripped during the battle-entry
+transition at **PC 0x0806B83A**, value 0x804F, with the trace dump
+showing a row-writing loop reading a ROM stream (pointer in
+r3/r4 advancing through 0x08150CCC..0x08150CF0). CPU watchpoints
+on Q1 (0x0201A400) and on VRAM 0x06000C00 never tripped in a full
+battle cycle — those paths are DMA-filled (DMA/CpuFastSet bulk
+writes do not emit per-word trace events; lesson recorded).
+
+The builder is a FAMILY of row-band writers in the battle-setup
+region, called from the battle scene setup code around
+0x08071Fxx-0x080720xx (the same family as 0x08073544, palette
+caller A's only caller — so palette-scene load and layout build
+are siblings under one battle/scene setup tree):
+
+- **0x0806B710** (only BL caller: 0x08072056). Args: r0 = palette
+  selector (becomes entry bits 12-15 via <<12), r1 = column
+  offset, r2 = first row. Three phases:
+  1. DMA strip phase: for 10 rows starting at r2, writes a DMA3
+     descriptor directly to the DMA regs (0x040000D4): SAD =
+     u16 strip table at **0x08150C78** indexed by
+     ((row mod 6) - (first-row mod 6)) mod 6 (entries are the
+     tile entries 0x8041..0x8046 repeating), DAD = desc.destB +
+     desc.widthB*row*2 + col*2, CNT = 0x8000000A (10 halfwords).
+     Then calls 0x080739D0(1) per row.
+  2+3. Delta-stream row phases (store sites 0x0806B7FA and
+     0x0806B83A; a sibling loop at 0x0806B7AC belongs to the same
+     function): for each row, dest = desc.destA +
+     desc.widthA*row*2 + col*2; stream = a 0-terminated u16
+     sequence; each entry written = 0x8000 | (r0<<12) | 0x40 +
+     delta. Streams are consecutive segments starting at
+     **0x08150CC0**, 0x08150CD6, 0x08150CEC, ... The delta packs
+     the tile offset (tile = 0x40 + (delta & 0xFF)-ish; observed
+     deltas 0x0007..0x0015) and flip/palette bits (0x400/0x800
+     observed: delta 0x407 -> entry 0x8447, 0x40C -> 0x844C).
+     Calls 0x080739D0(0) after each row.
+- **0x0806BA58** (called at 0x08071FEA with r0=0, r1=7, r2=1):
+  sibling writer; its inner writer (store PC 0x0806BAF0, lr
+  0x0806BAB9) takes (dest, stream, header) args — observed
+  writing Q2 row 2 from stream 0x08150D18 with the same
+  base+delta scheme.
+- **0x0806CB08**: called right after 0x0806BA58 in the same setup
+  routine; not read in detail.
+- **0x080739D0**: called by the builders with r0=0/1 after rows;
+  writes 3 to IWRAM 0x030010F0 when called with r0=0 (from the
+  trace). Role not pinned (task/frame helper inferred). NOT
+  shown to be the game RNG.
+
+## The layout data block (ROM 0x08150C68)
+
+The ONLY descriptor of its form in the ROM (verified by scan):
+- +0x00 u32 destA = 0x0201AFC0 (Q2)
+- +0x04 u32 widthA = 32
+- +0x08 u32 destB = 0x0201B7C0 (Q3)
+- +0x0C u32 widthB = 32
+- +0x10 strip table (0x08150C78): u16 tile entries 0x8041..0x8046
+  repeating (6-phase strip used by the DMA phase)
+- +0x58 (0x08150CC0): the delta streams, back-to-back
+  0-terminated u16 row segments; the block runs >2 KB without a
+  long zero run (dense streams). The neighbourhood also holds
+  other stream-like data (0x05BF/0x56B5/0x03E0 runs just before
+  the header) and, at 0x08150B30, an ASCII leftover
+  "BATTLE_DEBUG=0" followed by byte tables (incl. the
+  0x08150B3F table from trace #2).
+
+~52 pool slots across 0x0806B5DC..0x080737D4 hold the literal
+0x08150C68 — the whole battle-setup family works on this one
+descriptor. INFERRED: per-terrain variety comes from (a) which
+builder calls/args the setup routine makes (row bands, column
+offsets, palette selector r0) and (b) the tileset+palette loaded
+at area entry — NOT from multiple layout descriptors. How the
+setup routine chooses (MAP_ID? zone byte? a battle-type byte?)
+was NOT pinned this session.
+
+## Q2 (patch roll) — status
+
+The roll, insofar as it exists at the sampled spot, is decided
+at battle entry by the setup routine's choice of builder calls
+(the ground is written then, never at scene load). Two
+consecutive battles at the field spot produced identical ground
+rows; the bright/dark difference is a variant choice that
+changes packed palette bits across the layout. The exact
+selector and any RNG involvement remain unpinned; 0x080739D0 is
+not proven to be the RNG (RNG state at 0x03000800 was not
+observed in the builder's register contexts).
+
+## Q3 (scene record byte +0xB) — still unpinned, narrowed
+
+Ruled out as writers: 0x08028AD8 (writes sub-record +0, +2,
++0x10 only — from the per-map flag byte at ROM 0x080F92D4[MAP_ID]:
+bits 0-2 -> u16 [+0], byte>>4 -> u16 [+2], bit 3 -> byte [+0x10])
+and 0x08028B30 (writes descriptor fields at record +0x6C..+0x7E;
+its index = 0x080F92D4[MAP_ID]>>4, or 6 when flag 0x030040EC is
+set; descriptors = 16-byte {ptrA,ptrB,ptrC,ptrD} records at ROM
+0x080F9244 — ptrC block is exactly 0x2000 B and ptrD block
+0x400 B in every entry read; the consumer of +0x6C..+0x7E was
+not traced). The +0xB byte's writer is still unknown; it is
+most likely set when the scene record is first populated at
+area entry (the record's other initializers were not fully
+enumerated).
+
+Also found while hunting: 0x08028400 expands descriptor ptrA —
+a BIT-PACKED stream (1 bit/cell) — into a byte-per-cell grid at
+EWRAM [0x03004190] = 0x02005810 (inside the 0x02005A0C..0x02006291
+reload range), setting bit (4 << mode) per set bit, mode = byte
+at 0x03004170. This is an attribute/collision-style layer of the
+field scene system, not the visual tilemap.
+
+## Q4 (dark bank 3) — the 3 named callers ruled out
+
+All three unexamined decoder callers are ordinary caller-B-family
+palette loads: record = sub-record 0x03002480, dest r1 = 0x20
+(bank 1), table 0x0819FAB4, stream 0x0819FF6C (caller B's pair0):
+- 0x08010BE2: small function, guarded by a byte != 1 check.
+- 0x0804AE7E / 0x0804AF52: twin scene-load entry points
+  (0x0804AE6C / 0x0804AF3C) — set u16 [0x03001864] = 7, call the
+  decoder, then 0x0803D454(MAP_ID) and 0x080017EC(0x24).
+None assembles or transforms bank 3. Combined with traces #1/#2
+(no per-channel subtract in any shadow writer read), the dark
+bank-3 source remains unpinned; the standing inference
+(data-assembled via a caller-A stream index picking different
+anchor chunks) is unchanged. The palette-effects library members
+(0x08002C00-0x08005400) were only partially read (trace #2 read
+0x08002E44 in full); they remain the only unexamined candidate
+area named so far.
+
+## Still missing after trace #3
+
+1. The FIELD (Q0/Q1) visual tilemap writer — the battle ground
+   builder is found, but which routine writes the field BG
+   tilemaps into Q0/Q1 at area entry was not pinned (the
+   0x08028400 bit-grid expander is an attribute layer, not it).
+2. The battle setup routine's selection logic: which builder
+   calls/args per terrain/variant, and what input drives it
+   (MAP_ID / zone / battle type / RNG).
+3. Q3: writer of scene record byte +0xB.
+4. Q4: dark bank-3 source (all named candidates now ruled out
+   except the partially-read palette-effects library).
+5. Full decode of the delta-stream block (row segmentation,
+   how many distinct stream sets / terrains it holds) — the
+   format is understood well enough to write a decoder, but the
+   block's extent and indexing are not mapped.

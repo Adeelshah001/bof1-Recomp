@@ -18,6 +18,11 @@ Update rules:
   building/running AND looking at the result (see Validation below).
 - Topic details live in the other agent-docs files; this file is the
   index and the memory.
+- Research archive in this repo: agent-docs\MAP_BUFFER_NOTES.md and
+  agent-docs\BATTLE_BUILDER_TRACE.md hold the full investigation logs;
+  agent-docs\tools\ holds the test-rig driver and every analysis
+  script. (Screenshots, memory dumps, save states and ROMs are NOT in
+  the repo — they stay in the working folder, per the no-ROMs rule.)
 
 ## The project
 Breath of Fire (GBA) "Improved" — Windows recompilation.
