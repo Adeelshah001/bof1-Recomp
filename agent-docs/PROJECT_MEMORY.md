@@ -75,6 +75,13 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   it from the USA ROM (objdump) or the generated C.
 
 ## Current state (what is in the build)
+- 2026-11-30 v0.1 packaging handoff (based on bbc786d): one Windows x64 ZIP
+  and one native Linux x86-64 ZIP. Both start from BOF1R.exe and install
+  the locally built game at that path. Windows bundles preparation tools.
+  Linux uses the system compiler, CMake, Ninja and SDL2 development files.
+  Both archive manifests and fixture game links were checked. The Linux
+  package rejected invalid ROM data and transferred control to a stand-in
+  game. Real-input Windows and Linux playtests are pending. See LAUNCHER.md.
 - 2026-11-30 launcher handoff (based on 1930f6d): the setup window
   is named Breath of Fire Recomp. The setup uses
   DWG2Recomp's progress arrangement, detects and imports local inputs

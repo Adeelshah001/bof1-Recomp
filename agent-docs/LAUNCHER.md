@@ -9,8 +9,9 @@ Open `BOF1R.exe`. Setup detects existing inputs in the project root and
 offers file pickers for the missing ones. Imported files are copied locally
 without replacing existing files. The ROM can be either the original USA
 ZIP or the extracted `Breath of Fire (USA).gba`. The other inputs are the
-Improved 7z archive, `gba_bios.bin`, the GBARecomp Windows CLI ZIP, and
-`icon.ico`. Keep these files out of Git.
+Improved 7z archive and `gba_bios.bin`. A developer checkout also needs the
+GBARecomp Windows CLI ZIP, which the player package includes. The game icon
+is optional. Keep private inputs out of Git.
 
 Select **Build game**. The same PowerShell script verifies the assets and
 uses the existing CMake build directory. The centered progress layout follows
@@ -28,3 +29,17 @@ moving the staged game over root `BOF1R.exe`. PowerShell's standard build and
 The earlier `launcher/launcher.cpp` is retained for reference. The current
 build script produces the single root entry point. Repository updates use
 the usual Git workflow outside setup.
+
+## Player ZIPs
+
+`scripts/package-release.py` assembles the Windows x64 and Linux x86-64
+ZIPs from the project source and pinned preparation inputs. Run it for each
+platform with `--output` and `--cache` outside the checkout. Windows bundles
+the compiler and build tools. Linux uses installed build tools and SDL2 and
+offers Zenity UI when available. Both packages open via `BOF1R.exe`, which
+setup replaces with the game once compilation succeeds.
+
+Run `scripts/check-release.py` on both ZIPs before distribution. A new
+version tag runs the release workflow, which assembles, checks and uploads
+both player ZIPs and their SHA-256 file. The published archive contains no
+private game inputs or generated game executable.

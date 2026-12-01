@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
+root=$PWD
+local_build="$root/LocalBuild"
+framework="$root/preparation/gbarecomp"
+generated="$local_build/BOF1R_Recomp"
+stage="$local_build/bootstrap-staging"
+patch='Breath of Fire Improved 2.2.ips'
+patch_archive='Breath of Fire Improved (GBA) - RHDN 3214.7z'
+gui=false
+if [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] && command -v zenity >/dev/null; then gui=true; fi
+title='Breath of Fire Recomp'
+
+message() {
+    if "$gui"; then zenity --error --title="$title" --text="$1" || true; else printf '%s\n' "$1" >&2; fi
+}
+
+for tool in python3 cmake ninja c++ flock; do
+    if ! command -v "$tool" >/dev/null; then
+        message "Missing $tool. See README.txt for the Linux package requirements."
+        exit 1
+    fi
+done
+mkdir -p "$stage"
+exec 9>"$local_build/setup.lock"
+if ! flock -n 9; then message 'Setup is already running.'; exit 1; fi
+if [[ ! -f "$framework/CMakeLists.txt" ]]; then message 'Extract the complete release ZIP before starting setup.'; exit 1; fi
+
+pick() {
+    local prompt=$1 target=$2 selected
+    if "$gui"; then
+        selected=$(zenity --file-selection --title="$prompt") || exit 0
+    elif [[ -t 0 ]]; then
+        read -er -p "$prompt: " selected
+    else
+        message "Missing $target. Open BOF1R.exe from a terminal or install Zenity."
+        exit 1
+    fi
+    case "$target:${selected##*.}" in
+        'Breath of Fire (USA).zip:gba') target='Breath of Fire (USA).gba' ;;
+        "$patch_archive:ips") target=$patch ;;
+        'Breath of Fire (USA).zip:zip'|"$patch_archive:7z"|gba_bios.bin:bin) ;;
+        *) message "Unsupported file selected for $target."; exit 1 ;;
+    esac
+    if [[ ! -f "$selected" ]] || ! cp --no-clobber -- "$selected" "$target"; then
+        message "Could not import $target."
+        exit 1
+    fi
+}
+
+[[ -f 'Breath of Fire (USA).gba' || -f 'Breath of Fire (USA).zip' ]] ||
+    pick 'Select your clean USA ROM (.gba or .zip)' 'Breath of Fire (USA).zip'
+[[ -f "$patch" || -f "$patch_archive" ]] || pick 'Select the Improved patch (.ips or .7z)' "$patch_archive"
+[[ -f gba_bios.bin ]] || pick 'Select your GBA BIOS (.bin)' gba_bios.bin
+zip_tool=
+if [[ ! -f "$patch" ]]; then
+    if command -v 7zz >/dev/null; then zip_tool=7zz; elif command -v 7z >/dev/null; then zip_tool=7z
+    else message 'Install 7-Zip or provide the extracted IPS patch.'; exit 1; fi
+fi
+
+build() (
+    set -e
+    exec 3>&1 >"$local_build/setup.log" 2>&1
+    printf '8\n#Verifying game files\n' >&3
+    local_patch="$root/$patch"
+    if [[ ! -f "$patch" ]]; then
+        local_patch="$stage/$patch"
+        "$zip_tool" x -so "$patch_archive" "$patch" >"$local_patch"
+    fi
+    python3 scripts/prepare-assets.py "$root" "$root/game-data" "$local_patch"
+    printf '20\n#Building the recompiler\n' >&3
+    cmake -S "$framework" -B "$local_build/recompiler" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+        -DGBARECOMP_TOMLPP_INCLUDE_DIR="$root/preparation/tomlplusplus"
+    cmake --build "$local_build/recompiler" --target gba_recompile --parallel 4
+    recompiler="$local_build/recompiler/gba_recompile"
+    printf '40\n#Recompiling the ROM and BIOS\n' >&3
+    "$recompiler" --rom "$root/game-data/bof1_improved_usa.gba" --config "$root/game.toml" --out "$generated/generated"
+    "$recompiler" --bios "$root/game-data/gba_bios.bin" --config "$framework/bios/gba_bios.toml" --out "$generated/bios"
+    printf '65\n#Building the game\n' >&3
+    cmake -S "$root" -B "$local_build/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+        -DGBARECOMP_ROOT="$framework" -DCMAKE_RUNTIME_OUTPUT_DIRECTORY="$stage"
+    cmake --build "$local_build/build" --target BOF1R --parallel 4
+    test -x "$stage/BOF1R.exe"
+    mv -f -- "$stage/BOF1R.exe" "$root/BOF1R.exe"
+    printf '100\n#Setup complete\n' >&3
+)
+
+set +e
+if "$gui"; then
+    # Drain progress if the dialog is closed while the compiler is still running.
+    build | {
+        zenity --progress --title="$title" --text='Preparing setup...' --percentage=0 --auto-close --no-cancel || true
+        cat >/dev/null
+    }
+else
+    build | sed -n 's/^#//p'
+fi
+result=$?
+if (( result != 0 )); then message 'Setup failed. See LocalBuild/setup.log and try again.'; exit "$result"; fi
+exec 9>&-
+exec "$root/BOF1R.exe"

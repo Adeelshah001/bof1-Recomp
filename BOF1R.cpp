@@ -32,7 +32,7 @@ constexpr UINT kProgress = WM_APP + 1;
 constexpr UINT kFinished = WM_APP + 2;
 constexpr int kAction = 100;
 constexpr int kBar = 101;
-constexpr int kAssetCount = 5;
+constexpr int kAssetCount = 4;
 
 struct Asset {
     const wchar_t* destination;
@@ -48,7 +48,6 @@ constexpr Asset kAssets[kAssetCount] = {
     {L"gba_bios.bin", L"Select your GBA BIOS", L"BIOS dump\0*.bin\0"},
     {L"gbarecomp-cli-windows-x86_64.zip", L"Select the GBARecomp Windows CLI archive",
      L"ZIP archive\0*.zip\0"},
-    {L"icon.ico", L"Select the project icon", L"Icon\0*.ico\0"},
 };
 
 struct Window {
@@ -81,6 +80,7 @@ bool FileExists(const fs::path& path) {
 
 bool HasAsset(int index) {
     return FileExists(ui.root / kAssets[index].destination) ||
+           (index == 3 && FileExists(ui.root / L"preparation" / kAssets[index].destination)) ||
            (index == 0 && FileExists(ui.root / L"Breath of Fire (USA).gba"));
 }
 
@@ -244,9 +244,9 @@ void SetProgress(int value) {
 void RefreshInputs() {
     int found = 0;
     for (int i = 0; i < kAssetCount; ++i) found += HasAsset(i) ? 1 : 0;
-    SetWindowTextW(ui.percent, (std::to_wstring(found) + L" / 5").c_str());
+    SetWindowTextW(ui.percent, (std::to_wstring(found) + L" / " + std::to_wstring(kAssetCount)).c_str());
     SetWindowTextW(ui.status, found == kAssetCount ? L"Files ready. Build the game on this PC."
-        : L"Choose your ROM, patch archive, BIOS, CLI archive and icon.");
+        : L"Choose the missing game and setup files.");
     SetWindowTextW(ui.action, found == kAssetCount ? L"Build game" : L"Choose files...");
 }
 

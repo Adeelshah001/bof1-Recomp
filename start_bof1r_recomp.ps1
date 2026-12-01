@@ -16,6 +16,9 @@ $cli = Join-Path $local 'cli'
 # content served to git made every patch fail). Keep the whole project -
 # this checkout included - out of any synced folder.
 $framework = Join-Path $local 'gbarecomp'
+$preparation = Join-Path $root 'preparation'
+$portable = Test-Path -LiteralPath (Join-Path $preparation 'gbarecomp/CMakeLists.txt')
+if ($portable) { $framework = Join-Path $preparation 'gbarecomp' }
 $output = Join-Path $local 'BOF1R_Recomp'
 $build = Join-Path $local 'build'
 $buildOutput = $root  # one-build rule: the single exe lives in the root, replaced each build
@@ -146,6 +149,7 @@ foreach ($asset in $patched, $bios) {
 # config.ini directly - no adjusted copies in a subfolder anymore.
 
 # Fetch/verify GBARecomp framework
+if (-not $portable) {
 $frameworkRevision = 'c1a5fda36fb41c2fcba6c901692006ac69d50555'
 if (-not (Test-Path -LiteralPath (Join-Path $framework '.git'))) {
     Invoke-Checked git @('-c', 'core.longpaths=true', 'clone', '--branch', 'v0.4.1', '--depth', '1',
@@ -176,11 +180,14 @@ foreach ($patchName in 'gbarecomp-stage2-overlay-76936bd.patch', 'gbarecomp-hidd
 if (-not (Test-Path -LiteralPath (Join-Path $framework 'external/arm-recomp-core/CMakeLists.txt'))) {
     Invoke-Checked git @('-C', $framework, 'submodule', 'update', '--init', '--depth', '1', 'external/arm-recomp-core')
 }
+}
 Write-Output '##PHASE 18 Framework ready'
 
 # Fetch/verify SDL2
 $sdlZip = Join-Path $local 'SDL2-devel-2.32.10-VC.zip'
+if ($portable) { $sdlZip = Join-Path $preparation 'SDL2-devel-2.32.10-VC.zip' }
 if (-not (Test-Path -LiteralPath $sdlZip)) {
+    if ($portable) { throw "Missing packaged SDL2 archive: $sdlZip" }
     Invoke-Checked curl.exe @('--fail', '--location', '--output', $sdlZip,
         'https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-devel-2.32.10-VC.zip')
 }
@@ -190,6 +197,7 @@ Write-Output '##PHASE 26 SDL2 ready'
 
 # Fetch/verify GBARecomp CLI
 $cliZip = Join-Path $root 'gbarecomp-cli-windows-x86_64.zip'
+if ($portable) { $cliZip = Join-Path $preparation 'gbarecomp-cli-windows-x86_64.zip' }
 Assert-Hash $cliZip '35e0d204026c5d3b13af77e5c02a869b9367f7865e9822c8f8233c6a45a23d9e' 'SHA256'
 Invoke-Checked tar.exe @('-xf', $cliZip, '-C', $cli)
 $core = Join-Path $cli '_internal/gba_recompile-core.exe'
@@ -200,7 +208,35 @@ Invoke-Checked $core @('--bios', $bios, '--config', (Join-Path $framework 'bios/
 Write-Output '##PHASE 58 BIOS recompiled'
 }
 
-Enter-BuildTools
+# Use the same portable GCC for the game build and runtime overlay compiler.
+$gccName = 'winlibs-x86_64-posix-seh-gcc-16.2.0-mingw-w64ucrt-14.0.0-r3.zip'
+$gccZip = Join-Path $local $gccName
+if ($portable) { $gccZip = Join-Path $preparation $gccName }
+if (-not (Test-Path -LiteralPath $gccZip)) {
+    if ($portable) { throw "Missing packaged compiler: $gccZip" }
+    Invoke-Checked curl.exe @('--fail', '--location', '--output', $gccZip,
+        'https://github.com/brechtsanders/winlibs_mingw/releases/download/16.2.0posix-23.1.3-14.0.0-ucrt-r3/winlibs-x86_64-posix-seh-gcc-16.2.0-mingw-w64ucrt-14.0.0-r3.zip')
+}
+Assert-Hash $gccZip '3c69305081e4a647144339a936244fcf7d3d9e558319e1ad7be2cd2886d4b6a1' 'SHA256'
+$overlay = Join-Path $root 'overlay_toolchain'
+if (-not (Test-Path -LiteralPath (Join-Path $overlay 'mingw64/bin/g++.exe'))) {
+    New-Item -ItemType Directory -Force $overlay | Out-Null
+    Invoke-Checked tar.exe @('-xf', $gccZip, '-C', $overlay)
+}
+$configureOptions = @("-DGBARECOMP_ROOT=$framework")
+if ($portable) {
+    $cmake = Join-Path $preparation 'cmake/bin/cmake.exe'
+    $ninja = Join-Path $preparation 'ninja.exe'
+    $compiler = Join-Path $overlay 'mingw64/bin'
+    $configureOptions += @("-DCMAKE_MAKE_PROGRAM=$ninja",
+        "-DCMAKE_C_COMPILER=$(Join-Path $compiler 'gcc.exe')",
+        "-DCMAKE_CXX_COMPILER=$(Join-Path $compiler 'g++.exe')",
+        "-DCMAKE_RC_COMPILER=$(Join-Path $compiler 'windres.exe')",
+        '-DCMAKE_EXE_LINKER_FLAGS=-static')
+} else {
+    Enter-BuildTools
+    $cmake = 'cmake.exe'
+}
 if ($FastBuild) { Write-Output '##PHASE 25 Build tools ready' } else { Write-Output '##PHASE 64 Build tools ready' }
 
 # A CMake cache remembers absolute paths from the run that created it. If
@@ -220,26 +256,12 @@ if ($FastBuild -and -not (Test-Path -LiteralPath (Join-Path $build 'CMakeCache.t
     throw 'Fast build needs an existing full build. Run without -FastBuild once.'
 }
 if ($FastBuild) { Write-Output '##PHASE 28 Configuring' } else { Write-Output '##PHASE 66 Configuring' }
-Invoke-Checked cmake.exe @('-S', $root, '-B', $build, '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release',
-    '-DCMAKE_TRY_COMPILE_CONFIGURATION=Release', "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=$buildOutput")
+Invoke-Checked $cmake (@('-S', $root, '-B', $build, '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release',
+    '-DCMAKE_TRY_COMPILE_CONFIGURATION=Release', "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=$buildOutput") + $configureOptions)
 if ($FastBuild) { Write-Output '##PHASE 32-92 Building' } else { Write-Output '##PHASE 68-94 Building' }
-Invoke-Checked cmake.exe @('--build', $build, '--target', 'BOF1R', '--parallel', '4')
+Invoke-Checked $cmake @('--build', $build, '--target', 'BOF1R', '--parallel', '4')
 Write-Output '##PHASE 94 Built'
 
-# Fetch/verify MinGW GCC for the overlay heal compiler. Speed over size:
-# healed code is compiled by g++ -O2 instead of the unoptimized TinyCC.
-$gccZip = Join-Path $local 'winlibs-x86_64-posix-seh-gcc-16.2.0-mingw-w64ucrt-14.0.0-r3.zip'
-if (-not (Test-Path -LiteralPath $gccZip)) {
-    Invoke-Checked curl.exe @('--fail', '--location', '--output', $gccZip,
-        'https://github.com/brechtsanders/winlibs_mingw/releases/download/16.2.0posix-23.1.3-14.0.0-ucrt-r3/winlibs-x86_64-posix-seh-gcc-16.2.0-mingw-w64ucrt-14.0.0-r3.zip')
-}
-Assert-Hash $gccZip '3c69305081e4a647144339a936244fcf7d3d9e558319e1ad7be2cd2886d4b6a1' 'SHA256'
-$overlay = Join-Path $root 'overlay_toolchain'
-if (-not (Test-Path -LiteralPath (Join-Path $overlay 'mingw64/bin/g++.exe'))) {
-    Invoke-Checked tar.exe @('-xf', $gccZip, '-C', $local)
-    New-Item -ItemType Directory -Force $overlay | Out-Null
-    Copy-Item -Recurse -Force (Join-Path $local 'mingw64') (Join-Path $overlay 'mingw64')
-}
 New-Item -ItemType Directory -Force (Join-Path $overlay 'include') | Out-Null
 foreach ($header in 'overlay_abi.h', 'overlay_runtime_arm.h') {
     Copy-Item -LiteralPath (Join-Path $framework "src/runtime/$header") -Destination (Join-Path $overlay "include/$header") -Force

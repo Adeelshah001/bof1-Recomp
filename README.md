@@ -4,7 +4,7 @@
 <p align="center">
   <img src="breath_of_fire_recomp_logo.png" alt="Breath of Fire Recomp" width="400">
 </p>
-<p align="center">A Windows PC recompilation of Breath of Fire for the Game Boy Advance.</p>
+<p align="center">A Windows and Linux PC recompilation of Breath of Fire for the Game Boy Advance.</p>
 <p align="center"><strong>Work in progress</strong> · <a href="https://github.com/Adeelshah001/bof1-Recomp/releases">Releases</a> · <a href="https://ko-fi.com/adeelshah">Support on Ko-fi</a></p>
 
 ## Features
@@ -18,7 +18,7 @@ Features are still being tested and may change.
 
 ## Requirements
 
-- Windows 64-bit.
+- Windows x64 or Linux x86-64. The Linux package uses a host C++20 toolchain and SDL2 development files.
 - Your own legally obtained USA GBA ROM and GBA BIOS.
 - The Breath of Fire Improved 2.2 patch.
 
@@ -26,7 +26,7 @@ No ROM or BIOS files are included.
 
 ## Quick start
 
-A public playable release is not available yet. Check [Releases](https://github.com/Adeelshah001/bof1-Recomp/releases) for future builds.
+Choose the ZIP for your platform from [Releases](https://github.com/Adeelshah001/bof1-Recomp/releases) when available. Extract the whole ZIP and open `BOF1R.exe`. Setup compiles the game from your local files and installs it at the same path. See the [player setup instructions](docs/player-setup.txt) for platform requirements.
 
 ## Building from source
 

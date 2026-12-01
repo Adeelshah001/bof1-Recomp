@@ -7,6 +7,18 @@
 #include "runtime.h"
 #include "title_boot.h"
 
+namespace {
+
+void SetDefaultEnv(const char* key, const std::string& value) {
+#ifdef _WIN32
+    if (!std::getenv(key)) _putenv_s(key, value.c_str());
+#else
+    setenv(key, value.c_str(), 0);
+#endif
+}
+
+}
+
 int main(int argc, char** argv) {
     const auto exe_path = std::filesystem::absolute(argv[0]);
     std::string executable = exe_path.string();
@@ -14,18 +26,12 @@ int main(int argc, char** argv) {
     const auto logs = install / "logs";
     std::filesystem::create_directories(logs);
     std::filesystem::current_path(logs);
-    if (!std::getenv("GBARECOMP_HEAL_CACHE")) {
-        _putenv_s("GBARECOMP_HEAL_CACHE", (install / "cache").string().c_str());
-    }
-    if (!std::getenv("GBARECOMP_HEAL_BACKEND")) {
-        _putenv_s("GBARECOMP_HEAL_BACKEND", "gcc");
-    }
-    if (!std::getenv("GBARECOMP_HEAL_CXX")) {
-        _putenv_s("GBARECOMP_HEAL_CXX",
-                  (install / "overlay_toolchain" / "mingw64" / "bin" / "g++.exe")
-                      .string()
-                      .c_str());
-    }
+    SetDefaultEnv("GBARECOMP_HEAL_CACHE", (install / "cache").string());
+    SetDefaultEnv("GBARECOMP_HEAL_BACKEND", "gcc");
+#ifdef _WIN32
+    SetDefaultEnv("GBARECOMP_HEAL_CXX",
+                  (install / "overlay_toolchain" / "mingw64" / "bin" / "g++.exe").string());
+#endif
 
     char rom_sha1[] = "9344dcd2c815e6a5f54ead51dc45d734c3141506";
     gbarecomp::RunOptions options;

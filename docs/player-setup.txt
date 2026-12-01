@@ -1,0 +1,32 @@
+Breath of Fire Recomp v0.1
+
+Extract the entire ZIP into a writable folder and open BOF1R.exe. Supply your
+own clean USA Breath of Fire GBA ROM (.gba or the original named ZIP), the
+Improved patch archive containing ThegreatBen's Breath of Fire Improved 2.2.ips,
+and a gba_bios.bin dump. Linux can also use the extracted IPS. Setup validates the
+inputs and compiles the game on this machine. No ROM or BIOS is included.
+
+Windows x64: Windows 10/11 with its standard PowerShell and tar.exe. Keep
+preparation/ next to the launcher. It includes the build tools.
+
+Linux x86-64: BOF1R.exe is a native launcher, and setup needs Bash, Python 3,
+CMake 3.20+, Ninja, a C++20 compiler, SDL2 development files, and flock.
+For Debian/Ubuntu install python3 cmake ninja-build build-essential libsdl2-dev
+and util-linux. Install zenity for graphical setup and 7zip (or p7zip-full)
+if you are using the 7z archive. Otherwise run ./BOF1R.exe in a terminal.
+If your ZIP extractor drops permissions, run chmod +x BOF1R.exe first.
+
+When setup succeeds, BOF1R.exe becomes the game and keeps the same name.
+On failure, check LocalBuild/setup.log, correct the issue, and open setup again.
+Keep your local game data and saves when updating.
+
+Third-party licenses are in preparation/gbarecomp and inside the tool archives.
+Tool source references:
+  https://github.com/mstan/gbarecomp/tree/v0.4.1
+  https://github.com/libsdl-org/SDL/tree/release-2.32.10
+  https://github.com/brechtsanders/winlibs_mingw
+  https://gcc.gnu.org/releases.html
+  https://sourceware.org/binutils/
+  https://www.mingw-w64.org/
+  https://github.com/Kitware/CMake/tree/v3.31.10
+  https://github.com/ninja-build/ninja/tree/v1.13.2

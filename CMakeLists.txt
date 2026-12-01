@@ -6,15 +6,20 @@ if(NOT DEFINED GBARECOMP_ROOT)
 endif()
 set(RECOMP_OUTPUT "${CMAKE_CURRENT_SOURCE_DIR}/LocalBuild/BOF1R_Recomp")
 set(GBARECOMP_GENERATED_BIOS_DIR "${RECOMP_OUTPUT}/bios" CACHE PATH "Local BIOS translation")
-set(SDL2_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/LocalBuild/SDL2-2.32.10")
-set(SDL2_INCLUDE_DIR "${SDL2_ROOT}/include" CACHE PATH "SDL2 headers")
-set(SDL2_LIBRARY "${SDL2_ROOT}/lib/x64/SDL2.lib" CACHE FILEPATH "SDL2 x64 import library")
+if(WIN32)
+    set(SDL2_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/LocalBuild/SDL2-2.32.10")
+    set(SDL2_INCLUDE_DIR "${SDL2_ROOT}/include" CACHE PATH "SDL2 headers")
+    set(SDL2_LIBRARY "${SDL2_ROOT}/lib/x64/SDL2.lib" CACHE FILEPATH "SDL2 x64 import library")
+else()
+    find_path(SDL2_INCLUDE_DIR SDL.h PATH_SUFFIXES SDL2 REQUIRED)
+    find_library(SDL2_LIBRARY NAMES SDL2 REQUIRED)
+endif()
 
 if(NOT EXISTS "${GBARECOMP_ROOT}/CMakeLists.txt"
    OR NOT EXISTS "${RECOMP_OUTPUT}/generated/dispatch_table.cpp"
    OR NOT EXISTS "${GBARECOMP_GENERATED_BIOS_DIR}/bios_recompiled.cpp"
    OR NOT EXISTS "${SDL2_LIBRARY}")
-    message(FATAL_ERROR "Run start_bof1r_recomp.ps1 to prepare the runtime, game, BIOS, and SDL2.")
+    message(FATAL_ERROR "Run the platform setup launcher to prepare the runtime, game, and BIOS.")
 endif()
 
 add_subdirectory("${GBARECOMP_ROOT}" gbarecomp_build EXCLUDE_FROM_ALL)
@@ -28,14 +33,24 @@ if(MSVC)
     target_compile_options(gbarecomp_game PRIVATE /O2 /bigobj)
 endif()
 
-add_executable(BOF1R WIN32 src/main.cpp resources.rc)
+if(WIN32)
+    add_executable(BOF1R WIN32 src/main.cpp)
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/icon.ico")
+        target_sources(BOF1R PRIVATE resources.rc)
+    endif()
+else()
+    add_executable(BOF1R src/main.cpp)
+    set_target_properties(BOF1R PROPERTIES SUFFIX ".exe")
+endif()
 if(MSVC)
     target_link_options(BOF1R PRIVATE /ENTRY:mainCRTStartup)
 endif()
 target_compile_features(BOF1R PRIVATE cxx_std_20)
 target_include_directories(BOF1R PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${GBARECOMP_ROOT}/src/gba")
 target_link_gbarecomp_runtime_stack(BOF1R gbarecomp_game)
-add_custom_command(TARGET BOF1R POST_BUILD
-    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-        "${SDL2_ROOT}/lib/x64/SDL2.dll" "$<TARGET_FILE_DIR:BOF1R>/SDL2.dll"
-    VERBATIM)
+if(WIN32)
+    add_custom_command(TARGET BOF1R POST_BUILD
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+            "${SDL2_ROOT}/lib/x64/SDL2.dll" "$<TARGET_FILE_DIR:BOF1R>/SDL2.dll"
+        VERBATIM)
+endif()
