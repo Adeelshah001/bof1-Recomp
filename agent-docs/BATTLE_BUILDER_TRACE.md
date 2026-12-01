@@ -1614,3 +1614,209 @@ add 0; bank 4 water entries at their cycle phase.**
 - BATTLE_CONFIG.md/.json and truecolor/LOOKS.md updated.
   Trace-#9 tools: tools/trace9/ (rig probes 2–11,
   render_dark_twins.py, dark_twins.json, rolls/ snapshots).
+
+---
+
+# Trace #10 — the battlelooks renderer scramble: diagnosis (2026-12-01)
+
+Problem (user-caught, parent-confirmed at full size): the static
+battlelooks renders are wrong for at least looks 1–3
+(grassland-dirt-patches b00). Top-right corner = checkerboard mess
+with a house + path pieces, bottom-left = jumbled black tiles,
+top band garbled — while the dominant grass zone renders fine.
+Look 23 (the one pixel-proven look) renders clean. All wide
+batches copied these centres faithfully (centre-diff 0 = fidelity
+to a wrong source). Tools in tools/trace10/.
+
+## Step 1 — a real byte-0 battle, captured
+
+The battle-start argument override at IWRAM 0x03004EE8 (trace #8
+Q1: nonzero word REPLACES the u16 argument) was poked to
+0x00000001 on the rig at the field spot (MAP_ID 0): script byte 0,
+low byte 1. The resulting battle is byte-0's real configuration
+(tools/trace10/cap_byte0.py; dumps byte0_vram.bin / byte0_pal.bin):
+
+- BG2 map == uniform_zone_ground(6, 0): **0/2,048 bytes differ.**
+  decode_map's ground for zone 0 is CORRECT — the tilemap is not
+  the problem.
+- Palette: pal_B(0) + pal_A(0), blended with the entry blend
+  state measured live (W = 0x18A0, red add 5), == captured
+  palette RAM banks 3–5, **0/16 colours each**. (pal_A(4) fails
+  15/16 — the byte really took.) Caller-A index confirmed = 0.
+- VRAM: the static assembly (render_looks.assemble(0, 0)) differs
+  from the real VRAM in **4,642 bytes, ALL inside
+  0xA9E0..0xBE00**. Everything below 0xA9E0 (boot block, B chain,
+  A chain rec 29 at 0xA000, the 0x6000/0x8000/0x9600/0x9920
+  blocks, field chunk) and the palette are byte-exact.
+- Rendered with its real VRAM, the byte-0 battle is a coherent
+  autumn-forest clearing (trees, stumps, red dirt) — a completely
+  different scene from the static look-1 render (green canopy +
+  house). Same tilemap, different tile GRAPHICS.
+
+## Step 2 — what the real battles actually load at 0xA9E0..0xC000
+
+ROM-run inventories of the region (byte0_vram.bin vs the pristine
+byte-4 battle_vram.bin):
+
+BOTH bytes:
+- 0xA000..0xA9E0 <- ROM 0x815E33C (caller-A rec 29)
+- 0xA9E0..0xAA00 <- ROM 0x8180E3C (32 B sliver, see below)
+
+Byte 4: rec 37 (0x81612BC) -> 0xAA00 (960 B); block 0x818121C ->
+0xADC0 (1,600 B); rec 39 (0x8161A7C) -> 0xB400; rec 38
+(0x816167C) -> 0xB800; block 0x818205C -> 0xBC00 (1,024 B).
+Byte 0: rec 34 (0x81605FC) -> 0xAA00 (1,344 B); block fragment
+0x818139C at 0xAF40; rec 30 (0x815ED1C) -> 0xB000 (3,360 B);
+block fragment 0x818217C at 0xBD20.
+
+The block fragments align perfectly with ONE common block:
+**ROM 0x8180E3C -> VRAM 0xA9E0, 0x1620 (5,664) bytes, ending
+exactly at 0xC000** (0x818121C = block + 0x3E0 at VRAM 0xADC0;
+0x818139C = block + 0x560 at 0xAF40; 0x818205C = block + 0x1220
+at 0xBC00; 0x818217C = block + 0x1340 at 0xBD20; the block does
+not continue past 0xC000). Trace #8's "common blocks"
+0x0818121C->0xADC0 and 0x0818205C->0xBC00 are just the parts of
+this block left visible between byte 4's record overwrites, and
+its "record 164" is the block's own 0xBE00 slice (identical ROM
+bytes 0x818225C). The block loads in every battle; the per-zone
+records load ON TOP of it.
+
+**Trace #8's "fixed battle DMA set" is therefore wrong as a
+model**: records {37, 38, 39} are byte 4's zone set, not a fixed
+set. (All 5 of trace #8's captures were byte-4 battles at the
+same spot, so the set looked fixed.) Records {10, 11, 12, 13,
+15, 16, 17, 114} and the 0x6000/0x8000/0x9600/0x9920 blocks ARE
+byte-independent (byte-exact in both captures).
+
+## Step 3 — the record set is chosen by ZONE TYPE, not by byte
+
+Second override capture with byte 37 (also zone type 0, a
+different byte, reachable via path A): VRAM inventory of
+0xA000..0xC000 is IDENTICAL to byte 0's (rec 34 + rec 30 over
+the common block), ground == uniform_zone_ground(6, 0)
+byte-exact, pal_A(37) palette proven 0/16 after blend.
+=> chain = f(zone type T). Each zone type's ground pattern
+references its own graphics records, loaded over the common
+block at the fixed homes 0xAA00/0xB000/0xB400/0xB800.
+
+Why the static renders scramble: for any zone type other than
+9, the old assembly filled 0xAA00..0xBE00 with byte 4's records
+{37, 38, 39} + the two visible block fragments. A zone's ground
+cells that reference tiles 848..991 (VRAM 0xA9E0..0xC000) then
+draw byte 4's graphics (or block fragments at wrong offsets) —
+the checkerboard/house/black-tile mess. Zone 9's own references
+happen to sit mostly in the correctly-loaded ranges, which is
+why look 23 (and only it) is pixel-exact. The "dominant zone
+renders fine" pattern = cells referencing the A-chain/common
+ranges (< 0xA9E0) are correct in every look; cells referencing
+the per-zone range are wrong in every look except byte 4's.
+
+Ruled out along the way: the ground tilemap (byte-exact for
+T=0), the palette recipe (byte-exact for bytes 0/37/4), caller-A
+and caller-B chains (identical for bytes 0/4; the loader
+0x08028B94 has exactly two BL callers, A and B, and neither
+loads these records — the per-zone loads go through the queued
+DMA mechanism whose issuing code remains unisolated; the fix
+below is empirical and does not need it).
+
+## Step 4 — per-zone chains measured for every reachable zone
+
+tools/trace10/mass_capture.py: one override battle per
+reachable zone type (65) at MAP_ID 0 (smallest reachable byte
+per T), VRAM dumped per capture (tools/trace10/caps/). The
+fixed assembly (enumerate3.layers_for / render_looks.assemble)
+becomes: boot + B chain + A chain + fixed records/blocks +
+**common block 0x8180E3C -> 0xA9E0 (0x1620 B)** + **chain(T)**
+(the zone's records, measured). (Results and the audit of the
+108 looks follow in step 5.)
+
+### Step 5 — mass capture, chain extraction, fix, audit (2026-12-01)
+
+**Mass capture** (`tools/trace10/mass_capture.py`): one override
+battle per reachable zone type — 65 captures, smallest reachable
+byte per T, arg poked `(byte<<8)|1` at the field spot (MAP_ID 0).
+Every capture verified in-battle with scene record +0xAB == the
+poked byte. VRAM dumps in `tools/trace10/caps/vram_b<NNN>.bin`,
+index in `caps/capture_log.json`. All 65 grounds also re-validate
+decode_map: capture BG2 map == uniform_zone_ground(6, T),
+0/2,048 bytes differ, every T.
+
+**The battle writes every tile the grounds reference.** Comparing
+each capture against the field state's VRAM (what was in VRAM
+before the battle): across all 65 zone types, ZERO referenced
+tiles keep field-leftover bytes — every referenced tile in
+0xA9E0..0xC000 is written by the block, the A chain, or the zone
+chain. (The field state's region differs from a pristine field's
+by 5,469/5,664 bytes — leftovers are real, grounds just never
+use them.)
+
+**Chain extraction** (`tools/trace10/validate_fix.py`): records
+are matched whole against each capture (a record's full data
+found contiguously in VRAM 0x4000..0xC000); partially overwritten
+records are recovered by locating a still-wrong referenced tile's
+capture bytes in ROM and adding the containing record at its
+implied dest. Result: **268 chain loads over 65 zone types**
+(dests 0xA000/0xA600/0xAA00/0xAC00/0xAE00/0xB000/0xB400/0xB800/
+0xBA00/0xBC00), stored as `CHAINS` in `tools/trace8/enumerate3.py`
+(+ `tools/trace10/chains_final.json`). Cross-checks: zone 9's
+extracted chain is exactly the old stack's {37@0xAA00, 39@0xB400,
+38@0xB800}; zone 0's is {rec34@0xAA00, rec30@0xB000} (step 2).
+Zones 57 and 63 have EMPTY chains — block + A chain explain all
+their referenced tiles. One A-chain subtlety the captures prove:
+**multi-record A chains load in REVERSED stream order** — for
+byte 87, tiles_A lists rec248 then rec117, both at 0xA000, and
+the capture holds rec248's bytes on top of rec117's tail; the
+old forward order was wrong for every multi-record byte.
+
+**The fix** (`enumerate3.layers_for`): BOOT -> B chain -> fixed
+DMA records {10,11,12,13,15,16,17,114} (37/38/39/164 dropped:
+they are zone 9's chain + the block's 0xBE00 slice) -> 4 common
+blocks (the 0xADC0/0xBC00 fragments dropped: block interiors) ->
+COMMON BLOCK 0x8180E3C -> 0xA9E0 (0x1620 B) -> A chain REVERSED ->
+CHAINS[ZONE_OF_BYTE[byte]] -> MAP-0 chunk.
+
+**Verification** (`tools/trace10/verify_fixed.py`, through the
+fixed code path):
+- Look 23 (the one proven look): fixed render == delivered PNG,
+  0 px differ — unchanged.
+- assemble(0,4) vs the pristine byte-4 capture: 0 bytes differ
+  over the whole tile VRAM 0x4000..0xC000 (the old stack only
+  ever validated its covered ranges).
+- All 65 mass captures: render(ground, fixed VRAM, recipe pal)
+  vs render(ground, capture VRAM, same pal) = 0 px differ,
+  65/65. Byte-level: every referenced tile of every zone ground
+  is byte-exact vs its capture (validate_fix: 65/65, bad=[]).
+
+**Audit of the 108 delivered looks** (`tools/trace10/audit.py`,
+`audit.json`): re-rendered with the fixed stack and diffed
+against the delivered PNGs — **102 of 108 were scrambled**;
+only 6 were clean: looks 11, 12, 23, 70, 74, 104 (their grounds
+reference only tiles the old stack happened to load correctly).
+Worst cases differ in ~37,000 of 38,400 px (looks 13, 39). The
+85 dark twins inherit the scramble (palette-only transforms of
+the same renders). Side finding: some trace-#8 zone NAMES were
+assigned from scrambled renders and do not describe the fixed
+scenes (e.g. T=5 "open-water" is a desert with bones; T=19 is a
+sandy shore) — names were not changed.
+
+**Proof set** (`tools/trace10/proof/`, bright recipe renders,
+each pixel-validated 0-diff against its live capture above):
+fixed look 1 (T=0 forest clearing — the checkerboard/house/black
+corners are gone; old render differs from the real battle in
+16,409 px), fixed look 39 (T=19 sandy shore, water edge; was
+37,057 px wrong), fixed look 33 (T=13 torch-lit stone interior;
+was 25,358 px wrong). Old renders alongside as old_lookNN_2x.png.
+The delivered battlelooks/ set was NOT re-rendered — that waits
+for the user's verdict on fixed look 1. The wide pipeline and
+Phase 1/2 wiring consume the same assemble(), so their source
+data changes with this fix; wide centres must be re-derived
+from fixed renders after the verdict.
+
+**Still open** (unchanged): the chain's issuing code is still
+unisolated (the fix is data-level: chains measured per zone type
+from captures, cross-checked against the record table — every
+chain load IS a loader record at a loader-legal dest). CHAINS
+was measured with one byte per zone type at MAP_ID 0; for other
+bytes of the same T the chain is applied after that byte's own
+(reversed) A chain, the order the captures prove where A and
+chain overlap was observable.

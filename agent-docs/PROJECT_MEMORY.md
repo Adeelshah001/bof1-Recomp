@@ -336,6 +336,28 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   (anchor+0x1480), untouched by battle entry. Not pinned: the
   red add's exact cycle law (measured 0–5) and the cycle
   index's per-map behaviour (proven at MAP_ID 0 only).
+- **Trace #10 (2026-12-01): the battlelooks renders were
+  SCRAMBLED — renderer FIXED, set NOT yet re-rendered.** The
+  trace-#8 tile stack filled VRAM 0xA9E0..0xC000 with byte 4's
+  records for every scene, so non-dominant zones drew with the
+  wrong graphics (checkerboard/house/black corners the user
+  caught in looks 1–3). True model, proven on 65 live override
+  captures (one per reachable zone type, battle-arg override
+  0x03004EE8): common block ROM 0x8180E3C -> 0xA9E0 (0x1620 B,
+  every battle), caller-A chain in REVERSED stream order, then
+  a per-zone-type record chain (268 loads / 65 types; CHAINS in
+  tools/trace8/enumerate3.py). Fixed `layers_for`: every
+  referenced tile of every zone ground byte-exact vs capture
+  (65/65), look 23 unchanged (0 px), assemble(0,4) == pristine
+  capture over full tile VRAM (0 B). **Audit: 102 of 108 looks
+  were scrambled** (only 11, 12, 23, 70, 74, 104 clean); the 85
+  dark twins inherit it. Proof set (fixed looks 1, 39, 33 —
+  forest clearing / sandy shore / torch-lit interior, each
+  0-diff vs its own live capture) in tools/trace10/proof/.
+  Delivered battlelooks/ NOT re-rendered and wide/wiring work
+  stays paused until the user judges fixed look 1; the wide
+  pipeline consumes the same assemble(), so wide centres must
+  be re-derived from fixed renders after the verdict.
 - The game's small RNG: 4-byte state at IWRAM 0x03000800 (EU
   sub_8002830). Whether the patch roll uses it is unproven.
 - RAM hunt closed (2026-11-30): no map buffer in EWRAM (chunk-
@@ -454,5 +476,12 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
    85 dark twins are rendered (see the Battle terrains
    section). Battle unknowns left: the tile-load issuing code
    only (set proven fixed), plus the minor red-add cycle law.
+   Trace #10 update: the "proven fixed" load set was WRONG —
+   the renders were scrambled for 102 of 108 looks; the
+   renderer is now fixed and capture-proven (see the Battle
+   terrains section), but the battlelooks set has NOT been
+   re-rendered. Next: user verdict on fixed look 1, then
+   re-render the set + dark twins from the fixed stack, then
+   redo the wide set from fixed centres.
 2. Wire generated scenes into battles per terrain (replaces mirror).
 3. After 1–2: remind the user about the parked native audio hook.

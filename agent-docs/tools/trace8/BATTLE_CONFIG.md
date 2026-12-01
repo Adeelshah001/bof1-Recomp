@@ -232,3 +232,29 @@ and 6 never affect the ground; bank 0 is the backdrop).
 | 106 | look106_zone63_b93_scripted.png | 63 | 93 | — | 0 | STATIC-DERIVED (scripted byte; host map unknown) |
 | 107 | look107_zone61_b101_scripted.png | 61 | 101 | — | 0 | STATIC-DERIVED (scripted byte; host map unknown) |
 | 108 | look108_zone17_b102_scripted.png | 17 | 102 | — | 0 | STATIC-DERIVED (scripted byte; host map unknown) |
+
+## Trace #10 correction (2026-12-01) — the renders were scrambled; renderer fixed
+
+The tile-load stack used for every render in this folder was wrong in
+VRAM 0xA9E0..0xC000 for all zone types except 9: it filled the region
+with byte 4's records {37,38,39,164} plus two fragments of the common
+block. True stack (trace #10, proven byte-exact on 65 live captures,
+one per reachable zone type): common block ROM 0x8180E3C -> VRAM
+0xA9E0 (0x1620 B, every battle), then the byte's caller-A chain in
+REVERSED stream order, then a per-zone-type record chain (268 loads /
+65 zone types, `CHAINS` in tools/trace8/enumerate3.py). The fixed
+`layers_for` reproduces every referenced tile of every zone ground
+byte-exact, look 23's proven render is unchanged (0 px), and
+assemble(0,4) now matches the pristine capture over the full tile
+VRAM (0 bytes differ, 0x4000..0xC000).
+
+**Audit: 102 of the 108 looks above were scrambled** (fixed re-render
+differs from the delivered PNG). The only clean looks are **11, 12,
+23, 70, 74, 104**. Per-look pixel diffs: tools/trace10/audit.json.
+The 85 dark twins inherit the scramble. Some zone names in the table
+were assigned from scrambled renders and do not describe the fixed
+scenes (e.g. T=5 "open-water" renders as desert; T=19 is a sandy
+shore). This folder has NOT been re-rendered yet — it waits for the
+user's verdict on the fixed look 1 (proof set in
+tools/trace10/proof/: looks 1, 39, 33, each 0-diff against a live
+capture of its own config).
