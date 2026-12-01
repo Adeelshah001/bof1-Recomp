@@ -25,7 +25,7 @@ Update rules:
   the repo — they stay in the working folder, per the no-ROMs rule.)
 
 ## The project
-Breath of Fire (GBA) "Improved" — Windows recompilation.
+Breath of Fire (GBA) "Improved" — Windows and Linux recompilation.
 - Repo: https://github.com/Adeelshah001/bof1-Recomp (branch main)
 - On the user's PC it lives as a local git clone at C:\Projects\bof1-Recomp
 - Stack: GBARecomp (mstan/gbarecomp) v0.4.1, pinned commit
@@ -33,13 +33,8 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   start_bof1r_recomp.ps1 (VS x64 + CMake + Ninja): framework in
   LocalBuild\gbarecomp, recompiler output LocalBuild\BOF1R_Recomp,
   exe lands in the project root.
-- A GUI launcher (launcher\launcher.cpp → BOF1R-Launcher.exe) handles
-  update checks and rebuilds; see LAUNCHER.md.
-- LAUNCHER REDESIGN (user decision 2026-11-30, ON HOLD): one single
-  BOF1R.exe at the root — source BOF1R.cpp at root, no "Launcher" in
-  the name, no launcher folder; clicking it opens the GUI, it builds
-  the game, then the same BOF1R.exe becomes the game. Do NOT implement
-  yet — the user will bring GUI code to develop it with.
+- The player ZIPs start with BOF1R.exe at the root. Setup installs the
+  locally compiled game at the same path. See LAUNCHER.md.
 
 ## Hard rules (set by the user — do not break)
 - NEVER delete anything in this project without his explicit permission.
@@ -66,9 +61,9 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
 - Improved-patched ROM SHA-1 9344dcd2c815e6a5f54ead51dc45d734c3141506
   (the IPS inside the "2.4" archive is labelled 2.2 — known, unresolved)
 - BIOS SHA-1 300c20df6731a33952ded8c436f7f186d25d3492
-- The build extracts the stock ROM from root "Breath of Fire (USA).zip"
-  and the IPS from root "Breath of Fire Improved (GBA) - RHDN 3214.7z"
-  on every run. Those archives + BIOS are untracked user-side inputs.
+- A full build accepts root "Breath of Fire (USA).zip" or the extracted
+  "Breath of Fire (USA).gba". The matching Improved IPS and BIOS are
+  supplied locally. See the player setup instructions for filenames.
 - Framework patches are applied by the ps1 in this order:
   stage2-overlay (line-ending-fixed copy — a fresh clone fails without
   it), hidden-title-startup, wide-blank-margins, live-widescreen-toggle,
@@ -79,6 +74,30 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   it from the USA ROM (objdump) or the generated C.
 
 ## Current state (what is in the build)
+- 2026-11-30 Recomp Menu prototype (branch recomp-menu, based on 55e168d):
+  opt-in recomp-ui checkout at 48defe1761cce477096e74300f7647e4fed6f623.
+  F1 toggles the menu. The runtime holds gameplay while it is open.
+  Linux and Windows x64 fixture builds linked. The Linux SDL window
+  opened and closed the overlay with F1 and rendered it at 960×640.
+  This work started after v0.1 and is outside that release.
+- 2026-11-30 v0.1 release (tag at ce15d7d): one Windows x64 ZIP
+  and one native Linux x86-64 ZIP. Both start from BOF1R.exe and install
+  the locally built game at that path. Windows bundles preparation tools.
+  Linux uses the system compiler, CMake, Ninja and SDL2 development files.
+  Both public ZIPs matched their SHA-256 sums and both fixture game links
+  passed. The Linux package rejected invalid ROM data and launched a stand-in
+  game. Real-input Windows and Linux playtests are pending. See LAUNCHER.md.
+- 2026-11-30 launcher handoff (based on 1930f6d): the setup window
+  is named Breath of Fire Recomp. The setup uses
+  DWG2Recomp's progress arrangement, detects and imports local inputs
+  including a raw USA GBA ROM, and stages the game until setup closes.
+  The user confirmed the ROM is available in the local Windows folder.
+  Cross-built the Windows x64 setup executable and checked it in Wine.
+  Screens measured 620×220 at 96 DPI. Tested picker cancellation and
+  raw ROM import with stand-in files. A stand-in build verified failure,
+  retry, and the process handoff through launching a stand-in game.
+  Native Windows setup with real assets remains to be tested. See
+  LAUNCHER.md for setup and the build log path.
 - game.toml reconciled: the IWRAM audio mixer entry 0x030054B0 was
   REMOVED (baking it breaks HQ audio — it stays interpreter/self-heal);
   the 0x030056BC source entry kept; phase 2's 6 verified jump tables

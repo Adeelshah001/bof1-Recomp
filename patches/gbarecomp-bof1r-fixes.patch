@@ -2,7 +2,18 @@ diff --git a/src/runtime/host_window.cpp b/src/runtime/host_window.cpp
 index 35a0a0c..ebf5134 100644
 --- a/src/runtime/host_window.cpp
 +++ b/src/runtime/host_window.cpp
-@@ -3420,19 +3420,15 @@ HostWindow::Events HostWindow::pump() {
+@@ -1658,6 +1658,10 @@ bool runtime_ui_event(Backend* b, const SDL_Event& e) {
+             return true;
+         }
+     }
++    if (e.type == SDL_KEYDOWN && e.key.keysym.scancode == SDL_SCANCODE_F1) {
++        if (!e.key.repeat) runtime_ui_toggle(ui);
++        return true;
++    }
+     if (e.type == SDL_KEYDOWN && e.key.keysym.scancode == SDL_SCANCODE_ESCAPE &&
+         !recomp_runtime_ui_is_open(ui)) {
+         recomp_runtime_ui_open(ui);
+@@ -3420,19 +3424,15 @@ HostWindow::Events HostWindow::pump() {
              g.t_ms = touch_clock_ms();
              TouchHub::instance().submit_gesture(g);
          } else if (e.type == SDL_KEYDOWN && e.key.repeat == 0) {
@@ -10,8 +21,8 @@ index 35a0a0c..ebf5134 100644
 -            // save-state slots: plain = load, Shift = save. SDL's F1..F12
 -            // keycodes are contiguous, so slot = sym - F1 + 1.
 +            // Edge-triggered hotkeys (ignore key-repeat). Save states are
-+            // removed in this build (BOF1R uses real in-game saves only), so
-+            // the old F1..F9 slot keys intentionally do nothing.
++            // removed in this build. The opt-in Recomp Menu handles F1
++            // earlier; the other former slot keys stay unbound.
              SDL_Keycode sym = e.key.keysym.sym;
              Uint16 mods = e.key.keysym.mod;
              if (sym == SDLK_F10 && !(mods & (KMOD_CTRL | KMOD_ALT | KMOD_SHIFT | KMOD_GUI)))
@@ -29,6 +40,14 @@ diff --git a/src/runtime/runtime.cpp b/src/runtime/runtime.cpp
 index 357bd15..8904387 100644
 --- a/src/runtime/runtime.cpp
 +++ b/src/runtime/runtime.cpp
+@@ -3355,6 +3355,6 @@ int run_game(int argc, char** argv, const RunOptions& opts) {
+         RecompRuntimeUiStandardConfig runtime_ui_config{};
+         runtime_ui_config.menu.title = runtime_title;
+-        runtime_ui_config.menu.subtitle = "Game Boy Advance runtime settings";
++        runtime_ui_config.menu.subtitle = "Recomp Menu";
+         runtime_ui_config.menu.theme = "gba";
+ #if defined(RECOMP_RUNTIME_UI_HAS_PRESENTATION_FLAGS)
+         if (opts.ui_touch_friendly) {
 @@ -3528,17 +3528,6 @@ int run_game(int argc, char** argv, const RunOptions& opts) {
          // wrote last would silently drop the others.
          if (opts.launcher_expose_gyro) runtime_ui_extras.push_back(gyro_item);
@@ -55,7 +74,19 @@ index 357bd15..8904387 100644
  
          if (opts.expose_assist_tools) {
              RecompRuntimeUiItem save_item{};
-@@ -4374,15 +4362,13 @@ int run_game(int argc, char** argv, const RunOptions& opts) {
+@@ -4264,8 +4252,11 @@ int run_game(int argc, char** argv, const RunOptions& opts) {
+     auto service_host_pause = [&]() {
+         bool waited = false;
+         while (!host_quit && args.window && (host_paused
++#if defined(GBARECOMP_RUNTIME_UI)
++                || (runtime_ui_context.ui && recomp_runtime_ui_is_open(runtime_ui_context.ui))
++#endif
+ #if defined(GBARECOMP_WEB_HOST)
+                 || win.auto_paused()
+ #endif
+                 )) {
+ #if defined(GBARECOMP_WEB_HOST)
+@@ -4374,15 +4365,13 @@ int run_game(int argc, char** argv, const RunOptions& opts) {
              uint32_t rate = 0;
              const auto n = bus.audio().drain_sample_block(audio_buf, 2048, rate);
              if (!n) break;
