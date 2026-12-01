@@ -118,11 +118,30 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
 - Palette loading (USA, read from the ROM): one-bank loader at
   0x0802411C copies 32 B (one 16-colour bank) verbatim via CpuFastSet
   from ROM anchor 0x081A0E7C + byte offset into palette shadow A
-  (EWRAM 0x02020FC0), then mirrors A → shadow B (0x020211C0). Callers
-  pass raw byte offsets; the grassland scene palette sits at
-  anchor + 0x1000. A byte-stream scene decoder at USA 0x08028D14
-  (CpuFastSet chunks sized (byte & 0x7F) << 3 words) is the likely
-  tile/tilemap emitter — battle path not yet isolated.
+  (EWRAM 0x02020FC0), then mirrors A → shadow B (0x020211C0).
+- Builder trace #2 (2026-11-30, static — full detail in the trace
+  file): the byte-stream decoder at USA 0x08028D14 is a PALETTE
+  chunk loader (correcting trace #1), called ONLY by the scene-load
+  family — never at battle start. The battle reuses the scene
+  loaded when the area was entered (which is why the only big
+  EWRAM rewrite is the battle-EXIT reload). Scene loading works on
+  a global record at IWRAM 0x030023E0 (MAP_ID u16 at +0xA4 =
+  0x03002484). Palette selection is all table/stream-driven from
+  the anchor: banks 1–6 by MAP_ID (caller B, 0x08028770), banks
+  3–5 scene overlay by a per-scene byte (caller A, 0x080285CC —
+  index 0 = one chunk from anchor + 0x1000, the grassland block),
+  banks 12–15 by MAP_ID (caller C, 0x080291F4). Tiles load via
+  0x08028B94: 6-byte records at ROM 0x0819D980 point into tile
+  data at base 0x0815327C — caller A index 0 resolves to ROM
+  0x0815E33C, the exact grassland tile address found by byte
+  search. A zone grid in EWRAM (0x0202B1C0, 256-px cells, read by
+  0x08023F5C) picks a variant byte via ROM table 0x081A7A7C, and
+  0x08028F48 then swaps palette banks 4–7 in both shadows — the
+  banks that differ between bright/dark battles. Offline palette
+  + tile recipes are now fully written down in the trace file;
+  still missing: the tilemap/layout builder (no traced loader
+  writes a tilemap), the ROM source of caller A's per-scene index
+  byte, and the dark bank-3 source.
 - The game's small RNG: 4-byte state at IWRAM 0x03000800 (EU
   sub_8002830). Whether the patch roll uses it is unproven.
 - RAM hunt closed (2026-11-30): no map buffer in EWRAM (chunk-
@@ -164,8 +183,16 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   0xF1FF) is a magic-animation scratch clear, NOT the ground builder.
 - The dark-palette tint is NOT in the palette bank loader (it copies
   verbatim) and there is no 0x7C00-mask colour math anywhere in the
-  disassembly. Tint location still open — next candidates are engine
-  palette passes over the shadows / writers of shadow B.
+  disassembly. Trace #2 audited the shadow writers (decoder/bank-
+  loader mirrors, the 0x08028F48 bank swapper, the palette-effects
+  library at 0x08002C00–0x08005400 incl. the asymmetric fade stepper
+  0x08002E44): NO per-channel constant-subtract transform exists in
+  any function read. Scene variants elsewhere in the system are
+  assembled from data at bank granularity, so the dark bank 3 is
+  most likely data-assembled too (inferred) — but its exact source
+  is still unpinned. Do not re-audit the same writers; remaining
+  candidates are the 3 unexamined decoder callers (0x08010BE2,
+  0x0804AE7E, 0x0804AF52) and the unread effects-library members.
 - The title/quick-save flow must be driven VISUALLY step by step —
   blind key sequences land in the attract-mode loop.
 - Test-rig input: run_frames ignores input unless set_keyinput carries
@@ -181,10 +208,14 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
    negative: no EWRAM chunk buffer (overworld chunk-boundary dumps
    show no map-shaped change while walking); (c) DONE, negative: the
    0x02018C00 field is erased by map transitions and its edits never
-   change a battle (byte-identical control). Remaining route is (b):
-   trace callers of the USA stream decoder 0x08028D14 and the
-   0x081A0E7C-pool loader functions to find the battle-start call and
-   the area key it keys on. Then capture each terrain as the game
-   renders it and generate the wide versions.
+   change a battle (byte-identical control); (b) DONE (trace #2):
+   there is NO battle-start graphics call — the scene (palette +
+   tiles) is loaded at area entry by the scene-load family, and the
+   offline palette + tile recipes are written down in the trace
+   file. Remaining unknowns before a full offline render: the
+   tilemap/layout builder + patch roll, the ROM source of caller
+   A's per-scene index byte (scene record +0xB), and the dark
+   bank-3 source. Then capture each terrain as the game renders it
+   and generate the wide versions.
 2. Wire generated scenes into battles per terrain (replaces mirror).
 3. After 1–2: remind the user about the parked native audio hook.
