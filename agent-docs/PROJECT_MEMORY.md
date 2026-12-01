@@ -183,6 +183,35 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   dark bank-3 source (Q4 — all 3 remaining decoder callers now
   ruled out too: ordinary caller-B pair0 loads to bank 1; only
   the partially-read palette-effects library remains unexamined).
+- Builder trace #4 (2026-11-30 late evening, static + rig — full
+  detail in the trace file): **the offline decoder/renderer is
+  built and proven** (`tools/decode_layout.py`,
+  `tools/render_ground.py`). Replaying the setup from the ROM alone
+  reproduces the battle staging with **Q3 byte-exact (0/1024) and
+  Q2 at 28/1024 differing cells** — the only miss is the enemy
+  platform strip (Q2 rows 18-21, cols 8-14: a ROM template at
+  0x08150DCA plus enemy-dependent substitutions; writer is DMA/bulk
+  and still unidentified). New pieces decoded: the byte-stream
+  stamp primitive 0x0806BD58 and the patch stamper 0x0806C03C (its
+  12 stamps reproduce all 23 patch cells byte-exact), plus a
+  palette-A restamp of the row-10 patch (modelled as a selector-2
+  stamp; caller unidentified, write proven DMA-class by a
+  value-gated watchpoint NOT tripping on a byte-exact reproduction).
+  Corrections to trace #3: BA58's DMA strip is 16 cells/row (B710's
+  is 10), B710's DMA phase is 9 rows, and CB08 part 3 did not run in
+  this battle. **Bigger correction: the staging quarters are the
+  battle UI + decal layers (BG0/BG1), not the ground texture** —
+  the visible ground is BG2's map at VRAM 0x0800 (scroll 264,0),
+  built by the scene loader, byte-identical across 4 captures of
+  this scene (it does not re-roll per battle), and not held in
+  EWRAM; its ROM source is the same still-unpinned map builder as
+  the field tilemap writer. Render proof: the decoder's 240×160
+  render (`captures/offline_bright.png`) differs from the same
+  render built from real VRAM at exactly 1,128/38,400 pixels, all
+  inside the enemy-strip box; against the rig's screenshot of the
+  same battle it scores 84.8% exact (control from real VRAM:
+  87.7%; the rest is OBJ sprites). This scene's palette caller A
+  index is 1 (bank 3 = anchor+0x1060 byte-exact).
 - The game's small RNG: 4-byte state at IWRAM 0x03000800 (EU
   sub_8002830). Whether the patch roll uses it is unproven.
 - RAM hunt closed (2026-11-30): no map buffer in EWRAM (chunk-

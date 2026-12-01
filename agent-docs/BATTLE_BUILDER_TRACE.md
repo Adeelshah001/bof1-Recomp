@@ -647,3 +647,125 @@ area named so far.
    how many distinct stream sets / terrains it holds) — the
    format is understood well enough to write a decoder, but the
    block's extent and indexing are not mapped.
+
+---
+
+# Trace #4 — the offline decoder/renderer, built and proven (2026-11-30, late evening)
+
+Tools: `tools/decode_layout.py` (staging decoder) and
+`tools/render_ground.py` (BG-stack renderer). Ground truth: the
+trace3 snaps (field.bin -> battle1_entry.bin; battle1's staging is
+identical at entry and settled). The rig reproduced battle1 exactly
+once more this session (Q2/Q3 0 cells differ from the snap), and the
+entryproof dumps (VRAM/palette/IO/screenshot of that same battle)
+live in `tools/trace3/entryproof/`.
+
+## What the battle picture actually is (corrects the trace #3 framing)
+
+The staging quarters are NOT the ground texture. In battle the four
+BGs are (IO captured live): BG0 cnt 0x024C map VRAM 0x1000 (= Q2),
+charbase 0xC000, scroll (0,16), priority 0; BG1 cnt 0x034D map VRAM
+0x1800 (= Q3), charbase 0xC000, scroll (0,0), priority 1; BG2 cnt
+0x0146 map VRAM 0x0800, charbase 0x4000, scroll (264,0), priority 2;
+BG3 cnt 0x0047 map VRAM 0x0000, charbase 0x4000, priority 3. Q2/Q3
+hold the battle UI (window fills, text, HP boxes) plus ground decals;
+the visible ground texture is BG2's map, which is built by the scene
+loader (not the battle setup), is NOT held in any staging quarter or
+anywhere in EWRAM (full-dump search negative), and is byte-identical
+across four independent captures of this scene (cand0/1/2 +
+entryproof) — it does not re-roll per battle. BG3 sits behind BG2
+and is invisible in this scene (BG2 is fully opaque).
+
+## Decoder result
+
+decode_layout.py replays, from the ROM alone, starting from the
+field staging: BA58(0,7,1), CB08(), B710(0,10,6), C03C(10,6), and the
+palette-A restamp (below). Against battle1_entry:
+
+- **Q3: 0/1024 cells differ — byte-exact.**
+- **Q2: 28/1024 cells differ**, all of them the enemy platform strip
+  (rows 18-21, cols 8-14) — see "Still missing".
+
+Corrections to trace #3's builder notes, found while decoding:
+- The DMA strip count is per-builder: BA58 copies **16** halfwords
+  per row (CNT pool 0x80000010), B710 copies 10 (0x8000000A).
+- B710's DMA phase covers **9** rows (loop bound first_row+9), not
+  10; its 11 delta rows are as traced.
+- CB08 part 3 (BD58 stamp at (16,2) from stream 0x08150ED0, gated on
+  IWRAM 0x03000F48) did NOT run in this battle: the snap's row 2
+  col 16 keeps part 1's 0x8166, not the stamp's 0x814F. The flag
+  reads 0 in the live battle.
+
+## 0x0806BD58 and the patch stamper 0x0806C03C (new)
+
+0x0806BD58(sel, col, row, stream) is a byte-stream stamp primitive:
+it expands a 0-terminated byte stream into entries
+(sel+8)<<12 | 0x840 for bytes <= 31, (sel+8)<<12 | (byte + 0x5E)
+otherwise, and DMAs the row into destA at (col,row). (Sibling
+0x0806BF24 is the same with a 4-byte cap; 0x0806BDE0 adds a count
+argument.) 0x0806C03C(a,b), called once from the setup at 0x8072062
+as C03C(10,6) right after B710, is the decorative-patch stamper: 12
+BD58 stamps at columns a+3/a+1/a+8 and rows b+2/b+4/b+6/b+8 from the
+byte streams at ROM 0x08150D8C..0x08150DAE. Its stamps reproduce all
+23 overwritten placeholder cells of the B710 band byte-exact. Its
+last stamp's stream depends on the u32 at IWRAM 0x03000F98
+(0x08150DAE if set, 0x08150DAC if clear); both bytes are <= 31, so
+the written entry is 0x8840 either way. The setup blocks gated on
+IWRAM 0x03000F5C / 0x03000F60 / 0x03000F58 / 0x03000F84 did NOT run
+in this battle (all read 0 live; the 0x03000F5C block's BD58 stamp
+at (7,7) is absent from the snap).
+
+## The palette-A restamp (modelled; caller unidentified)
+
+After C03C, Q2 row 10 cols 13-16 are rewritten from C03C's
+809A 80BC 80A6 80B5 to A09A A0BC A0A6 A0B5 — the same tiles at
+selector 2. Modelled in the decoder as BD58(2, 13, 10,
+0x08150D9B); values are identical in all five captures of this
+battle. The write is DMA/bulk, proven by a value-gated framework
+watchpoint (GBARECOMP_ABORT_ON_MEM_WRITE_ADDR=0x0201B25A,
+..._VALUE=0xA09A) NOT tripping during a verified byte-exact
+reproduction of the battle on the watchpoint-armed rig — BD58-class
+stamps DMA their buffer, so they never raise a CPU mem-write event.
+(Rig lesson: relative savestate paths silently fail — the rig
+resolves them against its own CWD; a failed load leaves the game at
+the title, i.e. in attract mode, whose demo battles also show
+DISPCNT 0x3F00. Always check the load result / MAP_ID.)
+
+## Render proof
+
+render_ground.py composites the four BG layers (decoded Q2/Q3 in a
+virtual VRAM; tiles, hardware palette and the BG2/BG3 maps from the
+entryproof dumps of the same battle — the BG2/BG3 maps' ROM source
+is the still-unpinned scene-loader map builder). Saved to
+`assets/battle-backgrounds/captures/offline_bright.png`.
+
+- Decoder render vs the same render built from the real VRAM:
+  **1,128 / 38,400 pixels differ, all inside the enemy-strip box
+  (x 64-115, y 128-156)**; the other 97.1% of the frame is
+  pixel-identical.
+- Decoder render vs the rig's own screenshot of the battle:
+  32,553 / 38,400 exact (84.8%), 71 within one 15-bit step; the
+  remainder is the strip (~1,128 px) plus OBJ sprites (party,
+  enemies, portrait), which a BG-only renderer does not draw. The
+  real-VRAM control render scores 33,681 / 38,400 (87.7%) against
+  the same screenshot, so the decoder costs exactly the strip.
+- Palette recipe check: this scene's caller A index is 1 (or 3):
+  shadow bank 3 matches ROM anchor+0x1060 byte-exact; banks 4-5 do
+  not come from that chunk (zone-watcher swaps / remixes — trace #2).
+
+## Still missing after trace #4
+
+1. The enemy platform strip writer: Q2 rows 18-21, cols 8-14 are a
+   copy of the ROM template at 0x08150DCA (28 u16 values) with 12
+   enemy-dependent substitutions inside the repeated-value runs
+   (battle1: C00D run -> C00F/C005/C005, C028 run -> .../C021/C020,
+   C01D run -> C01F/C01F/C01E, C031 run -> C029 x4; cand0's battle
+   substitutes different values at partly different cells). The
+   writer is DMA/bulk (watchpoint-negative) and data-driven by the
+   enemy group; the per-combatant iterator 0x0806C71C and the shape
+   function 0x0806C1A0 are the named candidates, unread in full.
+2. The caller of the palette-A restamp (BD58 sel=2 at (13,10)).
+3. The scene loader's BG map builder (source of the BG2/BG3 maps) —
+   the same hole as trace #2/#3's "field tilemap writer".
+4. Everything still open from trace #3 (selection logic, scene byte
+   +0xB source, dark bank-3 source).
