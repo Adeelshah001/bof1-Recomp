@@ -1,0 +1,6 @@
+fp ring excerpts (from fp_appender.csv, 8M-entry ring saved at the battle flip, step 11)
+battle appender call: idx 7754394 cyc=133943603 pc=0x0802A02C r0=0x02005810 r1=0xA0 lr=0x080286D9
+field appender calls (13x): pc=0x0802A02C r0=0x030041B0 r1=2 lr=0x0802A9EF
+convert load @0x0802A19C idx 7754457: r2=0x02005818 r4=0x02005818 r5=0x000007BC r6=0x02005810
+convert load @0x0802A19C idx 7754513: r2=0x0200581A r4=0x02005818 r5=0x000007BE r6=0x02005810
+convert load @0x0802A19C idx 7754605: r2=0x02005822 r4=0x02005822 r5=0x00000F80 r6=0x02005810

@@ -769,3 +769,150 @@ is the still-unpinned scene-loader map builder). Saved to
    the same hole as trace #2/#3's "field tilemap writer".
 4. Everything still open from trace #3 (selection logic, scene byte
    +0xB source, dark bank-3 source).
+
+# Trace #5 — 2026-11-30 (late evening): the scene map builder FOUND
+
+Target: "Still missing after trace #4" item 3 — the writer of the
+battle ground map (BG2 tilemap, VRAM 0x0800). **Found, end to end.**
+The ground is built by a three-stage upload pipeline shared with
+the field: a stream BUILDER appends VRAM-upload commands to a
+stream buffer in EWRAM, a CONVERTER rewrites the payloads in place
+from the game's packed entry format to GBA tilemap format, and a
+per-frame DRAINER DMAs the commands to VRAM.
+
+## Premise correction (the brief's framing was wrong)
+
+The brief (following trace #4's inference) said the ground map is
+written at AREA ENTRY and merely reused by battles. Measured
+otherwise: in the field at the battle spot, VRAM 0x0800 differs
+from the battle map in 1,613/2,048 bytes; after a Drogen→overworld
+transition it differs by 1,329/2,048 on arrival and keeps churning
+(the field streamer at work). During battle-entry pacing the diff
+went 1,662 → 0 inside leg 3: **the battle ground is enqueued and
+uploaded during the battle-entry transition**, by the same
+scene-load machinery that also runs at area entry. The map is a
+per-scene constant once loaded (byte-identical across all 30
+battle VRAM dumps of the starting scene, 0/2,048 diffs).
+
+## The pipeline (all addresses USA ROM)
+
+Stream buffer: EWRAM **0x02005810**, pointer cell [0x03004190],
+write cursor [0x03004194], read cursor [0x03004198], pending count
+= stream[0] (u16 at the buffer base; builder increments, drainer
+decrements per command). This is the same buffer trace #3 found
+the attribute expander 0x08028400 writing — the "byte-per-cell
+attribute grid" and the upload stream share the arena, and the
+battle-exit reload signature range 0x02005A0C..0x02006291 is the
+stream's tail. The staging quarters Q0-Q3 (0x02019FC0..) are NOT
+involved for BG2: Q1 is all zero in field and battle-entry snaps,
+and Q2/Q3 equal VRAM 0x1000/0x1800 (BG0/BG1), never 0x0800.
+
+1. **Builder 0x080294A8** — decodes the scene's coded map data and
+   appends upload commands (packed-format payloads) to the
+   stream. Called by palette caller A 0x080285CC at 0x080286AE /
+   0x080286CA (only when 0x08037508(MAP_ID) == 0xFF; the starting
+   scene takes this path) with r0 = stream base, then again with
+   r0 = scene record + 0x50; also called by caller B 0x08028770
+   at 0x0802882C / 0x08028848 (the field/orchestrator path).
+   Internals: bit-reader helpers 0x08029542 / 0x0802954E /
+   0x0802955C, sub-decoders 0x08029658 / 0x08029730, header append
+   at 0x080296EC, entry append at **0x08029850** (writes the u16
+   read from the descriptor's ptrC stream at [rec+0x24] + bit
+   offset into the stream at the write cursor). Signed-byte
+   tables at ROM 0x080F97C8 / 0x080F97CC drive the delta paths;
+   the attribute bitstream (ptrA) feeds the eor/and state at
+   rec+0x34 / rec+0x36. Caller A's caller is the scene setup
+   0x08073544 at 0x08073572 (trace #2).
+2. **Converter 0x0802A02C** — called by caller A at 0x080286D4
+   with r0 = stream base, r1 = stream[0] (0xA0 = 160 pending
+   commands for the battle scene load; insn-fingerprint proof,
+   ring idx 7754394, lr 0x080286D9). Walks the stream and converts
+   every payload entry IN PLACE (2,304 cell conversions in the
+   battle call): out = (raw & 0x3FF) | ((((raw >> 10) & 7) +
+   addend) << 12) | ((raw >> 4) & 0xC00), where addend = byte
+   [0x0300418C] (0 for this scene). I.e. packed entries store
+   {tile:10, palette:3, flips in bits 14-15}; the converter moves
+   flips to bits 10-11 and the palette (plus a per-scene addend)
+   to bits 12-15.
+3. **Drainer 0x080298F0** — called every frame by the frame
+   handler at 0x080004DC (second caller 0x0800F060). For each
+   pending command it programs DMA3 (descriptor 0x040000D4):
+   - type 1 (mode word == 0x80): bulk copy — SAD = payload in
+     stream, DAD = 0x06000000 | destofs, CNT = 0x80000000 |
+     (size/2), programmed at 0x080299C6 / 0x080299C8 / 0x080299D2;
+     preceded by a stack-pattern fill to the alt-base dest
+     ((destofs & 0xFFF) | [0x030041A0 or 0x03004188] | 0x06000000,
+     lands at VRAM 0x2000+, never in the 0x0800 block).
+   - type 0x40 (any other mode word): column write — payload[i]
+     → dest + 64*i, one cell per tilemap row, plus a stack-u32
+     write per row to the alt-base dest.
+
+Command format (u16 stream): {mode, size_bytes, dest_vram_offset,
+payload...}. The BG2 ground = 32 type-1 commands touching the
+0x0800 block (one per row: mode 0x80, size 0x40, destofs 0x800 +
+64*row) among 136 commands parsed in the at-flip stream dump.
+
+## Dynamic proof (watchpoints + fingerprint ring)
+
+- DMA watchpoint (abort on write of 0x06000800 to 0x040000D8)
+  fired during battle-entry leg 3 at **PC 0x080299C8** (the
+  drainer's DAD write), SAD = 0x020058D6 (stream payload),
+  proving drainer → VRAM 0x0800.
+- Payload watchpoint (abort on write of 0x3310 to 0x020058D6)
+  fired at **PC 0x0802A1CA** (the converter's store), lr =
+  0x080286D9 (caller A), raw source value 0xF10.
+- Packed watchpoint (abort on write of 0xF10 to 0x020058D6) fired
+  at **PC 0x08029850** (the builder's entry append), lr =
+  0x080296D5, value read from the ptrC stream.
+- In two independent in-battle EWRAM dumps the stream payload at
+  0x020058D6 starts with the map's first 8 cells byte-exact
+  (0x3310 0x3311 0x3308 0x3309 0x3332 0x3333 0x330E 0x330F).
+- **Full validation: replaying the at-flip stream dump
+  (tools/trace5/stream_at_flip.bin) with the drainer semantics
+  reproduces the entryproof VRAM 0x0800 map with 0/2,048 bytes
+  differ** (tools/decode_ground.py; 136 commands parsed, stream
+  consumed to offset 0x11D2). The settled-battle dumps only match
+  755/2,048 — the stream is a ring and later traffic overwrites
+  the payload area, so validation must use an at-flip capture.
+
+## Q2 — ROM data source
+
+Per-scene 16-byte descriptors at ROM **0x080F9244** (the trace #3
+table), selected by 0x08028B30 into scene-record fields
++0x1C/+0x20/+0x24/+0x28 (ptrA/ptrB/ptrC/ptrD). **This scene uses
+descriptor 6** (index forced to 6 when flag byte [0x030040EC] is
+set — caller A sets it at entry): ptrA = 0x0830BDCE (attribute
+bitstream), ptrB = 0x0830D482, **ptrC = 0x0830E6D4** (the coded
+map stream the builder reads its literal entries from), ptrD =
+0x083106D4. Record copies match the in-battle dump after the
++2 advances 0x08028B30 applies to ptrA/ptrB. The map is NOT in
+the ROM as a raw or packed u16 grid (exact + 0x0FFF-masked +
+0x03FF-masked + packed-format substring searches all negative);
+ptrC is a bit-packed coded stream (first bytes: long zero runs,
+then mixed literal/control values such as 0x0F00, 0x17E8, 0x0F06).
+
+## Q4 — same writer for the field tilemaps? YES
+
+Same pipeline, field side: caller B (the orchestrators' scene
+loader) calls the same builder 0x080294A8; the converter also
+runs per-frame in the field for small updates (fingerprint ring:
+13 calls with r0 = 0x030041B0, r1 = 2, lr = 0x0802A9EF, from the
+record updater at 0x0802A96C); the drainer runs every frame and
+the field's VRAM 0x0800 churn while idling (640 B over 120
+frames) is its output. The trace #2/#3 "field tilemap writer"
+hole is the same builder.
+
+## Still open after trace #5
+
+1. **The builder's bit-level grammar for ptrC** (and ptrA's role
+   per command): the one piece needed for a true from-ROM ground
+   decoder. decode_ground.py therefore decodes from a captured
+   stream dump, not from ROM — it is the proven extraction path
+   for terrain work (capture stream at battle entry, replay,
+   read VRAM 0x0800 block), but a ROM-only decoder still needs
+   the builder's decode replicated (same class of work as the
+   tile loader's expander 0x08029268).
+2. Everything still open from traces #2-#4 (enemy-strip writer,
+   palette-A restamp caller, dark bank-3 source, scene byte +0xB
+   writer, per-terrain/variant selection logic) — untouched by
+   this trace, as briefed.

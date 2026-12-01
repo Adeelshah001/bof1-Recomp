@@ -33,9 +33,13 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   start_bof1r_recomp.ps1 (VS x64 + CMake + Ninja): framework in
   LocalBuild\gbarecomp, recompiler output LocalBuild\BOF1R_Recomp,
   exe lands in the project root.
-- The first-time setup entry point is the root BOF1R.exe, built from
-  BOF1R.cpp via start_bof1r_recomp.ps1 -BuildBootstrap. After a successful
-  setup the root executable becomes the game. See LAUNCHER.md.
+- A GUI launcher (launcher\launcher.cpp → BOF1R-Launcher.exe) handles
+  update checks and rebuilds; see LAUNCHER.md.
+- LAUNCHER REDESIGN (user decision 2026-11-30, ON HOLD): one single
+  BOF1R.exe at the root — source BOF1R.cpp at root, no "Launcher" in
+  the name, no launcher folder; clicking it opens the GUI, it builds
+  the game, then the same BOF1R.exe becomes the game. Do NOT implement
+  yet — the user will bring GUI code to develop it with.
 
 ## Hard rules (set by the user — do not break)
 - NEVER delete anything in this project without his explicit permission.
@@ -62,9 +66,9 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
 - Improved-patched ROM SHA-1 9344dcd2c815e6a5f54ead51dc45d734c3141506
   (the IPS inside the "2.4" archive is labelled 2.2 — known, unresolved)
 - BIOS SHA-1 300c20df6731a33952ded8c436f7f186d25d3492
-- A full build uses root "Breath of Fire (USA).zip" or "Breath of Fire
-  (USA).gba" and extracts the IPS from root "Breath of Fire Improved
-  (GBA) - RHDN 3214.7z". These inputs and the BIOS stay out of Git.
+- The build extracts the stock ROM from root "Breath of Fire (USA).zip"
+  and the IPS from root "Breath of Fire Improved (GBA) - RHDN 3214.7z"
+  on every run. Those archives + BIOS are untracked user-side inputs.
 - Framework patches are applied by the ps1 in this order:
   stage2-overlay (line-ending-fixed copy — a fresh clone fails without
   it), hidden-title-startup, wide-blank-margins, live-widescreen-toggle,
@@ -75,24 +79,6 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   it from the USA ROM (objdump) or the generated C.
 
 ## Current state (what is in the build)
-- 2026-11-30 v0.1 packaging handoff (based on bbc786d): one Windows x64 ZIP
-  and one native Linux x86-64 ZIP. Both start from BOF1R.exe and install
-  the locally built game at that path. Windows bundles preparation tools.
-  Linux uses the system compiler, CMake, Ninja and SDL2 development files.
-  Both archive manifests and fixture game links were checked. The Linux
-  package rejected invalid ROM data and transferred control to a stand-in
-  game. Real-input Windows and Linux playtests are pending. See LAUNCHER.md.
-- 2026-11-30 launcher handoff (based on 1930f6d): the setup window
-  is named Breath of Fire Recomp. The setup uses
-  DWG2Recomp's progress arrangement, detects and imports local inputs
-  including a raw USA GBA ROM, and stages the game until setup closes.
-  The user confirmed the ROM is available in the local Windows folder.
-  Cross-built the Windows x64 setup executable and checked it in Wine.
-  Screens measured 620×220 at 96 DPI. Tested picker cancellation and
-  raw ROM import with stand-in files. A stand-in build verified failure,
-  retry, and the process handoff through launching a stand-in game.
-  Native Windows setup with real assets remains to be tested. See
-  LAUNCHER.md for setup and the build log path.
 - game.toml reconciled: the IWRAM audio mixer entry 0x030054B0 was
   REMOVED (baking it breaks HQ audio — it stays interpreter/self-heal);
   the 0x030056BC source entry kept; phase 2's 6 verified jump tables
@@ -226,6 +212,38 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   same battle it scores 84.8% exact (control from real VRAM:
   87.7%; the rest is OBJ sprites). This scene's palette caller A
   index is 1 (bank 3 = anchor+0x1060 byte-exact).
+- Builder trace #5 (2026-11-30 late evening, rig watchpoints +
+  insn-fingerprint ring — full detail in the trace file): **the
+  scene map builder is FOUND — the BG2 ground writer is a
+  three-stage upload pipeline.** (1) Builder **0x080294A8**
+  decodes the scene's coded map stream and appends VRAM-upload
+  commands to a stream buffer at **EWRAM 0x02005810** (the same
+  arena as trace #3's attribute grid; staging Q0-Q3 are NOT
+  involved for BG2). Called by palette caller A at 0x080286AE/C8
+  (starting scene takes this path) and by caller B at
+  0x0802882C/48 — so the FIELD tilemaps use the same builder
+  (Q4: yes). (2) Converter **0x0802A02C** (caller A at
+  0x080286D4) rewrites payloads in place from packed entries
+  {tile:10, palette:3+addend [0x0300418C], flips in bits 14-15}
+  to GBA format. (3) Drainer **0x080298F0** (frame handler call
+  at 0x080004DC) DMAs each command to VRAM — type-1 bulk copies
+  and type-0x40 column writes; command format {mode, size_bytes,
+  dest_vram_offset, payload}. Watchpoint-proven at every stage
+  (builder store PC 0x08029850, converter store PC 0x0802A1CA,
+  drainer DAD write PC 0x080299C8 → VRAM 0x06000800). **Premise
+  correction: the battle ground is enqueued/uploaded during the
+  battle-entry transition** (field VRAM 0x0800 ≠ battle map,
+  1,613/2,048 bytes; diff goes 1,662 → 0 inside entry leg 3), not
+  pre-built at area entry. ROM source: descriptor table
+  0x080F9244, **this scene = descriptor 6** (flag [0x030040EC]
+  path): ptrC = 0x0830E6D4 is the coded map stream, ptrA =
+  0x0830BDCE the attribute bitstream; the map is not stored raw
+  or packed anywhere in ROM. Validation: replaying an at-flip
+  stream capture with the drainer semantics reproduces the VRAM
+  ground map **byte-exact (0/2,048)** — `tools/decode_ground.py`
+  is the proven extraction path (capture stream at battle entry
+  → replay → ground). Still open: the builder's bit-level
+  grammar for ptrC, needed for a true ROM-only decoder.
 - The game's small RNG: 4-byte state at IWRAM 0x03000800 (EU
   sub_8002830). Whether the patch roll uses it is unproven.
 - RAM hunt closed (2026-11-30): no map buffer in EWRAM (chunk-
@@ -310,11 +328,18 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
    (battle ground: builder family at 0x0806B710+ writing delta
    streams from the fixed ROM block 0x08150C68 into staging
    Q2/Q3 at battle entry — see the Battle terrains section).
-   Remaining unknowns before a full offline render: the battle
-   setup routine's per-terrain/variant selection logic, the
-   FIELD (Q0/Q1) visual tilemap writer, the ROM source of caller
-   A's per-scene index byte (scene record +0xB), and the dark
-   bank-3 source. Then capture each terrain as the game renders it
-   and generate the wide versions.
+   Trace #5 update: the FIELD (Q0/Q1) tilemap writer is FOUND —
+   it is the same upload pipeline as the battle ground (builder
+   0x080294A8 → converter 0x0802A02C → drainer 0x080298F0 via a
+   stream at EWRAM 0x02005810; see the Battle terrains section),
+   and `tools/decode_ground.py` extracts any scene's ground
+   byte-exact from a stream capture. Remaining unknowns before a
+   full offline render: the battle setup routine's
+   per-terrain/variant selection logic, the ROM source of caller
+   A's per-scene index byte (scene record +0xB), the dark bank-3
+   source, and the builder's bit-level grammar for the ptrC coded
+   stream (needed only for a ROM-only decoder; the stream-capture
+   path already works). Then capture each terrain as the game
+   renders it and generate the wide versions.
 2. Wire generated scenes into battles per terrain (replaces mirror).
 3. After 1–2: remind the user about the parked native audio hook.
