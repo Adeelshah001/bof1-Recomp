@@ -17,7 +17,10 @@ What changed vs the original Drive version (Nov 30):
   - Widescreen rules widened: works in any field area on a wide map,
     not just one room in Drogen.
 
-Notes for all agents: agent-docs\ - read before changing things.
+Notes for all agents: START with agent-docs\PROJECT_MEMORY.md - the
+unified project memory (rules, verified facts, current state, dead
+ends). Read it before changing anything, and update it with every
+change so no agent repeats a solved problem.
 Nothing gets deleted without Adeel's explicit say-so.
 
   - The stage2 patch in patches\ is the line-ending-fixed copy, so it
