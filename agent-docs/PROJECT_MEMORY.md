@@ -59,6 +59,10 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   stage2-overlay (line-ending-fixed copy — a fresh clone fails without
   it), hidden-title-startup, wide-blank-margins, live-widescreen-toggle,
   bof1r-fixes, bof1r-wide-perf.
+- Normmatt's disassembly (bof-src) is of the EUROPEAN (En/Fr/De) ROM,
+  not USA. Same logic, function for function, but ADDRESSES DO NOT
+  CARRY OVER — never lift a bof-src address into USA work; re-derive
+  it from the USA ROM (objdump) or the generated C.
 
 ## Current state (what is in the build)
 - game.toml reconciled: the IWRAM audio mixer entry 0x030054B0 was
@@ -99,6 +103,24 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   (red same, green −5, blue −6). Tiles stored RAW at ROM 0x15e33c,
   shared with the field tileset. Palette banks: plain = bank 3,
   water = bank 4, rocky water-edge = bank 5.
+- Builder trace (2026-11-30, static analysis — full detail in
+  ~/workspace/bof-drive-assessment/tools/BATTLE_BUILDER_TRACE.md):
+  the ground is NOT built by the battle code (battle.s) — it is built
+  by the engine/scene loader (USA 0x0800xxxx–0x080Bxxxx), the same
+  machinery that loads field scenes. No pool in the battle code region
+  references VRAM BG2, the tilemap staging buffer, or the palette
+  shadows; all 36 staging-buffer and 78+69 palette-shadow users are
+  engine-side.
+- Palette loading (USA, read from the ROM): one-bank loader at
+  0x0802411C copies 32 B (one 16-colour bank) verbatim via CpuFastSet
+  from ROM anchor 0x081A0E7C + byte offset into palette shadow A
+  (EWRAM 0x02020FC0), then mirrors A → shadow B (0x020211C0). Callers
+  pass raw byte offsets; the grassland scene palette sits at
+  anchor + 0x1000. A byte-stream scene decoder at USA 0x08028D14
+  (CpuFastSet chunks sized (byte & 0x7F) << 3 words) is the likely
+  tile/tilemap emitter — battle path not yet isolated.
+- The game's small RNG: 4-byte state at IWRAM 0x03000800 (EU
+  sub_8002830). Whether the patch roll uses it is unproven.
 
 ## Dead ends & lessons (never repeat)
 - No RAM selector byte picks the battle background (7 candidates poked,
@@ -111,6 +133,16 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
 - Palette traps: dumps taken mid-fade read +5 on every colour; settled
   live battles read +5 on the RED channel vs theory. Settle ~400
   frames; compare live-vs-live only.
+- No pointer to the palette table base (0x1a0c7c), the grassland block
+  (0x1a1e7c), or the grassland tiles (0x15e33c) exists anywhere in the
+  USA ROM — all access is anchor 0x081A0E7C + computed byte offset.
+  Don't hunt for direct pointers again.
+- The EWRAM 0x02019FC0 tilemap clear (EU sub_80CE018, fills it with
+  0xF1FF) is a magic-animation scratch clear, NOT the ground builder.
+- The dark-palette tint is NOT in the palette bank loader (it copies
+  verbatim) and there is no 0x7C00-mask colour math anywhere in the
+  disassembly. Tint location still open — next candidates are engine
+  palette passes over the shadows / writers of shadow B.
 - The title/quick-save flow must be driven VISUALLY step by step —
   blind key sequences land in the attract-mode loop.
 - Test-rig input: run_frames ignores input unless set_keyinput carries
@@ -124,8 +156,12 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
 ## Next steps
 1. Battle terrains: find how the builder reads map data — (a) dump
    memory across an overworld chunk boundary from the open world,
-   (b) trace the builder in the disassembly, (c) retest the
-   0x02018C00 field across a map transition. Then capture each terrain
-   as the game renders it and generate the wide versions.
+   (b) builder traced in the disassembly (2026-11-30): it is the
+   engine scene loader, not battle code — next is tracing callers of
+   the USA stream decoder 0x08028D14 and the 0x081A0E7C-pool loader
+   functions to find the battle-start call and the area key it keys
+   on, (c) retest the 0x02018C00 field across a map transition.
+   Then capture each terrain as the game renders it and generate the
+   wide versions.
 2. Wire generated scenes into battles per terrain (replaces mirror).
 3. After 1–2: remind the user about the parked native audio hook.
