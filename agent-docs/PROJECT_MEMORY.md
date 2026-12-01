@@ -291,6 +291,37 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   record (rec 0, not 0x0815403C); the pocket palette dump is
   fade-contaminated (do not use); ew_shrine.bin is a Drogen-family
   palette state, not the shrine.
+- Builder trace #8 (2026-12-01 — full detail in the trace file +
+  `assets/battle-backgrounds/battlelooks/BATTLE_CONFIG.md`):
+  **every area's battle configuration enumerated; 85 distinct
+  battle looks.** The script byte's source is fully traced:
+  random encounters pick it via the player-update chain
+  (gate table ROM 0x08153C15[MAP_ID]; path A byte = ROM
+  0x0815172C[area code], or 4 via the region check, or 1 via two
+  special cases; path B = per-map branches in 0x0807505C with
+  fallback ROM 0x0815173C[MAP_ID×2+bit]); scripted battles pass
+  constants at 54 call sites (33 distinct bytes); 101 reachable
+  bytes total → 65 of 66 zone types (62 unreachable). The
+  battle-entry tile set is FIXED — atlas records {10, 11, 12, 13,
+  15, 16, 17, 37, 38, 39, 114, 164} + 6 common blocks
+  (0x081B2DE4→0x6000, 0x081B3A8C→0x8000, 0x081D89A4→0x9600,
+  0x081B53AC→0x9920, 0x0818121C→0xADC0, 0x0818205C→0xBC00) —
+  byte-identical VRAM inventory across 5 independent captures;
+  its issuing code was not isolated (no DMA3-DAD programming;
+  a descriptor queue exists at IWRAM 0x03007CF0). 8,238
+  (MAP_ID, byte) pairs collapse to **85 pixel-distinct random-
+  encounter looks** + 23 scripted-only looks = **108 true-colour
+  renders** in `assets/battle-backgrounds/battlelooks/` (per-area
+  table in BATTLE_CONFIG.json; LOOKS.md rewritten as the
+  definitive battle list). Starting-area look re-proven
+  (0/38,400 px); all other looks STATIC-DERIVED. NEW OPEN ITEM:
+  dark-land battles use a palette NO (MAP_ID, byte) pair produces
+  under pal_B + pal_A (exhaustive 496×256 search on a fresh
+  settled rig dump; bank 3 = the tint rule exactly, bank 4 a
+  remix) — the dark source from traces #2/#6 is real and also
+  covers banks 4–5, so affected looks have unrendered dark twins.
+  Also open: scene byte +0xA0's writer (path A/B selector) and
+  the 0x03004EE8 battle-arg override (no writer found).
 - The game's small RNG: 4-byte state at IWRAM 0x03000800 (EU
   sub_8002830). Whether the patch roll uses it is unproven.
 - RAM hunt closed (2026-11-30): no map buffer in EWRAM (chunk-
@@ -398,5 +429,12 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
    looks delivered — see the Battle terrains section. The one
    big unknown left is the per-scene DMA tile loader (blocks
    true-colour renders for descriptors 2, 4, 5, 7, 8).
+   Trace #8 update: the battle side is DONE — every area's
+   battle configuration enumerated, 85 distinct battle looks +
+   23 scripted-only looks rendered (battlelooks/). Remaining
+   battle unknowns: the dark-variant palette source and the
+   battle tile-load issuing code (set proven fixed). The
+   per-scene DMA tile loader still blocks FIELD renders for
+   descriptors 2, 4, 5, 7, 8 only.
 2. Wire generated scenes into battles per terrain (replaces mirror).
 3. After 1–2: remind the user about the parked native audio hook.
