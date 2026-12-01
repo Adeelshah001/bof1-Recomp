@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([switch]$FastBuild)
+param([switch]$FastBuild, [switch]$BuildBootstrap, [switch]$StageBootstrap)
 
 $ErrorActionPreference = 'Stop'
 # The patch loop below probes git with commands that are EXPECTED to fail
@@ -19,6 +19,7 @@ $framework = Join-Path $local 'gbarecomp'
 $output = Join-Path $local 'BOF1R_Recomp'
 $build = Join-Path $local 'build'
 $buildOutput = $root  # one-build rule: the single exe lives in the root, replaced each build
+if ($StageBootstrap) { $buildOutput = Join-Path $local 'bootstrap-staging' }
 $dataDirectory = Join-Path $root 'game-data'
 
 function Invoke-Checked($Program, [string[]]$Arguments) {
@@ -30,6 +31,34 @@ function Assert-Hash($Path, $Expected, $Algorithm = 'SHA1') {
     if ((Get-FileHash -LiteralPath $Path -Algorithm $Algorithm).Hash -ne $Expected) {
         throw "Unexpected $Algorithm for $Path. Expected $Expected."
     }
+}
+
+function Enter-BuildTools {
+    if ((Get-Command cl.exe, cmake.exe, ninja.exe -ErrorAction SilentlyContinue).Count -eq 3) { return }
+    $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+    if (-not (Test-Path -LiteralPath $vswhere)) {
+        throw 'Visual Studio C++ Build Tools with x64, CMake, and Ninja are required.'
+    }
+    $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+    if (-not $vs) { throw 'Visual Studio C++ Build Tools with x64 support are required.' }
+    Import-Module (Join-Path $vs 'Common7/Tools/Microsoft.VisualStudio.DevShell.dll')
+    Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+    $cmakeTools = Join-Path $vs 'Common7/IDE/CommonExtensions/Microsoft/CMake'
+    $env:Path = "$(Join-Path $cmakeTools 'CMake/bin');$(Join-Path $cmakeTools 'Ninja');$env:Path"
+}
+
+if ($BuildBootstrap) {
+    $target = Join-Path $root 'BOF1R.exe'
+    if (Test-Path -LiteralPath $target) { throw "BOF1R.exe already exists at $target." }
+    Enter-BuildTools
+    New-Item -ItemType Directory -Force -Path $local | Out-Null
+    $candidate = Join-Path $local 'BOF1R.bootstrap.exe'
+    Invoke-Checked cl.exe @('/nologo', '/std:c++20', '/EHsc', '/O2', '/MT', '/W3',
+        (Join-Path $root 'BOF1R.cpp'), ('/Fo:' + (Join-Path $local 'BOF1R.bootstrap.obj')), ('/Fe:' + $candidate),
+        '/link', '/SUBSYSTEM:WINDOWS', 'user32.lib', 'gdi32.lib', 'comdlg32.lib')
+    [IO.File]::Move($candidate, $target)
+    Write-Host "Setup executable at $target"
+    return
 }
 
 function Apply-ImprovedPatch([byte[]]$Rom, [byte[]]$Patch) {
@@ -82,9 +111,13 @@ if (-not $FastBuild) {
 # Extract and patch ROM
 $stockName = 'Breath of Fire (USA).gba'
 $patchName = 'Breath of Fire Improved 2.2.ips'
-Invoke-Checked tar.exe @('-xf', (Join-Path $root 'Breath of Fire (USA).zip'), '-C', $roms, $stockName)
+$stockArchive = Join-Path $root 'Breath of Fire (USA).zip'
+$stock = Join-Path $root $stockName
+if (Test-Path -LiteralPath $stockArchive -PathType Leaf) {
+    Invoke-Checked tar.exe @('-xf', $stockArchive, '-C', $roms, $stockName)
+    $stock = Join-Path $roms $stockName
+}
 Invoke-Checked tar.exe @('-xf', (Join-Path $root 'Breath of Fire Improved (GBA) - RHDN 3214.7z'), '-C', $roms, $patchName)
-$stock = Join-Path $roms $stockName
 $patch = Join-Path $roms $patchName
 $bios = Join-Path $root 'gba_bios.bin'
 Assert-Hash $stock 'b30533f68037b47d5439bab0182169e4a643a38d'
@@ -167,16 +200,7 @@ Invoke-Checked $core @('--bios', $bios, '--config', (Join-Path $framework 'bios/
 Write-Output '##PHASE 58 BIOS recompiled'
 }
 
-# Ensure Visual Studio build tools
-if ((Get-Command cl.exe, cmake.exe, ninja.exe -ErrorAction SilentlyContinue).Count -ne 3) {
-    $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
-    $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-    if (-not $vs) { throw 'Visual Studio C++ Build Tools with x64 support are required.' }
-    Import-Module (Join-Path $vs 'Common7/Tools/Microsoft.VisualStudio.DevShell.dll')
-    Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
-    $cmakeTools = Join-Path $vs 'Common7/IDE/CommonExtensions/Microsoft/CMake'
-    $env:Path = "$(Join-Path $cmakeTools 'CMake/bin');$(Join-Path $cmakeTools 'Ninja');$env:Path"
-}
+Enter-BuildTools
 if ($FastBuild) { Write-Output '##PHASE 25 Build tools ready' } else { Write-Output '##PHASE 64 Build tools ready' }
 
 # A CMake cache remembers absolute paths from the run that created it. If
@@ -210,7 +234,7 @@ if (-not (Test-Path -LiteralPath $gccZip)) {
         'https://github.com/brechtsanders/winlibs_mingw/releases/download/16.2.0posix-23.1.3-14.0.0-ucrt-r3/winlibs-x86_64-posix-seh-gcc-16.2.0-mingw-w64ucrt-14.0.0-r3.zip')
 }
 Assert-Hash $gccZip '3c69305081e4a647144339a936244fcf7d3d9e558319e1ad7be2cd2886d4b6a1' 'SHA256'
-$overlay = Join-Path $buildOutput 'overlay_toolchain'
+$overlay = Join-Path $root 'overlay_toolchain'
 if (-not (Test-Path -LiteralPath (Join-Path $overlay 'mingw64/bin/g++.exe'))) {
     Invoke-Checked tar.exe @('-xf', $gccZip, '-C', $local)
     New-Item -ItemType Directory -Force $overlay | Out-Null
@@ -222,33 +246,10 @@ foreach ($header in 'overlay_abi.h', 'overlay_runtime_arm.h') {
 }
 Write-Output '##PHASE 98 Toolchain ready'
 
-# Build the launcher (single-file Win32 GUI) when its source is newer
-# than the exe. If the exe is locked because the launcher itself started
-# this build, the new one lands as .new.exe and the launcher swaps it in
-# when it closes.
-$launcherSrc = Join-Path $root 'launcher/launcher.cpp'
-$launcherExe = Join-Path $root 'BOF1R-Launcher.exe'
-if (Test-Path -LiteralPath $launcherSrc) {
-    $needLauncher = -not (Test-Path -LiteralPath $launcherExe) -or
-        (Get-Item -LiteralPath $launcherSrc).LastWriteTimeUtc -gt (Get-Item -LiteralPath $launcherExe).LastWriteTimeUtc
-    if ($needLauncher) {
-        $tmpExe = Join-Path $root 'BOF1R-Launcher.build.exe'
-        # The launcher must never break the game build: compile failures
-        # only warn.
-        try {
-            & cl.exe '/nologo' '/std:c++20' '/EHsc' '/O2' '/MT' '/W3' $launcherSrc `
-                ('/Fo:' + (Join-Path $local 'launcher.obj')) ('/Fe:' + $tmpExe) `
-                '/link' '/SUBSYSTEM:WINDOWS' 'user32.lib' 'comdlg32.lib' 'comctl32.lib'
-            if ($LASTEXITCODE -ne 0) { throw "cl.exe exited with code $LASTEXITCODE." }
-            try {
-                Move-Item -Force -LiteralPath $tmpExe -Destination $launcherExe
-            } catch {
-                Move-Item -Force -LiteralPath $tmpExe -Destination (Join-Path $root 'BOF1R-Launcher.new.exe')
-            }
-        } catch {
-            Write-Warning "Launcher build failed (game build unaffected): $_"
-        }
-    }
+if ($StageBootstrap) {
+    # The running setup window owns the root executable until it exits.
+    # SDL uses the pinned library staged by the game target.
+    Copy-Item -LiteralPath (Join-Path $buildOutput 'SDL2.dll') -Destination $root -Force
 }
 
 Write-Output '##PHASE 100 Complete'

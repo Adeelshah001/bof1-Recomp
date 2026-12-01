@@ -33,13 +33,9 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   start_bof1r_recomp.ps1 (VS x64 + CMake + Ninja): framework in
   LocalBuild\gbarecomp, recompiler output LocalBuild\BOF1R_Recomp,
   exe lands in the project root.
-- A GUI launcher (launcher\launcher.cpp → BOF1R-Launcher.exe) handles
-  update checks and rebuilds; see LAUNCHER.md.
-- LAUNCHER REDESIGN (user decision 2026-11-30, ON HOLD): one single
-  BOF1R.exe at the root — source BOF1R.cpp at root, no "Launcher" in
-  the name, no launcher folder; clicking it opens the GUI, it builds
-  the game, then the same BOF1R.exe becomes the game. Do NOT implement
-  yet — the user will bring GUI code to develop it with.
+- The first-time setup entry point is the root BOF1R.exe, built from
+  BOF1R.cpp via start_bof1r_recomp.ps1 -BuildBootstrap. After a successful
+  setup the root executable becomes the game. See LAUNCHER.md.
 
 ## Hard rules (set by the user — do not break)
 - NEVER delete anything in this project without his explicit permission.
@@ -66,9 +62,9 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
 - Improved-patched ROM SHA-1 9344dcd2c815e6a5f54ead51dc45d734c3141506
   (the IPS inside the "2.4" archive is labelled 2.2 — known, unresolved)
 - BIOS SHA-1 300c20df6731a33952ded8c436f7f186d25d3492
-- The build extracts the stock ROM from root "Breath of Fire (USA).zip"
-  and the IPS from root "Breath of Fire Improved (GBA) - RHDN 3214.7z"
-  on every run. Those archives + BIOS are untracked user-side inputs.
+- A full build uses root "Breath of Fire (USA).zip" or "Breath of Fire
+  (USA).gba" and extracts the IPS from root "Breath of Fire Improved
+  (GBA) - RHDN 3214.7z". These inputs and the BIOS stay out of Git.
 - Framework patches are applied by the ps1 in this order:
   stage2-overlay (line-ending-fixed copy — a fresh clone fails without
   it), hidden-title-startup, wide-blank-margins, live-widescreen-toggle,
@@ -79,6 +75,17 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   it from the USA ROM (objdump) or the generated C.
 
 ## Current state (what is in the build)
+- 2026-11-30 launcher handoff (based on 1930f6d): the setup window
+  is named Breath of Fire Recomp. The setup uses
+  DWG2Recomp's progress arrangement, detects and imports local inputs
+  including a raw USA GBA ROM, and stages the game until setup closes.
+  The user confirmed the ROM is available in the local Windows folder.
+  Cross-built the Windows x64 setup executable and checked it in Wine.
+  Screens measured 620×220 at 96 DPI. Tested picker cancellation and
+  raw ROM import with stand-in files. A stand-in build verified failure,
+  retry, and the process handoff through launching a stand-in game.
+  Native Windows setup with real assets remains to be tested. See
+  LAUNCHER.md for setup and the build log path.
 - game.toml reconciled: the IWRAM audio mixer entry 0x030054B0 was
   REMOVED (baking it breaks HQ audio — it stays interpreter/self-heal);
   the 0x030056BC source entry kept; phase 2's 6 verified jump tables

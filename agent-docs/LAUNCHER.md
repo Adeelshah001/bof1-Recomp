@@ -1,35 +1,30 @@
-# BOF1R Launcher
+# Breath of Fire Recomp first-time setup
 
-`BOF1R-Launcher.exe` (project root) is the everyday entry point. Source:
-`launcher/launcher.cpp` (single file, Win32 GUI, no console windows).
-The build script compiles it with cl.exe when the source is newer than
-the exe; a launcher compile failure only warns - it never fails the
-game build. If the exe is locked (the launcher started the build), the
-new launcher lands as `BOF1R-Launcher.new.exe` and is swapped in when
-the launcher window closes.
+On Windows x64, run `./start_bof1r_recomp.ps1 -BuildBootstrap` from the
+project root. This uses Visual Studio x64 C++ Build Tools to create
+`BOF1R.exe` from the root `BOF1R.cpp` without game inputs. It exits if
+`BOF1R.exe` already exists, including when the game is already installed.
 
-## Behaviour
+Open `BOF1R.exe`. Setup detects existing inputs in the project root and
+offers file pickers for the missing ones. Imported files are copied locally
+without replacing existing files. The ROM can be either the original USA
+ZIP or the extracted `Breath of Fire (USA).gba`. The other inputs are the
+Improved 7z archive, `gba_bios.bin`, the GBARecomp Windows CLI ZIP, and
+`icon.ico`. Keep these files out of Git.
 
-- **First run / missing files:** if any of the build inputs are absent
-  from the root (`Breath of Fire (USA).zip`, the Improved 7z,
-  `gba_bios.bin`, `gbarecomp-cli-windows-x86_64.zip`) or `BOF1R.exe`
-  has never been built, the launcher asks for each missing file with a
-  file picker, copies it in, and runs a full build with a progress bar.
-- **Update check:** on start (and on demand) it runs `git fetch` and
-  compares HEAD with `origin/main`. If an update exists it says how
-  many files changed and waits for the user to press Update.
-- **Update:** `git pull --ff-only`, then the changed files pick the
-  build scope:
-  - only `src/` changed -> **fast build** (`start_bof1r_recomp.ps1
-    -FastBuild`: VS tools + cmake build only, seconds)
-  - only docs/assets changed -> no build at all
-  - `game.toml`, `patches/`, `CMakeLists.txt`, the build script or
-    `launcher/` changed -> full build script
-- **Progress:** the build script prints `##PHASE <pct> <label>` markers
-  (a `lo-hi` range is interpolated from ninja's `[n/m]` step lines);
-  the launcher turns them into the progress bar. All child processes
-  run hidden (`CREATE_NO_WINDOW`).
-- **Play:** starts `BOF1R.exe` and closes the launcher.
+Select **Build game**. The same PowerShell script verifies the assets and
+uses the existing CMake build directory. The centered progress layout follows
+DWG2Recomp's `launcher/SetupProgress.cs` at `1c4d0a1` with a warm Breath of
+Fire palette. If a build fails, inspect `LocalBuild/setup.log`, fix the
+reported issue, and retry. To correct an input that already exists, move it
+out of the project folder or replace it with the correct file before retrying.
 
-State: `launcher.ini` in the root records the last built commit.
-Kill switch for battle widescreen etc. is unrelated to the launcher.
+Once the build succeeds, **Install & play** closes setup and starts the game.
+Closing the completed dialog installs it for the next launch. A helper under
+`LocalBuild/bootstrap-staging` waits for the setup process to exit before
+moving the staged game over root `BOF1R.exe`. PowerShell's standard build and
+`-FastBuild` still write the game directly to the project root.
+
+The earlier `launcher/launcher.cpp` is retained for reference. The current
+build script produces the single root entry point. Repository updates use
+the usual Git workflow outside setup.

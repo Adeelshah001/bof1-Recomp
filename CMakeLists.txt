@@ -33,7 +33,7 @@ if(MSVC)
     target_link_options(BOF1R PRIVATE /ENTRY:mainCRTStartup)
 endif()
 target_compile_features(BOF1R PRIVATE cxx_std_20)
-target_include_directories(BOF1R PRIVATE "${GBARECOMP_ROOT}/src/gba")
+target_include_directories(BOF1R PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${GBARECOMP_ROOT}/src/gba")
 target_link_gbarecomp_runtime_stack(BOF1R gbarecomp_game)
 add_custom_command(TARGET BOF1R POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
