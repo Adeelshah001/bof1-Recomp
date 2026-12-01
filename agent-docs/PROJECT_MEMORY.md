@@ -263,6 +263,84 @@ Breath of Fire (GBA) "Improved" — Windows and Linux recompilation.
   is the proven extraction path (capture stream at battle entry
   → replay → ground). Still open: the builder's bit-level
   grammar for ptrC, needed for a true ROM-only decoder.
+- Builder trace #6 (2026-12-01 — full detail in the trace file):
+  **ptrC grammar CRACKED; ROM-only decoder DONE and proven.**
+  Correction to #5's premise: ptrC is not a coded stream — it is
+  1,024 fixed 8-byte metatile records (4 u16 entries each; no
+  opcodes/RLE/terminators). The ground is assembled cell-by-cell:
+  ptrA holds the per-cell index space (64 cells per zone type),
+  ptrB the metatile index space, and the walk (0x08029730) is
+  driven by the per-map **zone grid** (EWRAM 0x0202B1C0) + build
+  position. Attribute planes (0x08028400) and the metatile-hi
+  plane (0x08029F9C → 0x020171B0) are computed from ptrA/ptrB.
+  `tools/decode_map.py` replicates the whole chain: descriptor 6
+  stream matches the at-flip capture 1/5,570 bytes (only the
+  drained pending-count byte) and the ground is **0/2,048
+  byte-exact from ROM-computed planes**. Census over all **9
+  descriptors** (table 0x080F9244 holds exactly 9): **1,327
+  distinct uniform-zone grounds**, only 5 shared between
+  descriptors; PNG per ground in
+  `assets/battle-backgrounds/decoded/` + census.json. Still
+  open: the zone grid's ROM bulk loader (per-map fixups at
+  0x0802B820 found, bulk source unpinned) and the 0x08038DD0
+  substitution for maps with flag byte & 7 in {2,3}.
+- Builder trace #7 (2026-12-01 — full detail in the trace file +
+  `assets/battle-backgrounds/truecolor/PAIRING.md`): **descriptor
+  ↔ tileset/palette pairing DONE.** The descriptor fixes only
+  the layout streams; palettes/tiles pair per MAP (caller B/C by
+  MAP_ID) and per BATTLE (caller A by a script-supplied byte —
+  setter 0x0807287C, byte = high byte of battle-start 0x08072CC4's
+  u16 arg; starting-area battles = byte 4, correcting trace #4's
+  "index 1"). **Battles always use descriptor 6** (battle entry
+  sets [0x030040EC]=1 before scene init; loader 0x08028B30 forces
+  6) — proven static + dynamic; no MAP_ID maps to 6 in the field.
+  Descriptor 6 recipe PROVEN pixel-exact on a pristine rig run:
+  palette = pal_B(0) + pal_A(4) (banks 3–6 exact), tiles = B rec 0
+  + A rec 29 + battle-entry DMA records {10, 11, 12t+13, 15, 16,
+  17, 37, 38, 39}; anchored zone-9 render = 0/38,400 px vs the
+  capture. True-colour renders: 656 PNGs (descriptors 0, 1, 3, 6)
+  in `assets/battle-backgrounds/truecolor/` + LOOKS.md (21 named
+  looks: 12 battle + 9 field-family). STILL OPEN (trace #8
+  candidate): the per-scene DMA tile loader — every scene loads
+  most tiles through it (caller-B chain covers only 4–10% of a
+  field family's ground tiles); descriptors 2, 4, 5, 7, 8 have
+  decoded pairings but no renders until it is found or their
+  scenes are captured on the rig. Corrections banked: trace #2's
+  caller-A tile dest (0xA000, not 0x06007000) and caller-B tile
+  record (rec 0, not 0x0815403C); the pocket palette dump is
+  fade-contaminated (do not use); ew_shrine.bin is a Drogen-family
+  palette state, not the shrine.
+- Builder trace #8 (2026-12-01 — full detail in the trace file +
+  `assets/battle-backgrounds/battlelooks/BATTLE_CONFIG.md`):
+  **every area's battle configuration enumerated; 85 distinct
+  battle looks.** The script byte's source is fully traced:
+  random encounters pick it via the player-update chain
+  (gate table ROM 0x08153C15[MAP_ID]; path A byte = ROM
+  0x0815172C[area code], or 4 via the region check, or 1 via two
+  special cases; path B = per-map branches in 0x0807505C with
+  fallback ROM 0x0815173C[MAP_ID×2+bit]); scripted battles pass
+  constants at 54 call sites (33 distinct bytes); 101 reachable
+  bytes total → 65 of 66 zone types (62 unreachable). The
+  battle-entry tile set is FIXED — atlas records {10, 11, 12, 13,
+  15, 16, 17, 37, 38, 39, 114, 164} + 6 common blocks
+  (0x081B2DE4→0x6000, 0x081B3A8C→0x8000, 0x081D89A4→0x9600,
+  0x081B53AC→0x9920, 0x0818121C→0xADC0, 0x0818205C→0xBC00) —
+  byte-identical VRAM inventory across 5 independent captures;
+  its issuing code was not isolated (no DMA3-DAD programming;
+  a descriptor queue exists at IWRAM 0x03007CF0). 8,238
+  (MAP_ID, byte) pairs collapse to **85 pixel-distinct random-
+  encounter looks** + 23 scripted-only looks = **108 true-colour
+  renders** in `assets/battle-backgrounds/battlelooks/` (per-area
+  table in BATTLE_CONFIG.json; LOOKS.md rewritten as the
+  definitive battle list). Starting-area look re-proven
+  (0/38,400 px); all other looks STATIC-DERIVED. NEW OPEN ITEM:
+  dark-land battles use a palette NO (MAP_ID, byte) pair produces
+  under pal_B + pal_A (exhaustive 496×256 search on a fresh
+  settled rig dump; bank 3 = the tint rule exactly, bank 4 a
+  remix) — the dark source from traces #2/#6 is real and also
+  covers banks 4–5, so affected looks have unrendered dark twins.
+  Also open: scene byte +0xA0's writer (path A/B selector) and
+  the 0x03004EE8 battle-arg override (no writer found).
 - The game's small RNG: 4-byte state at IWRAM 0x03000800 (EU
   sub_8002830). Whether the patch roll uses it is unproven.
 - RAM hunt closed (2026-11-30): no map buffer in EWRAM (chunk-
@@ -352,13 +430,30 @@ Breath of Fire (GBA) "Improved" — Windows and Linux recompilation.
    0x080294A8 → converter 0x0802A02C → drainer 0x080298F0 via a
    stream at EWRAM 0x02005810; see the Battle terrains section),
    and `tools/decode_ground.py` extracts any scene's ground
-   byte-exact from a stream capture. Remaining unknowns before a
-   full offline render: the battle setup routine's
-   per-terrain/variant selection logic, the ROM source of caller
-   A's per-scene index byte (scene record +0xB), the dark bank-3
-   source, and the builder's bit-level grammar for the ptrC coded
-   stream (needed only for a ROM-only decoder; the stream-capture
-   path already works). Then capture each terrain as the game
+   byte-exact from a stream capture. Trace #6 update: the
+   builder's grammar is CRACKED and `tools/decode_map.py`
+   decodes grounds from the ROM alone (descriptor 6 proven
+   0/2,048; census: 1,327 distinct uniform-zone grounds across
+   all 9 descriptors — see the Battle terrains section).
+   Remaining unknowns before a full offline render: the battle
+   setup routine's per-terrain/variant selection logic, the ROM
+   source of caller A's per-scene index byte (scene record
+   +0xB), the dark bank-3 source, the zone grid's ROM bulk
+   loader, and the 0x08038DD0 substitution (maps with flag
+   byte & 7 in {2,3}). Then capture each terrain as the game
    renders it and generate the wide versions.
+   Trace #7 update: caller A's byte is PINNED (per-battle script
+   byte; starting area = 4) and the descriptor-6 battle pairing
+   is PROVEN pixel-exact with 656 true-colour renders + 21 named
+   looks delivered — see the Battle terrains section. The one
+   big unknown left is the per-scene DMA tile loader (blocks
+   true-colour renders for descriptors 2, 4, 5, 7, 8).
+   Trace #8 update: the battle side is DONE — every area's
+   battle configuration enumerated, 85 distinct battle looks +
+   23 scripted-only looks rendered (battlelooks/). Remaining
+   battle unknowns: the dark-variant palette source and the
+   battle tile-load issuing code (set proven fixed). The
+   per-scene DMA tile loader still blocks FIELD renders for
+   descriptors 2, 4, 5, 7, 8 only.
 2. Wire generated scenes into battles per terrain (replaces mirror).
 3. After 1–2: remind the user about the parked native audio hook.

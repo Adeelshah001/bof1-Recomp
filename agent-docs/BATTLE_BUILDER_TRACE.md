@@ -916,3 +916,446 @@ hole is the same builder.
    palette-A restamp caller, dark bank-3 source, scene byte +0xB
    writer, per-terrain/variant selection logic) — untouched by
    this trace, as briefed.
+
+## Trace #6 (2026-12-01) — ptrC grammar CRACKED; ROM-only ground decoder PROVEN
+
+Tools: `tools/decode_map.py` (the decoder), `tools/trace6/sim.py`
+(the simulator it wraps), `tools/trace6/census.py` (the census).
+Captures in `tools/trace6/cap/`. All addresses USA ROM.
+
+### Correction to the trace-#5 premise
+
+ptrC is NOT a bit-packed coded stream and there is no per-ground
+"coded" data at all. The ground is assembled cell-by-cell from
+three descriptor inputs, none of them a map grid:
+
+- **ptrA** = the per-cell index space. Layout: `u16 N_A`, then
+  N_A bytes (one per cell), then 3 attribute bit-planes of N_A
+  bits each. Cells are grouped 64 per **zone type**: cell index
+  = zonebyte*64 + (subx + suby*8), subx/suby in 0..7.
+- **ptrB** = the metatile index space. Layout: `u16 H`, then
+  H<<2 bytes (metatile low bytes), then two bit-planes of H<<2
+  bits each (the metatile's high bits).
+- **ptrC** = 1,024 fixed 8-byte **metatile records** (8,192 B;
+  ptrD follows immediately). A record holds 4 u16 tile entries;
+  the walk reads entry (record*4 + quadrant), quadrant 0..3.
+  There are NO opcodes, NO run-length, NO back-references and NO
+  terminators in ptrC — the "long zero runs" seen in trace #5
+  are just blank metatiles.
+
+The decode is driven by the **zone grid** (EWRAM 0x0202B1C0,
+32-wide, one byte per 256px map cell) and the build position —
+which is why substring searches for the ground always failed:
+the same descriptor yields different windows at different spots.
+
+### The chain, end to end (all functions identified)
+
+1. **Descriptor load** `0x08028B30(idx, rec)`: descriptor table
+   at ROM 0x080F9244 holds **exactly 9 records** (record 9 onward
+   is graphics data). If flag [0x030040EC] != 0 the index is
+   forced to 6. Loads rec+0x1C = ptrA+2, +0x20 = ptrB+2,
+   +0x24 = ptrC, +0x28 = ptrD, +0x2C = u16 at ptrA (= N_A),
+   +0x2E = (u16 at ptrB) << 2. The descriptor index itself comes
+   from `0x08028AD8`: (flag byte at ROM 0x080F92D4[MAP_ID]) >> 4;
+   the same byte's low bits are subrec+0 = flags & 7.
+2. **Attribute expansion** `0x08028400` (called from loader
+   `0x08029094`, after DMA-clearing 0x2000 B per plane): bit-plane
+   k of ptrA (bits start at ptrA+2+N_A+(N_A>>3)*k, MSB-first via
+   mask table 0x080A62C4) becomes a byte plane of value 4<<k at
+   0x0200D280 / 0x020131B0 / 0x02000810 (table 0x080A62CC).
+3. **Metatile-hi expansion** `0x08029F9C(rec, 0x020171B0)` (called
+   by palette caller A): with LEN = (u16 at ptrB) << 2, the lo
+   bit-plane sits at ptrB+2+LEN, the hi at +((LEN>>3) + (LEN&7?1:0));
+   masks are LSB-first (table 0x080A6354); output byte
+   j = 2*hi_bit(j) + lo_bit(j), written for ceil(LEN/8)*8 bytes.
+   This plane is **never cleared** — it accumulates across scenes
+   (proven harmless for descriptor 6: the walk's reads stay at
+   r4 <= 1,491, inside the 3,752 bytes the expansion writes).
+4. **Per-map init** `0x0803C150(MAP_ID)`: seed byte
+   [0x030041A4] = 35 (the fn_29658 segment-count seed),
+   main record dest base (rec+0x38) = 0, record+0x50's = 0x1000.
+5. **Caller A build sequence** (0x080285CC): stream base
+   0x02005810; position records via `0x08028980` (main.x =
+   [0x030023D4]-128, main.y = [0x030040E0]-120) and `0x08028A20`
+   (rec50 at 0,0); expansion (3); builder(main) at 0x80286AE;
+   if byte [scene+0x96] != 0: rewind the stream cursor by one
+   u16 and builder(rec50) at 0x80286CA; converter `0x0802A02C`
+   at 0x80286D4. (The field path, caller B, differs only in
+   position/flags setup — same builder, same grammar.)
+6. **Builder** `0x080294A8(rec)`: 32 rows. Per row: dest offset
+   from `0x08029344` — destofs = ((x&0x100)<<3) + ((x&0xFF)>>2)
+   + (((y&0xFF)&0xF8)<<3), plus quadrant seeds rec+0x34 =
+   ((x&8)>>2)|((y&8)>>1), rec+0x36 = ((x&0x10)>>4)|((y&0x10)>>3);
+   zone index from `0x08029444` — zoneidx = zone_grid[(x>>8) +
+   ((y&0xFF00)>>3)]*64 + ((x&0xE0)>>5) + ((y&0xE0)>>2); then the
+   segment emitter `0x08029658`; y += 8 per row. Before row 0
+   the stream cursor advances by one u16 (the rewind in step 5
+   cancels this for the second record exactly).
+7. **Segment emitter** `0x08029658(destofs, zoneidx, rec)`:
+   appends commands {0x80, size, rec+0x38 + destofs, payload};
+   segment length counts come from cntA = seed byte (35) and
+   cntB = ((~x)&0xF8)>>3; after each segment the column advancer
+   `0x0802A860` flips the dest page (destofs ^= 0x800 pattern)
+   and steps the zone index +1 (mod 32 within its row band).
+8. **Cell walk** `0x08029730(idx, &cntA, &cntB, rec, mode)` —
+   the heart. mode 0 = main emitter (quadrant steps 2,1; idx
+   step +1); mode 2 = the twin emitter at 0x08029584 (steps 4,2;
+   idx step +8). Per cell:
+   hdr = ((plane_D280[idx] | plane_131B0[idx] | plane_0810[idx])
+   << 8) | (ptrA_byte[idx] << 2) — the 0x02000810 byte is forced
+   0 when subrec+0 == 4 or the battle flag [0x030040EC] != 0.
+   r4 = (hdr + rec+0x36) & 0xFFFF;
+   v = (plane_171B0[r4] << 8) | ptrB_byte[r4];
+   sp12 = (v & 0x1FFF) << 3  — the metatile record byte offset.
+   Then up to 4 entries are read from ptrC + ((sp12 + rec+0x34)
+   & 0xFFFF) as the quadrant state (rec+0x34, rec+0x36) toggles
+   through the tables at ROM 0x080F97C8 / 0x080F97CC, one entry
+   per 8px sub-step; when the low quadrant bit completes, idx
+   advances (+1 mode 0 / +8 mode 2) and hdr is recomputed.
+   Special case: if subrec+0 in {2,3} and sp12 == 8, the entry
+   is substituted by `0x08038DD0(MAP_ID, mode)` (a per-map
+   special, likely animated water) — INACTIVE for descriptor 6
+   (subrec+0 = 0) and not replicated in the simulator.
+
+### Proof numbers (descriptor 6, starting scene)
+
+- Attribute planes computed from ROM alone vs rig capture:
+  **0 / 8,192 bytes differ** on each of the three planes;
+  metatile plane **0 / 3,752** within the written region.
+- Full caller-A simulation with ROM-computed planes (only the
+  zone grid and battle position taken from the rig capture):
+  upload stream matches the at-flip capture **1 / 5,570 bytes**
+  — the single differing byte is stream[0], the pending-command
+  count, which the drainer had already reset to 0 in the
+  capture (simulator: 160). **160/160 commands match.**
+- Replayed BG2 ground: **0 / 2,048 bytes differ** from the real
+  VRAM ground. (Trace #5's "136 commands" was an artifact of a
+  truncated 0x1200-byte dump; the full build is 160 commands:
+  main 96 = 32 rows x 3 segments, rec50 64 = 32 x 2; 2,304 cells
+  appended.)
+- `decode_map.py 6` reproduces all of the above on demand.
+
+### Census (all 9 descriptors, ROM-only)
+
+Method: for each descriptor and each zone type z defined in its
+ptrA space (z*64 < N_A), decode the ground a battle produces
+deep inside that zone type (main-record build at the proven
+anchor position over a single-zone-type grid, battle flag set).
+Real battle windows mosaic up to 4 zone types; the uniform-zone
+ground is the atomic unit they are built from. Full data:
+`assets/battle-backgrounds/decoded/census.json`; one PNG per
+distinct ground (visible 240x160 window) in the same folder,
+rendered with the starting scene's tileset (byte-exact tiles
+only for descriptor 6's own scenes; structural previews
+elsewhere, as briefed).
+
+| desc | N_A | zone types | distinct grounds | metatiles used (of 1,024) |
+|------|------|-----------|------------------|---------------------------|
+| 0 | 16,384 | 256 | 250 | 526 |
+| 1 | 11,264 | 176 | 175 | 772 |
+| 2 | 7,424 | 116 | 116 | 850 |
+| 3 | 10,880 | 170 | 165 | 636 |
+| 4 | 16,384 | 256 | 251 | 617 |
+| 5 | 16,384 | 256 | 244 | 412 |
+| 6 | 4,224 | 66 | 66 | 1,024 |
+| 7 | 4,096 | 64 | 54 | 860 |
+| 8 | 1,280 | 20 | 16 | 481 |
+
+**Total: 1,327 distinct uniform-zone grounds.** Only 5 grounds
+are shared between descriptors (all in {0,4}, {1,2,7}, {1,2},
+{1,2,3,5,7,8}, {4,5}) — i.e. descriptors almost never share
+grounds; each scene family has its own terrain set. Every
+descriptor's ptrC is exactly 8,192 B (1,024 metatiles).
+
+Caveat: descriptors 0-5 have N_A > 0x2000, beyond the cleared
+plane size; for cell indices >= 0x2000 an unset attribute bit
+reads uncleared EWRAM in-game. The census reads it as 0 (the
+cleared value); bit-SET cells are exact at any index.
+
+### Still open after trace #6
+
+1. **The zone grid's ROM source** — the one input the decoder
+   still needs per map. The grid is patched per-map by a family
+   of fixup functions around 0x0802B820 (e.g. writing zone byte
+   0x13 at grid offsets 0x5CE/0x5CF/0x5EE/0x5EF for one map),
+   but the bulk loader was not pinned in this trace.
+2. The `0x08038DD0` substitution (subrec+0 in {2,3}, sp12 == 8)
+   — affects maps whose flag byte & 7 is 2 or 3 (the majority
+   of MAP_IDs); needed for byte-exact grounds in those maps.
+3. Everything still open from traces #2-#4 (enemy-strip writer,
+   palette-A restamp caller, dark bank-3 source, scene byte
+   +0xB writer) — untouched, as briefed.
+
+## Trace #7 (2026-12-01) — descriptor ↔ tileset/palette pairing; true-colour set
+
+Deliverables: `assets/battle-backgrounds/truecolor/` (656 renders for
+descriptors 0, 1, 3, 6 + `LOOKS.md` + `PAIRING.md`); decoder
+`tools/trace7/pairing.py`; pristine rig captures in
+`tools/trace7/pristine/`; pairing table data in
+`tools/trace7/pairing.json`.
+
+### The pairing is per-map / per-battle, NOT per-descriptor
+
+The descriptor (flag byte 0x080F92D4[MAP_ID] >> 4; table extent 496
+MAP_IDs from caller C's table) fixes only the layout streams
+(ptrA–D). Palette/tile pairing: caller B by MAP_ID at scene load,
+caller C by MAP_ID (banks 12–15), caller A by a per-battle byte at
+battle entry. Map counts per descriptor: 0→6, 1→22, 2→16, 3→231,
+4→106, 5→104, 6→0, 7→3, 8→8.
+
+### Battles ALWAYS use descriptor 6 — PROVEN static + dynamic
+
+Battle entry 0x08073544 sets [0x030040EC]=1 BEFORE calling scene init
+0x080284C0; descriptor loader 0x08028B30 forces index 6 when that flag
+is non-zero. Trace-6 captures (rec_main.bin/rec_50.bin) hold
+descriptor 6 while MAP_ID=0 (field descriptor 0). Descriptors 0–5, 7,
+8 are field scene families; their pairings below are field pairings.
+
+### Caller A index = per-battle script byte (trace-#2/#4 item closed)
+
+Setter 0x0807287C stores its arg byte to [0x03004830+0x2E] and scene
+record +0xAB and sets [0x030040EC]=1; sole caller 0x08072D4E inside
+battle-start 0x08072CC4 (~60 script callers): the byte is the HIGH
+byte of 0x08072CC4's u16 argument. Watchpoint writer PC 0x08072894.
+Starting-area overworld battles: byte **4** (watchpoint + a pristine
+power-on rig run agree). Battle entry also plants zone type
+T = ROM table 0x08150B3F[byte] into the zone-grid build cell
+(+0x5EF); T=9 for byte 4 (pristine grid cell reads 9).
+
+CORRECTION to trace #4: descriptor 6's caller-A index is 4, not 1
+(indices 1/3/4/5 share bank 3 ← anchor+0x1060; only 4 gives banks
+4–5 as captured). A(4): bank 3 ← +0x1060 (32B), banks 4–5 ← +0x10C0
+(64B); tiles rec 29 → VRAM 0xA000.
+
+CORRECTIONS to trace #2: caller-A tiles land at VRAM 0xA000 (not
+0x06007000); caller-B tile chain for MAP_ID 0 is rec 0 (ROM
+0x0815327C, 512B → VRAM 0x4200), not ROM 0x0815403C/0x400B. Caller
+B's pair table 0x080A62D8 holds ONE valid quad {pal 0x0819FAB4/
+0x0819FF6C, tiles 0x0819F604/0x0819E1B4}; index byte 0x0300169C is
+effectively always 0. Tile loader 0x08028B94 has exactly two call
+sites (caller A 0x08028608, caller B 0x080287DA).
+
+### Descriptor 6 battle recipe — PROVEN pixel-exact
+
+Pristine run (power-on → title → quick save → inn 446 → Drogen 1 →
+overworld 0 → paced battle; dumps at every stage): palette shadow =
+pal_B(0) + pal_A(4) matches the battle palette on banks 3–6 EXACTLY
+(bank 4's colours 12–15 rotation in the old savestate capture is the
+water-cycle phase; the settled pristine capture is phase 0). Tiles:
+B(0) rec 0 → 0x4200, A(4) rec 29 → 0xA000, plus battle-entry DMA
+loads recs 10+11 → 0x4A00, rec 16 → 0x5C00, rec 12 tail + rec 13 →
+0x6200, rec 17 → 0x7600, rec 15 → 0x7E00, rec 37 → 0xAA00, rec 39 →
+0xB400, rec 38 → 0xB800 (record atlas base 0x0815327C). Assembled
+ROM-only recipe renders the anchored zone-9 ground at 0/38,400
+differing pixels vs the pristine capture render.
+
+### The DMA tile loader is STILL unidentified (main open item)
+
+Every scene loads most tiles via DMA record-atlas chunks that no
+traced path produces: caller B's chain covers 4–10% of a field
+family's ground tiles; the pocket (map 0) capture holds 17 chunks,
+the battle 11+. The chunks match no chain in streams A/B under the
+(subindex, byte2) triple format, no u32 table points at them, the
+scene record holds no load list, and a VRAM write watchpoint
+(0x0600B400) does not fire (DMA invisible). Identifying it is the
+trace #8 candidate; it blocks true-colour renders for descriptors
+2, 4, 5, 7, 8 (palettes/chains decoded in pairing.json; no rig
+capture reachable for rep maps 3, 13, 54, 102, 389 this session —
+the shrine gate did not open from the alcove state).
+
+### Field palette facts
+
+- pal_B(446) PROVEN: matches banks 1–6 of BOTH the inn capture and
+  the Drogen capture taken after entering Drogen from the inn —
+  interior→town transitions inside one area do not re-run caller B.
+  pal_B(1) is Drogen's from-overworld stream (uncaptured this run).
+- The pocket palette dump is fade-contaminated (bank-3 sequence not
+  present in the ROM at all) — do not use it; the pocket VRAM is fine.
+- ew_shrine.bin's shadow equals the Drogen-family palette state
+  (pal_B(446) family), not a shrine scene. Mislabeled or Drogen-made.
+- Captured-shadow banks outside the A/B/C stream families (0–2, 7,
+  12–15 in the trace-6 capture) come from other writers; not
+  ground-relevant (grounds use banks 3–5).
+
+### Looks
+
+21 named looks (LOOKS.md): 12 descriptor-6 battle looks + 9
+field-family references. The catalogue's remaining looks (snow,
+desert, cave tints, carpets, lava brick, sky) belong to the
+unrendered descriptors 2/4/5/7/8.
+
+---
+
+# Trace #8 — the battle configuration of every area, and every distinct battle look (2026-12-01)
+
+Goal: enumerate, for every MAP_ID, which battle configurations can
+occur (script byte -> zone type + caller-A palette/tiles, caller-B
+palette/tiles, battle-entry DMA set), group them into distinct
+battle LOOKS, and render each look in true colour. Tools in
+tools/trace8/ (callsites.py, analyze_sites.py, sites_raw.txt,
+chunkmap.py, vramruns.py, enumerate.py, enumerate2/3.py,
+render_looks.py, dark_validate.py, make_config.py). Outputs:
+assets/battle-backgrounds/battlelooks/ (108 PNGs, BATTLE_CONFIG.md,
+BATTLE_CONFIG.json, manifest.json); truecolor/LOOKS.md rewritten.
+
+## Q1 — where battle-start's u16 argument comes from: ANSWERED
+
+60 BL call sites to 0x08072CC4. ~54 pass hard-coded u16 constants
+from their literal pools (scripted-battle handlers; parsed list in
+sites_raw.txt, 33 distinct script bytes: 2,3,4,7,8,14,18,19,20,25,
+32,36,42,45,47,48,49,51,55,56,60,75,76,81,83,86,87,88,90,91,93,
+101,102). The rest are dynamic (below). Inside battle start: if the
+word at 0x03004EE8 != 0 it REPLACES the argument (the address
+occurs only in battle start's own pool at 0x08072EF4; no writer
+identified). Low byte -> battle global 0x03004F50; high byte ->
+the script byte (setter 0x0807287C).
+
+Random encounters (proven dynamically in trace #7's wp8b log, read
+statically here): player update -> 0x08075214 -> 0x08074ECC ->
+path A 0x08074F38 or path B 0x0807505C -> 0x08074C60 -> battle
+start. The full gate/byte machinery:
+
+- 0x08075214: byte [player+0xC0] == 0 -> roll path; == 1 -> none;
+  > 1 -> decrement, none (post-battle grace counter).
+- 0x08074ECC: v = ROM 0x08153C15[MAP_ID]; v == 0 -> no battle
+  (13 of 496 maps); v >= 2 -> game flag v must be CLEAR (no map
+  has v == 1; MAP_ID 0 has v = 85). Then scene byte +0xA0
+  (0x03002480): 0 -> path A, 3 -> path B, else no battle. +0xA0's
+  writer is still unpinned (pristine values: battle 0, pocket 1,
+  Drogen 2, inn 2 — not a static per-map byte).
+- Path A (0x08074F38): step-counter roll 0x0807514C (counter
+  [player+0xBC], cap 66; table8 at ROM 0x08151318 = 0,2,4,8,12,16,
+  20,24) -> transform 0x08075428 (predicates 0x08075488/0x080754B4;
+  possible outputs {0,1,2,4,6,8,10,12,16,20,24,32,63}) gates
+  whether a battle triggers at all. Byte selection: MAP_ID 287 ->
+  0x137 (byte 1); [0x030045B2] == 6 with flag 0xB2 clear -> byte 1;
+  else region check 0x080754EC (rect tests 0x08075278 over tables
+  0x08151C15/0x080369F4): a result in {5,9} -> return 0x0401
+  (byte 4 — the starting-area case); else byte = ROM
+  0x0815172C[player+0x3E] (area-code table; distinct values
+  {0,1,3,5,6,7,8,9,10,11,13,14,15,26,37}).
+  Reachable path-A byte set: {0,1,3,4,5,6,7,8,9,10,11,13,14,15,
+  26,37} (16).
+- Path B (0x0807505C, per-map scripted specials; all branch maps
+  are descriptor 4/5, flag&7 = 3): MAP 200 -> 0x080752BC (flag 108
+  clear -> none; else fallback); MAPs 232-235 -> 0x080752E0
+  (byte 0x5C if flag 6 set else 0x3D); MAP 236 -> 0x0807530C
+  (area code 0 -> none; else fallback); MAPs 171-177 ->
+  0x0807532C (0 only if flag 73 set and flag 89 clear; else
+  fallback); MAPs 216-223 -> 0x0807535C (byte 0x29 if flag 107
+  clear, 0x2B if set); MAP 493 -> 0x08075398 (byte 0x47 or 0x63
+  by bit 0 of IWRAM 0x03001864). Fallback 0x080753F0: byte = ROM
+  0x0815173C[MAP_ID*2 + (area code != 0)] (the table overlaps the
+  path-A table by 0x10 — one byte array, two indexings);
+  0x080753C0 intercepts area code 10 -> byte 0x62.
+- Dynamic scripted sites: 0x0801D186 (byte 0x3A | area code);
+  0x080228F2 (byte 0x52, low 62/63/64 for MAP_ID other/269/270);
+  0x08021614 and 0x080129EC (byte 0x00); 0x08014636 (byte 0x07);
+  0x08074C66 in handler 0x08074C60 is the generic (byte << 8)
+  entry the encounter chain uses.
+
+Total reachable script bytes: 101, mapping to 65 distinct zone
+types T = ROM 0x08150B3F[byte] (all in 0..65; zone type 62 is
+unreachable from every enumerated source).
+
+## Q2 — the battle-entry DMA record set: FIXED (dynamic proof), issuing code not isolated
+
+The full ROM-run inventory of VRAM 0x4000-0xC000 (tools/trace8/
+vramruns.py) is byte-identical across 5 independent battle
+captures (pristine, cand0, entryproof battle1, ncand0, rr0 — all
+MAP_ID 0, different sessions/rolls). The fixed battle load set is:
+record-atlas records {10, 11, 12, 13, 15, 16, 17, 37, 38, 39, 114,
+164} (114 and 164 are new vs trace #7's list; 12 loads at 0x6000
+with its first 512 B overwritten) plus six common blocks not in
+the atlas: ROM 0x081B2DE4 -> 0x6000 (512 B, overwrites rec 12's
+head), 0x081B3A8C -> 0x8000 (5,632 B), 0x081D89A4 -> 0x9600
+(800 B), 0x081B53AC -> 0x9920 (1,760 B), 0x0818121C -> 0xADC0
+(1,600 B, overwrites rec 37's tail), 0x0818205C -> 0xBC00
+(1,024 B; its 0xBE00 slice is byte-identical to rec 164's data).
+Tiles 0-15 (VRAM 0x4000-0x41FF) are a persistent boot block,
+identical in field and battle captures. MAP_ID 0's battle also
+inherits the field chunk ROM 0x0816F4BC at 0x4400.
+
+The issuing code was NOT isolated: a rig watchpoint on DMA3 DAD
+(0x040000D8) with value 0x06004A00 never fired during a complete
+battle entry, so these loads do not program DMA3 with the dest
+directly; the trace ring shows a queued-descriptor mechanism
+(descriptors written at IWRAM 0x03007CF0 by 0x080A0A68 for sprite
+DMAs) and the tile loads sit earlier than the ~4,096-event ring
+window before the ground upload. No ROM-side list of the record
+indices exists (triple/index searches negative). Variation by
+MAP_ID is asserted from the mechanism (all per-map/per-byte
+variation is carried by the B and A chains), not from a second
+map's capture.
+
+## Q3 — per-area configuration and the real look count
+
+Per-MAP_ID config (gate, descriptor, pal_B group, tiles_B chain,
+path-B bytes) for all 496 MAP_IDs: battlelooks/BATTLE_CONFIG.json.
+Caller-B tile chains: only 17 distinct over 496 maps; pal_B: 176
+distinct bank 1-6 shadows; pal_A over the 101 reachable bytes:
+154 distinct results ROM-wide, far fewer among reachable bytes.
+
+Counting: 8,238 reachable (MAP_ID, byte) random-encounter pairs.
+Grouped strictly (zone + full tile assembly + full palette) they
+give 632 classes; grouped at pixel level (only the tiles and
+palette banks the descriptor-6 ground actually references) they
+give **85 distinct battle looks**, every one fully covered by the
+measured tile stack. Scripted/dynamic bytes: 36 resolve without a
+host map; 13 coincide with random-encounter looks; 23 are
+scripted-only looks (byte 91 references tiles 817-847 that only a
+host chain supplies; bytes 25,36,75,87,90,91,93,101 are
+host-palette-dependent).
+
+## Q4 — renders and validation
+
+108 renders in assets/battle-backgrounds/battlelooks/
+(look<NN>_<slug>_b<byte>.png), each the descriptor-6 uniform-zone
+ground of its zone type with its assembled tiles + palette.
+
+Validation of the starting-area look (MAP_ID 0, byte 4, zone 9):
+assembled VRAM vs pristine capture = 0 differing bytes over every
+covered range; uniform ground vs the capture's BG2 map =
+0/2,048; palette banks 3-6 = 0 differing bytes (banks 1-2 differ —
+other writers own them; grounds never reference them); final
+render vs a reference render from the captured VRAM/PAL =
+**0/38,400 px**. cand0's capture independently re-matches byte 4
+(banks 3-5 and ground 0/2,048).
+
+Second-configuration validation was attempted on the saved
+dark-land battle state (loads settled: DISPCNT 0x3F00, MAP_ID 0;
+fresh dumps in tools/trace8/dark_vram.bin / dark_pal.bin). Its
+tile assembly matches the stack (covered diff 0 for the whole
+byte family {0,1,3,4,5,6,...}, whose A chains coincide), but its
+palette matches NO (MAP_ID, byte) pair under pal_B + pal_A —
+exhaustive over all 496 x 256 combos, and no pal_B-only,
+pair-1, or zone-swap variant matches either. Bank 3 is exactly
+the bright bank 3 tinted (R same, G-5, B-6 — the early tint rule,
+re-verified on the fresh settled dump; the old ncand2 bank 3
+agrees byte-for-byte, so that dump was not fade-contaminated);
+bank 5 = the same tint of byte 4's bank 5; bank 4 is a remix
+(mostly tint, some entries foreign). Conclusion: dark-side
+battles use a palette assembly outside the A/B recipe — the same
+unpinned source left open by traces #2/#6 — and some of the 85
+looks have dark palette twins this enumeration cannot produce.
+All non-proven looks are marked STATIC-DERIVED in BATTLE_CONFIG.md.
+
+## Q5 — LOOKS.md
+
+truecolor/LOOKS.md rewritten: the 108-look battle list (grouped
+by zone type) is now the definitive battle list; the trace #7
+field-family references are kept in a clearly separated section.
+
+## Still open after trace #8
+
+- The dark-variant palette source (bank remix mechanism) — blocks
+  dark-side palette twins of the affected looks.
+- The battle tile-load issuing code (Q2) — the set is proven
+  fixed on MAP_ID 0; a second map's battle capture would settle
+  MAP_ID variation directly.
+- Scene byte +0xA0's writer (decides path A vs B per map).
+- The 0x03004EE8 battle-argument override: no writer found.
+- Older leftovers unchanged (enemy-strip writer, palette-A
+  restamp caller, 0x08038DD0 substitution for flag&7 in {2,3}
+  field maps — battles always use descriptor 6, so it does not
+  affect battle grounds).
