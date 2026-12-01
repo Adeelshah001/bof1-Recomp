@@ -916,3 +916,172 @@ hole is the same builder.
    palette-A restamp caller, dark bank-3 source, scene byte +0xB
    writer, per-terrain/variant selection logic) — untouched by
    this trace, as briefed.
+
+## Trace #6 (2026-12-01) — ptrC grammar CRACKED; ROM-only ground decoder PROVEN
+
+Tools: `tools/decode_map.py` (the decoder), `tools/trace6/sim.py`
+(the simulator it wraps), `tools/trace6/census.py` (the census).
+Captures in `tools/trace6/cap/`. All addresses USA ROM.
+
+### Correction to the trace-#5 premise
+
+ptrC is NOT a bit-packed coded stream and there is no per-ground
+"coded" data at all. The ground is assembled cell-by-cell from
+three descriptor inputs, none of them a map grid:
+
+- **ptrA** = the per-cell index space. Layout: `u16 N_A`, then
+  N_A bytes (one per cell), then 3 attribute bit-planes of N_A
+  bits each. Cells are grouped 64 per **zone type**: cell index
+  = zonebyte*64 + (subx + suby*8), subx/suby in 0..7.
+- **ptrB** = the metatile index space. Layout: `u16 H`, then
+  H<<2 bytes (metatile low bytes), then two bit-planes of H<<2
+  bits each (the metatile's high bits).
+- **ptrC** = 1,024 fixed 8-byte **metatile records** (8,192 B;
+  ptrD follows immediately). A record holds 4 u16 tile entries;
+  the walk reads entry (record*4 + quadrant), quadrant 0..3.
+  There are NO opcodes, NO run-length, NO back-references and NO
+  terminators in ptrC — the "long zero runs" seen in trace #5
+  are just blank metatiles.
+
+The decode is driven by the **zone grid** (EWRAM 0x0202B1C0,
+32-wide, one byte per 256px map cell) and the build position —
+which is why substring searches for the ground always failed:
+the same descriptor yields different windows at different spots.
+
+### The chain, end to end (all functions identified)
+
+1. **Descriptor load** `0x08028B30(idx, rec)`: descriptor table
+   at ROM 0x080F9244 holds **exactly 9 records** (record 9 onward
+   is graphics data). If flag [0x030040EC] != 0 the index is
+   forced to 6. Loads rec+0x1C = ptrA+2, +0x20 = ptrB+2,
+   +0x24 = ptrC, +0x28 = ptrD, +0x2C = u16 at ptrA (= N_A),
+   +0x2E = (u16 at ptrB) << 2. The descriptor index itself comes
+   from `0x08028AD8`: (flag byte at ROM 0x080F92D4[MAP_ID]) >> 4;
+   the same byte's low bits are subrec+0 = flags & 7.
+2. **Attribute expansion** `0x08028400` (called from loader
+   `0x08029094`, after DMA-clearing 0x2000 B per plane): bit-plane
+   k of ptrA (bits start at ptrA+2+N_A+(N_A>>3)*k, MSB-first via
+   mask table 0x080A62C4) becomes a byte plane of value 4<<k at
+   0x0200D280 / 0x020131B0 / 0x02000810 (table 0x080A62CC).
+3. **Metatile-hi expansion** `0x08029F9C(rec, 0x020171B0)` (called
+   by palette caller A): with LEN = (u16 at ptrB) << 2, the lo
+   bit-plane sits at ptrB+2+LEN, the hi at +((LEN>>3) + (LEN&7?1:0));
+   masks are LSB-first (table 0x080A6354); output byte
+   j = 2*hi_bit(j) + lo_bit(j), written for ceil(LEN/8)*8 bytes.
+   This plane is **never cleared** — it accumulates across scenes
+   (proven harmless for descriptor 6: the walk's reads stay at
+   r4 <= 1,491, inside the 3,752 bytes the expansion writes).
+4. **Per-map init** `0x0803C150(MAP_ID)`: seed byte
+   [0x030041A4] = 35 (the fn_29658 segment-count seed),
+   main record dest base (rec+0x38) = 0, record+0x50's = 0x1000.
+5. **Caller A build sequence** (0x080285CC): stream base
+   0x02005810; position records via `0x08028980` (main.x =
+   [0x030023D4]-128, main.y = [0x030040E0]-120) and `0x08028A20`
+   (rec50 at 0,0); expansion (3); builder(main) at 0x80286AE;
+   if byte [scene+0x96] != 0: rewind the stream cursor by one
+   u16 and builder(rec50) at 0x80286CA; converter `0x0802A02C`
+   at 0x80286D4. (The field path, caller B, differs only in
+   position/flags setup — same builder, same grammar.)
+6. **Builder** `0x080294A8(rec)`: 32 rows. Per row: dest offset
+   from `0x08029344` — destofs = ((x&0x100)<<3) + ((x&0xFF)>>2)
+   + (((y&0xFF)&0xF8)<<3), plus quadrant seeds rec+0x34 =
+   ((x&8)>>2)|((y&8)>>1), rec+0x36 = ((x&0x10)>>4)|((y&0x10)>>3);
+   zone index from `0x08029444` — zoneidx = zone_grid[(x>>8) +
+   ((y&0xFF00)>>3)]*64 + ((x&0xE0)>>5) + ((y&0xE0)>>2); then the
+   segment emitter `0x08029658`; y += 8 per row. Before row 0
+   the stream cursor advances by one u16 (the rewind in step 5
+   cancels this for the second record exactly).
+7. **Segment emitter** `0x08029658(destofs, zoneidx, rec)`:
+   appends commands {0x80, size, rec+0x38 + destofs, payload};
+   segment length counts come from cntA = seed byte (35) and
+   cntB = ((~x)&0xF8)>>3; after each segment the column advancer
+   `0x0802A860` flips the dest page (destofs ^= 0x800 pattern)
+   and steps the zone index +1 (mod 32 within its row band).
+8. **Cell walk** `0x08029730(idx, &cntA, &cntB, rec, mode)` —
+   the heart. mode 0 = main emitter (quadrant steps 2,1; idx
+   step +1); mode 2 = the twin emitter at 0x08029584 (steps 4,2;
+   idx step +8). Per cell:
+   hdr = ((plane_D280[idx] | plane_131B0[idx] | plane_0810[idx])
+   << 8) | (ptrA_byte[idx] << 2) — the 0x02000810 byte is forced
+   0 when subrec+0 == 4 or the battle flag [0x030040EC] != 0.
+   r4 = (hdr + rec+0x36) & 0xFFFF;
+   v = (plane_171B0[r4] << 8) | ptrB_byte[r4];
+   sp12 = (v & 0x1FFF) << 3  — the metatile record byte offset.
+   Then up to 4 entries are read from ptrC + ((sp12 + rec+0x34)
+   & 0xFFFF) as the quadrant state (rec+0x34, rec+0x36) toggles
+   through the tables at ROM 0x080F97C8 / 0x080F97CC, one entry
+   per 8px sub-step; when the low quadrant bit completes, idx
+   advances (+1 mode 0 / +8 mode 2) and hdr is recomputed.
+   Special case: if subrec+0 in {2,3} and sp12 == 8, the entry
+   is substituted by `0x08038DD0(MAP_ID, mode)` (a per-map
+   special, likely animated water) — INACTIVE for descriptor 6
+   (subrec+0 = 0) and not replicated in the simulator.
+
+### Proof numbers (descriptor 6, starting scene)
+
+- Attribute planes computed from ROM alone vs rig capture:
+  **0 / 8,192 bytes differ** on each of the three planes;
+  metatile plane **0 / 3,752** within the written region.
+- Full caller-A simulation with ROM-computed planes (only the
+  zone grid and battle position taken from the rig capture):
+  upload stream matches the at-flip capture **1 / 5,570 bytes**
+  — the single differing byte is stream[0], the pending-command
+  count, which the drainer had already reset to 0 in the
+  capture (simulator: 160). **160/160 commands match.**
+- Replayed BG2 ground: **0 / 2,048 bytes differ** from the real
+  VRAM ground. (Trace #5's "136 commands" was an artifact of a
+  truncated 0x1200-byte dump; the full build is 160 commands:
+  main 96 = 32 rows x 3 segments, rec50 64 = 32 x 2; 2,304 cells
+  appended.)
+- `decode_map.py 6` reproduces all of the above on demand.
+
+### Census (all 9 descriptors, ROM-only)
+
+Method: for each descriptor and each zone type z defined in its
+ptrA space (z*64 < N_A), decode the ground a battle produces
+deep inside that zone type (main-record build at the proven
+anchor position over a single-zone-type grid, battle flag set).
+Real battle windows mosaic up to 4 zone types; the uniform-zone
+ground is the atomic unit they are built from. Full data:
+`assets/battle-backgrounds/decoded/census.json`; one PNG per
+distinct ground (visible 240x160 window) in the same folder,
+rendered with the starting scene's tileset (byte-exact tiles
+only for descriptor 6's own scenes; structural previews
+elsewhere, as briefed).
+
+| desc | N_A | zone types | distinct grounds | metatiles used (of 1,024) |
+|------|------|-----------|------------------|---------------------------|
+| 0 | 16,384 | 256 | 250 | 526 |
+| 1 | 11,264 | 176 | 175 | 772 |
+| 2 | 7,424 | 116 | 116 | 850 |
+| 3 | 10,880 | 170 | 165 | 636 |
+| 4 | 16,384 | 256 | 251 | 617 |
+| 5 | 16,384 | 256 | 244 | 412 |
+| 6 | 4,224 | 66 | 66 | 1,024 |
+| 7 | 4,096 | 64 | 54 | 860 |
+| 8 | 1,280 | 20 | 16 | 481 |
+
+**Total: 1,327 distinct uniform-zone grounds.** Only 5 grounds
+are shared between descriptors (all in {0,4}, {1,2,7}, {1,2},
+{1,2,3,5,7,8}, {4,5}) — i.e. descriptors almost never share
+grounds; each scene family has its own terrain set. Every
+descriptor's ptrC is exactly 8,192 B (1,024 metatiles).
+
+Caveat: descriptors 0-5 have N_A > 0x2000, beyond the cleared
+plane size; for cell indices >= 0x2000 an unset attribute bit
+reads uncleared EWRAM in-game. The census reads it as 0 (the
+cleared value); bit-SET cells are exact at any index.
+
+### Still open after trace #6
+
+1. **The zone grid's ROM source** — the one input the decoder
+   still needs per map. The grid is patched per-map by a family
+   of fixup functions around 0x0802B820 (e.g. writing zone byte
+   0x13 at grid offsets 0x5CE/0x5CF/0x5EE/0x5EF for one map),
+   but the bulk loader was not pinned in this trace.
+2. The `0x08038DD0` substitution (subrec+0 in {2,3}, sp12 == 8)
+   — affects maps whose flag byte & 7 is 2 or 3 (the majority
+   of MAP_IDs); needed for byte-exact grounds in those maps.
+3. Everything still open from traces #2-#4 (enemy-strip writer,
+   palette-A restamp caller, dark bank-3 source, scene byte
+   +0xB writer) — untouched, as briefed.

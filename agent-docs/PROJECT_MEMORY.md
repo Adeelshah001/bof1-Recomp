@@ -244,6 +244,27 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   is the proven extraction path (capture stream at battle entry
   → replay → ground). Still open: the builder's bit-level
   grammar for ptrC, needed for a true ROM-only decoder.
+- Builder trace #6 (2026-12-01 — full detail in the trace file):
+  **ptrC grammar CRACKED; ROM-only decoder DONE and proven.**
+  Correction to #5's premise: ptrC is not a coded stream — it is
+  1,024 fixed 8-byte metatile records (4 u16 entries each; no
+  opcodes/RLE/terminators). The ground is assembled cell-by-cell:
+  ptrA holds the per-cell index space (64 cells per zone type),
+  ptrB the metatile index space, and the walk (0x08029730) is
+  driven by the per-map **zone grid** (EWRAM 0x0202B1C0) + build
+  position. Attribute planes (0x08028400) and the metatile-hi
+  plane (0x08029F9C → 0x020171B0) are computed from ptrA/ptrB.
+  `tools/decode_map.py` replicates the whole chain: descriptor 6
+  stream matches the at-flip capture 1/5,570 bytes (only the
+  drained pending-count byte) and the ground is **0/2,048
+  byte-exact from ROM-computed planes**. Census over all **9
+  descriptors** (table 0x080F9244 holds exactly 9): **1,327
+  distinct uniform-zone grounds**, only 5 shared between
+  descriptors; PNG per ground in
+  `assets/battle-backgrounds/decoded/` + census.json. Still
+  open: the zone grid's ROM bulk loader (per-map fixups at
+  0x0802B820 found, bulk source unpinned) and the 0x08038DD0
+  substitution for maps with flag byte & 7 in {2,3}.
 - The game's small RNG: 4-byte state at IWRAM 0x03000800 (EU
   sub_8002830). Whether the patch roll uses it is unproven.
 - RAM hunt closed (2026-11-30): no map buffer in EWRAM (chunk-
@@ -333,13 +354,17 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
    0x080294A8 → converter 0x0802A02C → drainer 0x080298F0 via a
    stream at EWRAM 0x02005810; see the Battle terrains section),
    and `tools/decode_ground.py` extracts any scene's ground
-   byte-exact from a stream capture. Remaining unknowns before a
-   full offline render: the battle setup routine's
-   per-terrain/variant selection logic, the ROM source of caller
-   A's per-scene index byte (scene record +0xB), the dark bank-3
-   source, and the builder's bit-level grammar for the ptrC coded
-   stream (needed only for a ROM-only decoder; the stream-capture
-   path already works). Then capture each terrain as the game
+   byte-exact from a stream capture. Trace #6 update: the
+   builder's grammar is CRACKED and `tools/decode_map.py`
+   decodes grounds from the ROM alone (descriptor 6 proven
+   0/2,048; census: 1,327 distinct uniform-zone grounds across
+   all 9 descriptors — see the Battle terrains section).
+   Remaining unknowns before a full offline render: the battle
+   setup routine's per-terrain/variant selection logic, the ROM
+   source of caller A's per-scene index byte (scene record
+   +0xB), the dark bank-3 source, the zone grid's ROM bulk
+   loader, and the 0x08038DD0 substitution (maps with flag
+   byte & 7 in {2,3}). Then capture each terrain as the game
    renders it and generate the wide versions.
 2. Wire generated scenes into battles per terrain (replaces mirror).
 3. After 1–2: remind the user about the parked native audio hook.
