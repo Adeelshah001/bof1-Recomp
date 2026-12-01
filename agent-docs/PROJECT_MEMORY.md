@@ -74,12 +74,14 @@ Breath of Fire (GBA) "Improved" — Windows and Linux recompilation.
   it from the USA ROM (objdump) or the generated C.
 
 ## Current state (what is in the build)
-- 2026-11-30 Recomp Menu prototype (branch recomp-menu, based on 55e168d):
+- README header follows DWG2Recomp’s layout with the latest-release link
+  above the existing Ko-fi text link. The user plans to provide a button image.
+- 2026-11-30 Recomp Menu prototype (commit 38c4300):
   opt-in recomp-ui checkout at 48defe1761cce477096e74300f7647e4fed6f623.
   F1 toggles the menu. The runtime holds gameplay while it is open.
   Linux and Windows x64 fixture builds linked. The Linux SDL window
   opened and closed the overlay with F1 and rendered it at 960×640.
-  This work started after v0.1 and is outside that release.
+  This work is on main after v0.1 and is outside that release.
 - 2026-11-30 v0.1 release (tag at ce15d7d): one Windows x64 ZIP
   and one native Linux x86-64 ZIP. Both start from BOF1R.exe and install
   the locally built game at that path. Windows bundles preparation tools.

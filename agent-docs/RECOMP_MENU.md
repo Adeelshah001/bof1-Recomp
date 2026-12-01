@@ -2,7 +2,7 @@
 
 The first pass uses GBARecomp's SDL runtime overlay with recomp-ui
 `48defe1761cce477096e74300f7647e4fed6f623`. It is an opt-in development build
-separate from v0.1. The existing input bindings and battery saves remain the
+on main, separate from v0.1. The existing input bindings and battery saves remain the
 basis of the game.
 
 After preparing the ROM and BIOS with the normal build, configure the
