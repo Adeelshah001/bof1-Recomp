@@ -114,7 +114,10 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   machinery that loads field scenes. No pool in the battle code region
   references VRAM BG2, the tilemap staging buffer, or the palette
   shadows; all 36 staging-buffer and 78+69 palette-shadow users are
-  engine-side.
+  engine-side. (Both claims CORRECTED by trace #3 below: palettes and
+  tile graphics are scene-loaded, but the ground LAYOUT is built at
+  battle entry by battle-setup code, and the battle region does hold
+  staging-buffer pools.)
 - Palette loading (USA, read from the ROM): one-bank loader at
   0x0802411C copies 32 B (one 16-colour bank) verbatim via CpuFastSet
   from ROM anchor 0x081A0E7C + byte offset into palette shadow A
@@ -142,6 +145,34 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   still missing: the tilemap/layout builder (no traced loader
   writes a tilemap), the ROM source of caller A's per-scene index
   byte, and the dark bank-3 source.
+- Builder trace #3 (2026-11-30 evening, static + rig — full detail
+  in the trace file): **the layout builder is FOUND.** The battle
+  ground is written at BATTLE ENTRY into staging quarters Q2+Q3
+  (EWRAM 0x0201AFC0/0x0201B7C0; Q0/Q1 keep the field scene, and the
+  battle-exit reload restores staging byte-exact) by a family of
+  row-band writers (0x0806B710, 0x0806BA58, 0x0806CB08) called from
+  the battle scene setup code around 0x08071Fxx–0x080720xx — the
+  same setup tree that triggers palette caller A. Proof: framework
+  mem-write watchpoint tripped at PC 0x0806B83A mid-build. The
+  layout data is a single fixed block at ROM 0x08150C68 (the only
+  descriptor of its form): header {destA=Q2, width 32, destB=Q3,
+  width 32}, a 6-phase tile strip table at 0x08150C78 (entries
+  0x8041–0x8046, DMA'd in 10-cell strips), then per-row
+  0-terminated u16 DELTA streams from 0x08150CC0 — each written
+  entry = 0x8000 | (palette selector <<12) | 0x40 + delta, the
+  delta packing tile offset + flip/palette bits. Two consecutive
+  battles at one spot had IDENTICAL ground rows (only 4 enemy-strip
+  cells differed), so the big per-battle differences seen earlier
+  are the bright/dark VARIANT (palette bits are packed into the
+  entries), chosen by the setup routine at entry; the exact
+  selector (MAP_ID / zone / battle type / RNG) is NOT yet pinned,
+  and no RNG use was observed in the builder. Still missing: the
+  FIELD (Q0/Q1) visual tilemap writer, the setup routine's
+  selection logic, the full delta-block map, caller A's byte
+  source (Q3 — writers 0x08028AD8/0x08028B30 ruled out), and the
+  dark bank-3 source (Q4 — all 3 remaining decoder callers now
+  ruled out too: ordinary caller-B pair0 loads to bank 1; only
+  the partially-read palette-effects library remains unexamined).
 - The game's small RNG: 4-byte state at IWRAM 0x03000800 (EU
   sub_8002830). Whether the patch roll uses it is unproven.
 - RAM hunt closed (2026-11-30): no map buffer in EWRAM (chunk-
@@ -190,9 +221,19 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   any function read. Scene variants elsewhere in the system are
   assembled from data at bank granularity, so the dark bank 3 is
   most likely data-assembled too (inferred) — but its exact source
-  is still unpinned. Do not re-audit the same writers; remaining
-  candidates are the 3 unexamined decoder callers (0x08010BE2,
-  0x0804AE7E, 0x0804AF52) and the unread effects-library members.
+  is still unpinned. Do not re-audit the same writers. Trace #3
+  update: the 3 remaining decoder callers (0x08010BE2, 0x0804AE7E,
+  0x0804AF52) are now ruled out too — all are ordinary caller-B
+  pair0 palette loads (record = sub-record, dest bank 1, table
+  0x0819FAB4 / stream 0x0819FF6C). Only the unread members of the
+  palette-effects library (0x08002C00–0x08005400) remain
+  unexamined.
+- Rig lesson (trace #3): the framework's CPU mem-write trace and
+  watchpoint (GBARECOMP_ABORT_ON_MEM_WRITE_ADDR) do NOT see
+  DMA/CpuFastSet bulk writes — watchpoints on Q1 and on VRAM never
+  tripped in a full battle cycle because those paths are
+  DMA-filled. Watchpoint a CPU-written cell (the Q2 arena interior
+  worked) or use snapshot diffs for DMA paths.
 - The title/quick-save flow must be driven VISUALLY step by step —
   blind key sequences land in the attract-mode loop.
 - Test-rig input: run_frames ignores input unless set_keyinput carries
@@ -212,8 +253,13 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
    there is NO battle-start graphics call — the scene (palette +
    tiles) is loaded at area entry by the scene-load family, and the
    offline palette + tile recipes are written down in the trace
-   file. Remaining unknowns before a full offline render: the
-   tilemap/layout builder + patch roll, the ROM source of caller
+   file. Trace #3 update: the tilemap/layout builder is FOUND
+   (battle ground: builder family at 0x0806B710+ writing delta
+   streams from the fixed ROM block 0x08150C68 into staging
+   Q2/Q3 at battle entry — see the Battle terrains section).
+   Remaining unknowns before a full offline render: the battle
+   setup routine's per-terrain/variant selection logic, the
+   FIELD (Q0/Q1) visual tilemap writer, the ROM source of caller
    A's per-scene index byte (scene record +0xB), and the dark
    bank-3 source. Then capture each terrain as the game renders it
    and generate the wide versions.
