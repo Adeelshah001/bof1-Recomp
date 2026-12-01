@@ -12,7 +12,7 @@
 - **Widescreen:** Toggle between the original view and an extended view.
 - **Resizable window:** Adjust the game window to your preference.
 - **Fast forward:** Speed up gameplay by up to 4x using the default configuration.
-- **Breath of Fire Improved:** Built around the USA GBA version with the Improved 2.2 patch.
+- **Breath of Fire Improved:** Built around the USA GBA version with the Improved 2.2 patch by ThegreatBen.
 
 Features are still being tested and may change.
 
