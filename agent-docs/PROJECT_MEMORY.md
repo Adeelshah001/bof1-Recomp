@@ -6,6 +6,10 @@ it with every change.** It is the single shared memory for the project
 same problems are never solved — or repeated — twice.
 
 Update rules:
+- Work on ONE specific task at a time — no parallel agents on
+  different fronts (user-set 2026-11-30).
+- Update this file right after every major finding, not just at the
+  end of a session.
 - When you change something, add it under "Current state" with the date
   and the commit hash.
 - When something fails, add it under "Dead ends & lessons" with what was
