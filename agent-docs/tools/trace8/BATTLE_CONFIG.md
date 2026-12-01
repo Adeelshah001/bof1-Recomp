@@ -84,17 +84,27 @@ and 6 never affect the ground; bank 0 is the backdrop).
 
 ## Caveats (read before trusting a render)
 
-- **Dark-variant palettes exist and are not in the 85.** A fresh,
-  settled rig capture of the saved dark-land battle (MAP_ID 0)
-  matches NO (MAP_ID, byte) pair under the pal_B + pal_A recipe —
-  proven by exhaustive search over all 496×256 combos. Its bank 3
-  is exactly the bright bank 3 with green −5 and blue −6 (the tint
-  rule from the early hunts, re-verified on the fresh dump); bank 5
-  matches the same tint of byte 4's bank 5; bank 4 is a remix
-  (mostly tint, some entries from elsewhere). The producing
-  mechanism is the same unpinned "dark bank" source left open by
-  traces #2/#6. Dark-side battles therefore have palette twins of
-  some looks below that this enumeration cannot yet produce.
+- **Dark-variant palettes — SOLVED by trace #9 (2026-12-01).**
+  The dark palette is not a different palette source: it is the
+  recipe palette with banks 3–5 run through the game's palette
+  blend engine at battle entry. The blend subtracts a per-channel
+  amount W (a BGR555 word picked from ROM table 0x080FB8CA by an
+  ambient cycle index byte, EWRAM 0x0202DE82, read by setup
+  function 0x0803CDB0) and adds a red level [0x03004E1C]. The
+  captured dark state = W 0x18A0 (subtract R0/G5/B6) with red
+  add 0 (cycle index 4/5). The same spot also produces sunset
+  (red add +2/+5), deep-night (W 0x14A8 = subtract 8/5/5) and
+  plain (W 0) battles depending on when the battle starts.
+  Recipe proven byte-exact on 5 live battles and pixel-exact
+  (0/38,400) on the dark capture. **Dark twins of all 85
+  random-encounter looks are rendered as `look<NN>_dark.png`**
+  (same numbering; dark state W 0x18A0, red add 0; bank-4 water
+  entries at the bright sibling's cycle phase). Cycle
+  applicability is proven at the starting area (MAP_ID 0); the
+  per-map behaviour of the cycle index was not enumerated, so a
+  twin means "this look as fought in the dark state", not a
+  promise that every host map reaches that state. Full detail:
+  tools/BATTLE_BUILDER_TRACE.md, trace #9.
 - Scripted-byte renders (files ending `_scripted.png`) are drawn
   without the host map's caller-B chain and palette, because the
   call sites cannot be mapped to MAP_IDs statically. 13 of the 36

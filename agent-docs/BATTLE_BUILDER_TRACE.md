@@ -1359,3 +1359,258 @@ field-family references are kept in a clearly separated section.
   restamp caller, 0x08038DD0 substitution for flag&7 in {2,3}
   field maps — battles always use descriptor 6, so it does not
   affect battle grounds).
+
+# Trace #9 — the dark palette assembly (2026-12-01, recovery run)
+
+Goal: pin what selects the dark battle variant at the same spot,
+the exact per-bank source/transform for banks 3–7, prove the full
+recipe byte-exact against tools/trace8/dark_pal.bin, and render
+the dark twins of the affected looks. Tools in tools/trace9/.
+This run RECOVERED the previous agent's scripts and re-ran every
+one; only results reproduced by re-running are recorded here.
+
+## Step 1 — offline numbers, re-verified (analyze_dark*.py, diff_shadow.py, ground_cmp.py)
+
+Live-vs-live (dark_pal.bin vs the pristine BRIGHT battle capture,
+tools/trace7/pristine/battle_pal.bin): banks 0,1,2,6–15 are
+IDENTICAL. Bank 3 = tint(bright) EXACT (tint = R same, G−5, B−6,
+clamped). Bank 5 = tint(bright) EXACT. Bank 4 = tint on entries
+0–11; entries 12–15 = the tinted values rotated right by 1 — the
+water palette-cycle phase (bank 4 entries 12–15 are the cycling
+water colours), NOT a different source. Bank 7 is IDENTICAL
+between the two live battles (both = anchor+0x1480 verbatim); the
+trace-#8 "bank 7 differs" was an artefact of comparing against
+the pal_B+pal_A recipe, which does not own bank 7. The earlier
+"bank 4 is a remix" is likewise fully explained: tint + cycle
+phase.
+
+Zone-swap hypothesis (0x08028F48, all 256 zone bytes, three
+application orders): NO zone reproduces dark banks 4–7, and no
+zone reproduces dark bank 4, 5 or 7 individually from the bright
+shadow. Zone swap is NOT the dark mechanism. (Bank 6 matches
+trivially — it is unchanged.)
+
+The dark battle's BG2 ground is IDENTICAL to the pristine bright
+battle's (0/1024 cells; both = descriptor-6 uniform-zone 9). Same
+spot, same script byte 4, same ground — only the palette differs.
+
+## Step 2 — the shadows: shadow A stays BRIGHT; palette RAM = shadow B (check_b*.py, diff_shadow.py)
+
+In the dark snapshot (captures/darkb_ewram.bin), shadow A
+(0x02020FC0) banks 3–5 are IDENTICAL to the bright snapshot's
+shadow A (the untinted recipe values; bank 4 differs only in
+entries 12–15, the water phase). Shadow B (0x020211C0) banks
+3,4,5 == dark palette RAM exactly. So the loaders load the same
+bright palette into A in both battles; the dark values exist
+only in shadow B and in palette RAM.
+
+Shadow B is a uniform clamped per-channel OFFSET copy of A over
+banks 3–5 (check_b3.py, every EWRAM capture on disk):
+
+  capture            B-vs-A offset (banks 3,4,5)
+  pristine battle    (0,0,0) — B == A
+  drogen / inn /
+  mapw (field)       (0,0,0)
+  pocket (field)     (+2,+2,+2)
+  alcove (field)     (+1,+1,+1) bank 3 only
+  brightb (battle)   (+2,−5,−6)
+  darkb (battle)     (0,−5,−6), and palRAM == B
+
+So the effects system maintains B = clamp(A + offset) for an
+offset state; fades show as uniform (+1/+2) steps. In the settled
+dark battle the offset is (0,−5,−6) and palette RAM shows B.
+In the settled bright battle (pristine) the offset is (0,0,0).
+The brightb snapshot's (+2,−5,−6) is NOT a settled bright state
+— it is either mid-transition or the same −5/−6 state with the
+red channel at +2; rig probes below settle which.
+
+Selector candidates from the in-battle IWRAM snapshots
+(diff_ram.py): zone byte 0x030045B1 (0x12), variant 0x030045B2,
+scene byte +0xA0 (0), script byte (4), battle arg 0x03004F50,
+override 0x03004EE8 (0), pair byte 0x0300169C, flag 0x030040EC,
+zone grid 0x0202B1C0 (0/0x2000 bytes differ) — ALL identical
+between brightb and darkb. No in-battle snapshot byte separates
+them; the selector acts at/before entry or lives in the effects
+state itself. The (R,G,B) offset is NOT stored as an s8 or s16
+triple anywhere in IWRAM (hunt_offset.py, negative).
+
+## Step 3 — rig probes re-run (rig_field_probe.py, rig_probe3.py, rig_probe4.py)
+
+- Palette RAM tracks shadow B in the field too (field spot,
+  banks 3–5, == B at every settled check). B is the displayed
+  palette; A is the source.
+- A fresh random battle from the field-spot state settled with
+  A == recipe EXACTLY (all banks 3–5, delta (0,0,0)) and
+  palRAM == B == A + (+5,−5,−6) clamped on banks 3–5. The
+  offset was then STABLE for 7,400 more frames (probe 4) — no
+  decay. So there are (at least) THREE settled battle states at
+  this one spot: offset (0,0,0) [pristine, trace #7],
+  (0,−5,−6) [dark], (+5,−5,−6) [probes 3/4]. The G/B dim
+  (−5,−6) is shared by dark/brightb/probes; the RED component
+  varies 0 / +2 (brightb) / +5. The old "settled battles read
+  +5 on red vs theory" trap is this same red component.
+- The what_bank3.py "mystery bank 3" is the FIELD scene's bank 3
+  at the spot (found verbatim in mapbuf_all2/mapbuf_ctrl/rv7/
+  rv9 field captures) — a red herring, closed.
+- After the battle, field shadow B bank 3 keeps changing for
+  thousands of frames (palette animation cycles in B; A stays
+  the field assembly) — field B is animated independently, so
+  the battle offset is NOT a copy of a field B state.
+
+## Step 4 — there are (at least) FIVE settled palette states at this spot (probes 5–7)
+
+Re-rolled battles from the field-spot state, settled, palette
+banks 3–5 vs the recipe — each is recipe + a uniform clamped
+offset (bank 4 additionally carries the water-cycle rotation;
+entry 0 of banks 3–4 in the (−5,−5,−5) state is 0x0003, a
+backdrop write):
+
+  state  offset        evidence
+  S1     (0,0,0)       pristine capture (trace #7)
+  S2     (0,−5,−6)     dark_pal.bin + darkb snapshot (= "dark")
+  S3     (+2,−5,−6)    brightb snapshot
+  S4     (+5,−5,−6)    probes 3/4/6/7 (no field idle; stable
+                       ≥7,400 frames in probe 4)
+  S5     (−5,−5,−5)    probe 5 rolls 1–6 (field idle 211–1,266 f
+                       before pacing); also mapbuf_baseline/
+                       ctrl/all2 and rv7/rv9 captures
+
+Timeline (probe 6): a no-idle battle is already in its final
+offset state at +200 frames and never changes again. The offset
+is baked into B during the entry transition — poking B bank 3
+entry 4 in a settled battle persists into palette RAM (probe 8),
+so B is NOT recomputed per frame in battle.
+
+## Step 5 — selector hunt: what did NOT separate the states
+
+- [0x03004E1C] (u16): S1=0, S2=0, S3=2, S4=5, S5=3. It feeds a
+  colour primitive at 0x080358AA (added to a red channel,
+  clamped ≤31) and equals B bank 3/4 entry 0 as a pure-red
+  colour in every state — a backdrop/red-level parameter, NOT
+  the bank offset: poking it 5→0 in a settled S4 battle changed
+  nothing after 720 frames (probe 8). Dead end as the selector.
+- The effect descriptor word [0x03004E0C]: S1=0 (no effect),
+  S2/S3/S4=0x18A0, S5=0x14A8 — separates S1 and S5 from the
+  middle three but not S2/S3/S4 from each other.
+- A watchpoint on B bank 3 entry 4 caught the per-entry blend
+  engine (caller chain around 0x0803CB66 → 0x0803CD00, the
+  palette-effect engine driven by the descriptors at
+  0x03004E0C/0x03004E14) writing B during entry — the engine is
+  generic (it also runs the field palette animation); its
+  battle-entry parameters are the remaining unknown.
+- Working hypothesis after step 4: the offset follows the
+  field palette-animation CYCLE phase at entry (field B cycles
+  with a ~7,000-frame period in probe 4; S4 = no-idle entries,
+  S5 = idled entries). Probe 9 tests it directly.
+
+## Step 6 — the cycle is real (probes 9 + 11)
+
+Rolls at increasing field idle time K from the same state give
+different settled offsets: K=0 → (+5,−5,−6); K=700/1400 →
+(−5,−5,−5) family; K=2100 → red −8 family; K=2800/3500 →
+(0,0,0). A global frame counter sits at IWRAM 0x03004840
+(+1/frame, exact +3000 over 3000 idle frames). The offset is a
+function of WHEN (in the ambient cycle) the battle starts —
+not of the map, zone, script byte, or any battle parameter.
+
+## Step 7 — the mechanism, cracked (static, full-ROM disassembly)
+
+- Setup function 0x0803CDB0 (scene/battle setup): clears
+  [0x03004E18] and [0x03004E14], sets the bank mask
+  [0x03004E08] = 0x1C00 (bits 10–12 → banks 3, 4, 5), then —
+  on the common path (gate byte [0x03003418] & 3 == 0, true at
+  this spot) — sets the blend word
+  **[0x03004E0C] = ROM table 0x080FB8CA[idx]**, where idx is
+  the byte at **EWRAM 0x0202DE82** (scene data +0x2B2 from
+  0x0202DBD0). Gate variants: (gate&3)!=0 with bit1 clear →
+  idx 3 (word 0); bit1 set → idx 0. If scene byte +0xA0 > 1
+  and MAP_ID ∉ {54, 131, 155, 187}, the word is forced 0.
+  Table (u16 @0x080FB8CA): idx 0,1 → 0x14A8; 2,3 → 0;
+  4,5 → 0x18A0; 6 → 0x14A8; 7 → 0x10A4; 11,12 → 0x0C60;
+  13 → 0x10A4; others 0 (entry 15 = 0xDA71 is past the
+  plausible range / data edge).
+- Applicator 0x0803CAF0 runs per bank; for masked banks the
+  per-entry blend 0x0803CD00 computes, per channel:
+  **out = min(31, max(0, A_ch − W_ch) + E_ch)** where W is the
+  blend word read as a BGR555 colour, A is shadow A, and the
+  adds E come from [0x03004E1C..] — only the red add is ever
+  nonzero in captures ([0x03004E1C]; green/blue adds read
+  [0x03004E1E]/[0x03004E20] = 0 in every snapshot). Result
+  written byte-wise to shadow B (the 0x03 byte the entry
+  watchpoint caught). Unmasked banks/entries: plain copy
+  0x0803D610. B is baked once at entry (probe 8: no per-frame
+  recompute in battle). Palette RAM tracks B (step 3).
+- The word as a colour: 0x18A0 = subtract (R0, G5, B6);
+  0x14A8 = subtract (8, 5, 5); 0x10A4 = subtract (4, 5, 4);
+  0x0C60 = subtract (0, 3, 3).
+- Selector values in snapshots (idx, W, red add):
+  darkb (4, 0x18A0, 0); brightb (4, 0x18A0, 2); S4 probe
+  (5, 0x18A0, 5); S5 rolls (idx→0x14A8, add 3); K=2100 roll
+  (0x14A8, add 0); pristine (W=0 → no effect). In the FIELD
+  the idx byte advances with time (4 at K=0 → 6 at K=3000)
+  and the red add advances too (1 → 3): both are driven by
+  the ambient cycle that also animates the field palette.
+  [0x03004E1C] is additionally the source of the pure-red
+  backdrop colour written to bank entry 0 (S4: 0x0005,
+  S5: 0x0003, S2: 0x0000) — consistent with the colour
+  primitive at 0x080358AA.
+
+## Step 8 — Q1/Q2/Q3 ANSWERED
+
+Q1 (selector): the ambient cycle index byte at EWRAM
+0x0202DE82, read at battle entry by 0x0803CDB0 through the
+gate at [0x03003418]. THE DARK STATE = idx ∈ {4, 5}
+(W = 0x18A0) with red add 0. Same spot, same everything —
+the cycle phase at entry decides. (The red add's own driver
+is the same cycle; its exact table/phase law was not pinned
+beyond the measured values 0–5 — it is 0 in the dark state.)
+
+Q2 (per-bank source + transform): banks 3, 4, 5 = the blend
+above applied to the pal_B + pal_A recipe banks. Bank 4's
+entries 12–15 additionally carry the water-cycle rotation
+(phase at capture: rotated right by 1 vs the settled recipe
+order — an animation phase, not a different source). Bank 6
+= recipe, untouched. Bank 7 = untouched by battle entry;
+in both live battles it holds the field's zone-swapper
+content, anchor 0x081A0E7C + 0x1480 verbatim. The zone-swap
+hypothesis for banks 4/5/7 is DEAD (step 1 numerics).
+
+Q3 (proof): model B = blend(recipe, W, red add) reproduced
+banks 3, 4, 5 BYTE-EXACT (0/16 colours differ per bank, bank 4
+at its capture rotation) on five independent live battles:
+S2 dark (0x18A0, 0) — i.e. dark_pal.bin banks 3–5 exact;
+S3 brightb (0x18A0, 2); S4 (0x18A0, 5); S5 (0x14A8, 3);
+K=2100 roll (0x14A8, 0). Banks 6–7 of dark_pal.bin: bank 6 =
+recipe (identical bright/dark), bank 7 = anchor+0x1480
+(identical bright/dark). The dark recipe is therefore:
+**recipe (pal_B(0) + pal_A(4)) with banks 3–5 blended by
+W = 0x18A0 (subtract (0,5,6) per channel, clamped) and red
+add 0; bank 4 water entries at their cycle phase.**
+
+## Step 9 — Q4: dark twins rendered + validated
+
+- tools/trace9/render_dark_twins.py rendered **85 dark twins**
+  (`look<NN>_dark.png` in battlelooks/, same numbering as
+  BATTLE_CONFIG.md) — one per random-encounter look, each its
+  bright sibling's ground/VRAM with the dark palette applied.
+- Validation: look 23 (the starting-area look) vs the trace-#8
+  dark capture (dark_vram.bin + dark_pal.bin): **0/38,400 px**
+  at the capture's bank-4 water rotation (right-by-1);
+  rotations 0/2/3 give 509/509/204 differing px, all in the
+  water entries — the delivered twins keep the bright
+  sibling's bank-4 phase, like-for-like.
+- Applicability rule (Q1): a battle is dark when the ambient
+  cycle index at entry is 4/5 and the red add is 0. Proven at
+  the starting area; the cycle index's per-map behaviour was
+  NOT enumerated for the other 84 looks' host maps, so twins
+  are "the look in the dark state", applicability per map
+  unverified. The 23 scripted-only looks were not twinned
+  (host maps unknown).
+- Correction to the trace-#9 brief's premise: the 4 files it
+  called unverified dark renders (look74/80/81/97) are ordinary
+  bright renders of dark-NAMED zones (dark-woven b69,
+  dark-grassland b84/b99/b75) — no pre-existing dark-twin
+  renders existed to re-validate.
+- BATTLE_CONFIG.md/.json and truecolor/LOOKS.md updated.
+  Trace-#9 tools: tools/trace9/ (rig probes 2–11,
+  render_dark_twins.py, dark_twins.json, rolls/ snapshots).
