@@ -8,7 +8,9 @@ import shutil
 import subprocess
 import tarfile
 import tempfile
+import urllib.error
 import urllib.request
+import uuid
 import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -47,7 +49,8 @@ def git_cache(path, repository, revision):
     if not path.exists():
         run("git", "init", "--quiet", path)
     git = ("git", "-C", path)
-    if subprocess.run((*git, "cat-file", "-e", f"{revision}^{{commit}}")).returncode:
+    if subprocess.run((*git, "cat-file", "-e", f"{revision}^{{commit}}"),
+                      stderr=subprocess.DEVNULL).returncode:
         run(*git, "fetch", "--quiet", "--depth", "1", f"https://github.com/{repository}.git", revision)
     assert run(*git, "rev-parse", f"{revision}^{{commit}}", capture_output=True, text=True).stdout.strip() == revision
 
@@ -66,10 +69,18 @@ def fetch_tools(cache):
         target = cache / name
         if not target.exists():
             temporary = target.with_suffix(".download")
-            with urllib.request.urlopen(
-                f"https://github.com/{owner}/{repo}/releases/download/{tag}/{name}", timeout=90
-            ) as response, temporary.open("wb") as output:
-                shutil.copyfileobj(response, output)
+            link = f"https://github.com/{owner}/{repo}/releases/download/{tag}/{name}"
+            for attempt in range(3):
+                request = urllib.request.Request(
+                    f"{link}?download={uuid.uuid4().hex}", headers={"Cache-Control": "no-cache"}
+                )
+                try:
+                    with urllib.request.urlopen(request, timeout=120) as response, temporary.open("wb") as output:
+                        shutil.copyfileobj(response, output)
+                    break
+                except urllib.error.HTTPError as error:
+                    if attempt == 2 or error.code not in {429, 500, 502, 503, 504, 618}:
+                        raise
             if sha256(temporary) != digest:
                 raise ValueError(f"Checksum mismatch: {name}")
             temporary.replace(target)
@@ -144,8 +155,10 @@ if __name__ == "__main__":
     parser.add_argument("--version", default="v0.1")
     parser.add_argument("--output", type=pathlib.Path, required=True)
     parser.add_argument("--cache", type=pathlib.Path, required=True)
+    parser.add_argument("--source", type=pathlib.Path, default=ROOT)
     parser.add_argument("--cxx")
     args = parser.parse_args()
+    ROOT = args.source.resolve()
     output, cache = args.output.resolve(), args.cache.resolve()
     output.mkdir(parents=True, exist_ok=True)
     cache.mkdir(parents=True, exist_ok=True)

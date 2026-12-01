@@ -26,6 +26,11 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: refs/tags/${{ steps.release.outputs.version }}
+          path: player
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          path: packaging
       - name: Install build tools
         run: |
           sudo apt-get update
@@ -34,19 +39,19 @@ jobs:
         env:
           VERSION: ${{ steps.release.outputs.version }}
         run: |
-          python3 scripts/package-release.py linux --version "$VERSION" --output "$RUNNER_TEMP/dist" \
+          python3 packaging/scripts/package-release.py linux --source player --version "$VERSION" --output "$RUNNER_TEMP/dist" \
             --cache "$RUNNER_TEMP/release-cache" 2>&1 | tee "$RUNNER_TEMP/package-linux.log"
       - name: Assemble Windows ZIP
         env:
           VERSION: ${{ steps.release.outputs.version }}
         run: |
-          python3 scripts/package-release.py windows --version "$VERSION" --output "$RUNNER_TEMP/dist" \
+          python3 packaging/scripts/package-release.py windows --source player --version "$VERSION" --output "$RUNNER_TEMP/dist" \
             --cache "$RUNNER_TEMP/release-cache" --cxx x86_64-w64-mingw32-g++-posix 2>&1 | tee "$RUNNER_TEMP/package-windows.log"
       - name: Verify both ZIPs
         env:
           VERSION: ${{ steps.release.outputs.version }}
         run: |
-          python3 scripts/check-release.py "$RUNNER_TEMP/dist/BOF1R-$VERSION-linux-x86_64.zip" \
+          python3 packaging/scripts/check-release.py "$RUNNER_TEMP/dist/BOF1R-$VERSION-linux-x86_64.zip" \
             "$RUNNER_TEMP/dist/BOF1R-$VERSION-windows-x86_64.zip" 2>&1 | tee "$RUNNER_TEMP/package-check.log"
           (cd "$RUNNER_TEMP/dist" && sha256sum ./*.zip > SHA256SUMS.txt)
       - name: Include packaging errors in the run summary
@@ -67,5 +72,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.release.outputs.version }}
         run: |
-          gh release create "$VERSION" "$RUNNER_TEMP"/dist/*.zip "$RUNNER_TEMP/dist/SHA256SUMS.txt" \
-            --verify-tag --title "Breath of Fire Recomp $VERSION" --notes-file docs/release-notes.md
+          cd player
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            # Keep any previously published ZIP, then publish the checksums of both actual assets.
+            mkdir -p "$RUNNER_TEMP/published"
+            gh release download "$VERSION" --pattern "BOF1R-$VERSION-*-x86_64.zip" --dir "$RUNNER_TEMP/published"
+            for zip in "$RUNNER_TEMP"/dist/*.zip; do
+              if [[ -f "$RUNNER_TEMP/published/${zip##*/}" ]]; then
+                cp "$RUNNER_TEMP/published/${zip##*/}" "$zip"
+              else
+                gh release upload "$VERSION" "$zip"
+              fi
+            done
+            (cd "$RUNNER_TEMP/dist" && sha256sum ./*.zip > SHA256SUMS.txt)
+            gh release upload "$VERSION" "$RUNNER_TEMP/dist/SHA256SUMS.txt" --clobber
+          else
+            gh release create "$VERSION" "$RUNNER_TEMP"/dist/*.zip "$RUNNER_TEMP/dist/SHA256SUMS.txt" \
+              --verify-tag --title "Breath of Fire Recomp $VERSION" --notes-file docs/release-notes.md
+          fi
