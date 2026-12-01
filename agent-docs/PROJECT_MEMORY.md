@@ -125,6 +125,11 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   tile/tilemap emitter — battle path not yet isolated.
 - The game's small RNG: 4-byte state at IWRAM 0x03000800 (EU
   sub_8002830). Whether the patch roll uses it is unproven.
+- RAM hunt closed (2026-11-30): no map buffer in EWRAM (chunk-
+  boundary watch), no selector byte, and the 0x02018C00 ≤3-valued
+  field is a working buffer whose edits never reach a battle
+  (details under Dead ends). The builder's input must be traced in
+  the code, not in RAM.
 
 ## Dead ends & lessons (never repeat)
 - No RAM selector byte picks the battle background (7 candidates poked,
@@ -134,6 +139,20 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   identical-input control run producing the identical battle. Battles
   re-rolled from a state are DETERMINISTIC: any proof needs an
   identical-input control, or a dice-roll difference will fake a win.
+- Chunk-boundary watch (2026-11-30): full-EWRAM dumps every ~8 tiles
+  while walking the open overworld — crossing 128/256-px grid lines
+  changes NOTHING map-shaped in EWRAM (4 battle-free pairs, ≤71 B
+  non-audio each vs a 22 B stationary baseline). No RAM chunk buffer
+  exists; the map streams from ROM. The only large EWRAM rewrites on
+  the overworld are the battle-exit scene reload (fixed signature,
+  incl. the 0x02019FC0 2 KB and 0x0201AFC0 4 KB buffers). Detail:
+  tools/MAP_BUFFER_NOTES.md in the assessment workspace.
+- The 0x02018C00 field retested ACROSS a map transition (2026-11-30):
+  a fill survives ENTERING a town (the field is not reloaded at map
+  entry) but is erased by the exit/overworld reload, and the
+  edit-vs-control battles came out byte-identical (same screenshot,
+  palette and VRAM hashes). The field is a load-path-dependent
+  working buffer. Lead closed from both directions.
 - Palette traps: dumps taken mid-fade read +5 on every colour; settled
   live battles read +5 on the RED channel vs theory. Settle ~400
   frames; compare live-vs-live only.
@@ -158,14 +177,14 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   Hence the pixel-measure rule above.
 
 ## Next steps
-1. Battle terrains: find how the builder reads map data — (a) dump
-   memory across an overworld chunk boundary from the open world,
-   (b) builder traced in the disassembly (2026-11-30): it is the
-   engine scene loader, not battle code — next is tracing callers of
-   the USA stream decoder 0x08028D14 and the 0x081A0E7C-pool loader
-   functions to find the battle-start call and the area key it keys
-   on, (c) retest the 0x02018C00 field across a map transition.
-   Then capture each terrain as the game renders it and generate the
-   wide versions.
+1. Battle terrains: find how the builder reads map data — (a) DONE,
+   negative: no EWRAM chunk buffer (overworld chunk-boundary dumps
+   show no map-shaped change while walking); (c) DONE, negative: the
+   0x02018C00 field is erased by map transitions and its edits never
+   change a battle (byte-identical control). Remaining route is (b):
+   trace callers of the USA stream decoder 0x08028D14 and the
+   0x081A0E7C-pool loader functions to find the battle-start call and
+   the area key it keys on. Then capture each terrain as the game
+   renders it and generate the wide versions.
 2. Wire generated scenes into battles per terrain (replaces mirror).
 3. After 1–2: remind the user about the parked native audio hook.
