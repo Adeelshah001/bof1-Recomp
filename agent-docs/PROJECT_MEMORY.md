@@ -337,7 +337,8 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   red add's exact cycle law (measured 0–5) and the cycle
   index's per-map behaviour (proven at MAP_ID 0 only).
 - **Trace #10 (2026-12-01): the battlelooks renders were
-  SCRAMBLED — renderer FIXED, set NOT yet re-rendered.** The
+  SCRAMBLED — renderer FIXED; set + twins + wide set REBUILT
+  (see the end of this bullet).** The
   trace-#8 tile stack filled VRAM 0xA9E0..0xC000 with byte 4's
   records for every scene, so non-dominant zones drew with the
   wrong graphics (checkerboard/house/black corners the user
@@ -354,10 +355,22 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   dark twins inherit it. Proof set (fixed looks 1, 39, 33 —
   forest clearing / sandy shore / torch-lit interior, each
   0-diff vs its own live capture) in tools/trace10/proof/.
-  Delivered battlelooks/ NOT re-rendered and wide/wiring work
-  stays paused until the user judges fixed look 1; the wide
-  pipeline consumes the same assemble(), so wide centres must
-  be re-derived from fixed renders after the verdict.
+  **Fixed rebuild DONE (2026-12-01, user approved the proof
+  scenes): all 108 looks re-rendered from the fixed assembly
+  (tools/trace10/rebuild_looks.py; regression gate: the 6 clean
+  looks 0 px differ; every old-vs-new diff matches audit.json
+  exactly, 108/108); the 85 dark twins re-rendered from the
+  fixed assembly + trace-#9 blend (look 23 twin vs the dark
+  capture 0/38,400 px at the matching bank-4 rotation). Wide
+  set rebuilt from the fixed centres (tools/widebuild/
+  rebuild_wide_fixed.py): 193/193 maps — all 108 bright looks
+  (incl. 74/80/81/97) + 85 dark twins — every map centre-diff
+  0 px and margin tiles 100% in-set; determinism spot-checks
+  byte-identical; 8 spot visuals read clean (wide/PROGRESS.md,
+  FIXED REBUILD section). Pre-rebuild scrambled PNGs preserved
+  in tools/trace10/pre_rebuild_backup/. NEXT: wiring (step 2
+  below) — not started; parent shows the user wide samples
+  first.
 - The game's small RNG: 4-byte state at IWRAM 0x03000800 (EU
   sub_8002830). Whether the patch roll uses it is unproven.
 - RAM hunt closed (2026-11-30): no map buffer in EWRAM (chunk-
@@ -479,9 +492,10 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
    Trace #10 update: the "proven fixed" load set was WRONG —
    the renders were scrambled for 102 of 108 looks; the
    renderer is now fixed and capture-proven (see the Battle
-   terrains section), but the battlelooks set has NOT been
-   re-rendered. Next: user verdict on fixed look 1, then
-   re-render the set + dark twins from the fixed stack, then
-   redo the wide set from fixed centres.
+   terrains section). Fixed rebuild DONE 2026-12-01 (user
+   approved): looks + dark twins re-rendered, wide set rebuilt
+   from fixed centres (193/193, all gates pass — see the
+   Battle terrains trace-#10 bullet).
 2. Wire generated scenes into battles per terrain (replaces mirror).
+   (Wide set is ready; parent shows the user samples first.)
 3. After 1–2: remind the user about the parked native audio hook.
