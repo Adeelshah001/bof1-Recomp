@@ -8,6 +8,14 @@ on:
 permissions:
   contents: write
 
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: player-release-${{ github.ref_name }}
+  cancel-in-progress: true
+
 jobs:
   package:
     runs-on: ubuntu-24.04
@@ -35,8 +43,11 @@ jobs:
           python3 scripts/package-release.py windows --version "$VERSION" --output "$RUNNER_TEMP/dist" \
             --cache "$RUNNER_TEMP/release-cache" --cxx x86_64-w64-mingw32-g++-posix 2>&1 | tee "$RUNNER_TEMP/package-windows.log"
       - name: Verify both ZIPs
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
         run: |
-          python3 scripts/check-release.py "$RUNNER_TEMP"/dist/*.zip 2>&1 | tee "$RUNNER_TEMP/package-check.log"
+          python3 scripts/check-release.py "$RUNNER_TEMP/dist/BOF1R-$VERSION-linux-x86_64.zip" \
+            "$RUNNER_TEMP/dist/BOF1R-$VERSION-windows-x86_64.zip" 2>&1 | tee "$RUNNER_TEMP/package-check.log"
           (cd "$RUNNER_TEMP/dist" && sha256sum ./*.zip > SHA256SUMS.txt)
       - name: Include packaging errors in the run summary
         if: failure()
