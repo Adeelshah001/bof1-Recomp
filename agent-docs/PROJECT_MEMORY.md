@@ -265,6 +265,32 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   open: the zone grid's ROM bulk loader (per-map fixups at
   0x0802B820 found, bulk source unpinned) and the 0x08038DD0
   substitution for maps with flag byte & 7 in {2,3}.
+- Builder trace #7 (2026-12-01 — full detail in the trace file +
+  `assets/battle-backgrounds/truecolor/PAIRING.md`): **descriptor
+  ↔ tileset/palette pairing DONE.** The descriptor fixes only
+  the layout streams; palettes/tiles pair per MAP (caller B/C by
+  MAP_ID) and per BATTLE (caller A by a script-supplied byte —
+  setter 0x0807287C, byte = high byte of battle-start 0x08072CC4's
+  u16 arg; starting-area battles = byte 4, correcting trace #4's
+  "index 1"). **Battles always use descriptor 6** (battle entry
+  sets [0x030040EC]=1 before scene init; loader 0x08028B30 forces
+  6) — proven static + dynamic; no MAP_ID maps to 6 in the field.
+  Descriptor 6 recipe PROVEN pixel-exact on a pristine rig run:
+  palette = pal_B(0) + pal_A(4) (banks 3–6 exact), tiles = B rec 0
+  + A rec 29 + battle-entry DMA records {10, 11, 12t+13, 15, 16,
+  17, 37, 38, 39}; anchored zone-9 render = 0/38,400 px vs the
+  capture. True-colour renders: 656 PNGs (descriptors 0, 1, 3, 6)
+  in `assets/battle-backgrounds/truecolor/` + LOOKS.md (21 named
+  looks: 12 battle + 9 field-family). STILL OPEN (trace #8
+  candidate): the per-scene DMA tile loader — every scene loads
+  most tiles through it (caller-B chain covers only 4–10% of a
+  field family's ground tiles); descriptors 2, 4, 5, 7, 8 have
+  decoded pairings but no renders until it is found or their
+  scenes are captured on the rig. Corrections banked: trace #2's
+  caller-A tile dest (0xA000, not 0x06007000) and caller-B tile
+  record (rec 0, not 0x0815403C); the pocket palette dump is
+  fade-contaminated (do not use); ew_shrine.bin is a Drogen-family
+  palette state, not the shrine.
 - The game's small RNG: 4-byte state at IWRAM 0x03000800 (EU
   sub_8002830). Whether the patch roll uses it is unproven.
 - RAM hunt closed (2026-11-30): no map buffer in EWRAM (chunk-
@@ -366,5 +392,11 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
    loader, and the 0x08038DD0 substitution (maps with flag
    byte & 7 in {2,3}). Then capture each terrain as the game
    renders it and generate the wide versions.
+   Trace #7 update: caller A's byte is PINNED (per-battle script
+   byte; starting area = 4) and the descriptor-6 battle pairing
+   is PROVEN pixel-exact with 656 true-colour renders + 21 named
+   looks delivered — see the Battle terrains section. The one
+   big unknown left is the per-scene DMA tile loader (blocks
+   true-colour renders for descriptors 2, 4, 5, 7, 8).
 2. Wire generated scenes into battles per terrain (replaces mirror).
 3. After 1–2: remind the user about the parked native audio hook.
