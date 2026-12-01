@@ -1,29 +1,41 @@
 #pragma once
 // Widescreen battle ground — whole game, every terrain.
 //
-// What the captures showed: a battle ground is a fixed base layout plus
-// per-battle decorative blobs (dirt patches, rocks, water edge) at
-// varying positions, so the margin strips cannot be canned art and no
-// per-terrain art or layout data can work game-wide. The provider
-// mirror-continues the LIVE tilemap instead: each margin column repeats
-// the nearest window column with its horizontal-flip bit toggled, so
-// the ground continues seamlessly for whatever layout the current
-// battle rolled, on any terrain. No VRAM upload, no save/restore.
+// Two margin sources, in order:
+// 1. AUTHORED (primary): the battle is identified at entry by
+//    (MAP_ID, script byte) — IWRAM scene record +0xA4 / +0xAB —
+//    through the pair table in battle_looks_data.h (trace #8's
+//    enumeration over the fixed assembly, trace #10). The margins
+//    are the approved wide scene's extended-tilemap entries for
+//    that look (trace #10 wide set). Only entries are shipped: the
+//    PPU renders them with the LIVE battle's tiles and palette, so
+//    the margins match the live palette in every day/night blend
+//    state (trace #9) — the dark twins share the bright tilemap
+//    and need no separate data. Before engaging, the live centre
+//    window is hashed and must equal the look's centre hash; any
+//    mismatch keeps the mirror fallback below.
+// 2. MIRROR (fallback): mirror-continue the LIVE tilemap — each
+//    margin column repeats the nearest window column with its
+//    horizontal-flip bit toggled. Used for unmapped battles
+//    (scripted fights, hash mismatches) so margins are never black.
 //
-// Identification is equally generic — nothing terrain-specific: the
-// battle screen setup (Mode 0, BG2 as the 256x256 ground layer) plus a
-// visible ground window that is almost fully tiled. Every sampled
-// battle (grassland bright/dark, cave) measured 100% filled; a menu,
-// title or field screen never matches the setup, and a sparse layer
-// never reaches the fill bar. The check retries each frame, so fade-in
-// frames at battle start simply latch a few frames later.
-// Kill switch: GBARECOMP_BOF1R_BATTLE_WIDE=0 disables the latch.
+// Battle detection is generic — nothing terrain-specific: the
+// battle screen setup (Mode 0, BG2 as the 256x256 ground layer)
+// plus a visible ground window that is almost fully tiled. Every
+// sampled battle (grassland bright/dark, cave) measured 100%
+// filled; a menu, title or field screen never matches the setup,
+// and a sparse layer never reaches the fill bar. The check retries
+// each frame, so fade-in frames at battle start latch a few frames
+// later.
+// Kill switches: GBARECOMP_BOF1R_BATTLE_WIDE=0 disables the latch;
+// GBARECOMP_BOF1R_BATTLE_AUTHORED=0 forces mirror-only (A/B tests).
 
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
 
+#include "battle_looks_data.h"
 #include "gba_bus.h"
 #include "gba_ppu.h"
 #include "runtime.h"
@@ -42,6 +54,14 @@ constexpr std::uint16_t read16(const std::uint8_t* bytes, std::size_t offset) {
 inline bool enabled() {
     static const bool on = [] {
         const char* v = std::getenv("GBARECOMP_BOF1R_BATTLE_WIDE");
+        return !v || std::strcmp(v, "0") != 0;
+    }();
+    return on;
+}
+
+inline bool authored_enabled() {
+    static const bool on = [] {
+        const char* v = std::getenv("GBARECOMP_BOF1R_BATTLE_AUTHORED");
         return !v || std::strcmp(v, "0") != 0;
     }();
     return on;
@@ -84,16 +104,71 @@ inline bool ground_signature(gba::GbaBus* bus,
     return filled >= 540;  // >= 90% of the 30x20 window
 }
 
+// (MAP_ID, script byte) -> look (0-based), or -1 when unmapped.
+// MAP_ID is the scene record's u16 at IWRAM 0x03002484 (+0xA4); the
+// script byte the battle was started with sits at +0xAB (verified
+// in-battle by the trace #10 override captures).
+inline int find_look(std::uint16_t mid, std::uint8_t byte) {
+    if (mid >= 496) return -1;
+    const unsigned lo = battle_looks::kMapPairBegin[mid];
+    const unsigned hi = battle_looks::kMapPairBegin[mid + 1];
+    for (unsigned i = lo; i < hi; ++i) {
+        if (battle_looks::kPairByte[i] == byte) {
+            return battle_looks::kPairLook[i];
+        }
+    }
+    return -1;
+}
+
+// FNV-1a-64 over the latched map's centre window entries, in window
+// order — the same hash the generator computed over the look's
+// ground tilemap (rows 0..19 x cols 1..30 at the battle scroll
+// origin). A match proves the live ground IS the look's ground, so
+// its margin entries continue the real scene.
+inline std::uint64_t centre_hash(const std::uint16_t* map,
+                                 unsigned scroll_x, unsigned scroll_y) {
+    std::uint64_t h = 14695981039346656037ull;
+    const unsigned ox = (scroll_x >> 3) & 31u;
+    const unsigned oy = (scroll_y >> 3) & 31u;
+    for (unsigned r = 0; r < 20; ++r) {
+        for (unsigned c = 0; c < 30; ++c) {
+            const std::uint16_t e = map[((oy + r) & 31u) * 32u + ((ox + c) & 31u)];
+            h = (h ^ (e & 0xFFu)) * 1099511628211ull;
+            h = (h ^ (e >> 8)) * 1099511628211ull;
+        }
+    }
+    return h;
+}
+
 struct Latch {
     bool active = false;
     unsigned absent = 0;
     std::uint64_t last_frame = ~0ull;
     std::uint64_t epoch = 0;
+    std::uint64_t latch_frame = 0;
     std::uint16_t scroll_x = 0;
     std::uint16_t scroll_y = 0;
     std::uint16_t map[1024];  // copy of the live BG2 tilemap (32x32)
+    int look = -1;            // identified battle look, -1 = mirror
 };
 inline Latch latch;
+
+// Identify the latched battle. Runs at latch-on and retries for a
+// few frames after (the scene record and ground settle during the
+// entry fade). Any failure leaves look = -1 (mirror fallback).
+inline void identify(gba::GbaBus* bus) {
+    if (!authored_enabled() || latch.look >= 0) return;
+    const std::uint8_t* iw = bus->iwram_ptr();
+    if (!iw) return;
+    const std::uint16_t mid = read16(iw, 0x2484);
+    const int look = find_look(mid, iw[0x248B]);
+    if (look < 0) return;
+    if (centre_hash(latch.map, latch.scroll_x, latch.scroll_y) !=
+        battle_looks::kCentreHash[look]) {
+        return;
+    }
+    latch.look = look;
+}
 
 inline void refresh(gba::GbaBus* bus, const gbarecomp::ExtendedViewFrameInfo& frame) {
     std::memcpy(latch.map, bus->vram_read_view().data() + kBg2MapOffset,
@@ -105,9 +180,12 @@ inline void refresh(gba::GbaBus* bus, const gbarecomp::ExtendedViewFrameInfo& fr
 // Margin provider: only BG2 (the ground) gets strips; every other layer
 // stays transparent in the margins. hw_x is view space (0-239 native,
 // negative west, >= 240 east); the map pixel under it is scroll + hw_x.
-// The window tile column is mirrored back into [0, 30) at the edges and
-// the entry's horizontal-flip bit is toggled, so the ground texture
-// continues across the seam.
+// With an identified look, margin cells come from the look's wide
+// scene (battle_looks_data.h): window cols -4..-1 and 30..33 map to
+// slots 0..3 and 4..7, rows are map rows. Otherwise the window tile
+// column is mirrored back into [0, 30) at the edges and the entry's
+// horizontal-flip bit is toggled, so the ground texture continues
+// across the seam (fallback).
 inline int tilemap_provider(int bg_index, int hw_x, int screen_y,
                             std::uint16_t* out_entry) {
     if (!latch.active || bg_index != 2 || !out_entry || screen_y < 0 ||
@@ -120,10 +198,19 @@ inline int tilemap_provider(int bg_index, int hw_x, int screen_y,
     const int map_tile = map_px >= 0 ? map_px / 8 : -((-map_px + 7) / 8);
     const int win_col = map_tile - origin_x;
     if (win_col >= 0 && win_col < 30) return gba::kWsTilemapUnavailable;
+    const int map_row = (origin_y + screen_y / 8) & 31;
+    if (latch.look >= 0) {
+        int slot = -1;
+        if (win_col >= -4 && win_col < 0) slot = win_col + 4;
+        if (win_col >= 30 && win_col <= 33) slot = win_col - 26;
+        if (slot >= 0) {
+            *out_entry = battle_looks::kMargins[latch.look][map_row][slot];
+            return gba::kWsTilemapReplace;
+        }
+    }
     const int src_col = win_col < 0 ? -win_col - 1 : 59 - win_col;
     if (src_col < 0 || src_col >= 30) return gba::kWsTilemapUnavailable;
     const int map_col = (origin_x + src_col) & 31;
-    const int map_row = (origin_y + screen_y / 8) & 31;
     *out_entry = latch.map[map_row * 32 + map_col] ^ 0x0400;  // toggle hflip
     return gba::kWsTilemapReplace;
 }
@@ -135,6 +222,7 @@ inline void unlatch() {
     }
     latch.active = false;
     latch.absent = 0;
+    latch.look = -1;
 }
 
 inline void latch_on(gba::GbaBus* bus,
@@ -143,7 +231,10 @@ inline void latch_on(gba::GbaBus* bus,
     latch.absent = 0;
     latch.epoch = frame.state_epoch;
     latch.last_frame = frame.frame_count;
+    latch.latch_frame = frame.frame_count;
+    latch.look = -1;
     refresh(bus, frame);
+    identify(bus);
     gba::g_ws_tilemap_provider = &tilemap_provider;
     gba::g_ws_authored_margin_layers = 1;
 }
@@ -157,6 +248,7 @@ inline void install_battle_view(std::uint32_t, std::uint32_t) {
     }
     latch.active = false;
     latch.absent = 0;
+    latch.look = -1;
 }
 
 // Per-frame policy, called first from update_field_view. Returns true
@@ -182,6 +274,10 @@ inline bool update_battle_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
         if (io_ok) {
             latch.absent = 0;
             refresh(bus, *frame);
+            if (latch.look < 0 &&
+                frame->frame_count - latch.latch_frame <= 90) {
+                identify(bus);  // ground/record may settle after latch
+            }
             if (gba::g_ws_tilemap_provider != &tilemap_provider) {
                 gba::g_ws_tilemap_provider = &tilemap_provider;
             }

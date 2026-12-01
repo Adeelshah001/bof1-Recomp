@@ -93,9 +93,14 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   relative to each layer's own density (v4 falsely vetoed towns and
   interiors because the sparse roof/sign overlay layer looked torn).
   Verified pixel-measured in town, interior, shrine, overworld.
-- Battles: mirror-continuation is live (commit f0b25e54) but SUPERSEDED
-  — the user rejected the mirrored look. Generated wide scenes replace
-  it; see BATTLE_TERRAINS.md. Starting-area set is done (4/4).
+- Battles: WIDE SCENES WIRED (2026-12-01) — battles identify their
+  look by (MAP_ID, script byte) and show the approved wide scene's
+  margin entries (live tiles + live palette, so every day/night
+  blend state matches); mirror-continuation (commit f0b25e54) is
+  kept as the fallback for unmapped battles. Full detail in
+  BATTLE_WIDESCREEN_PLAN.md's WIRING section. Rig-proven
+  pixel-exact (0 px margins) in plain, sunset and dark states
+  for look 23 and in sunset for look 1.
 
 ## Parked
 - Native audio hook (mp2k): the framework detects this game's sound
@@ -368,9 +373,9 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   0 px and margin tiles 100% in-set; determinism spot-checks
   byte-identical; 8 spot visuals read clean (wide/PROGRESS.md,
   FIXED REBUILD section). Pre-rebuild scrambled PNGs preserved
-  in tools/trace10/pre_rebuild_backup/. NEXT: wiring (step 2
-  below) — not started; parent shows the user wide samples
-  first.
+  in tools/trace10/pre_rebuild_backup/. Wiring DONE
+  2026-12-01 (user approved the samples): see the WIRING
+  section of BATTLE_WIDESCREEN_PLAN.md.
 - The game's small RNG: 4-byte state at IWRAM 0x03000800 (EU
   sub_8002830). Whether the patch roll uses it is unproven.
 - RAM hunt closed (2026-11-30): no map buffer in EWRAM (chunk-
@@ -496,6 +501,8 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
    approved): looks + dark twins re-rendered, wide set rebuilt
    from fixed centres (193/193, all gates pass — see the
    Battle terrains trace-#10 bullet).
-2. Wire generated scenes into battles per terrain (replaces mirror).
-   (Wide set is ready; parent shows the user samples first.)
+2. DONE (2026-12-01): generated scenes are wired into battles —
+   (MAP_ID, script byte) identification + centre-hash proof,
+   authored margin entries primary, mirror fallback kept. See
+   BATTLE_WIDESCREEN_PLAN.md's WIRING section.
 3. After 1–2: remind the user about the parked native audio hook.
