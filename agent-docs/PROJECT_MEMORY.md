@@ -35,6 +35,11 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   exe lands in the project root.
 - A GUI launcher (launcher\launcher.cpp → BOF1R-Launcher.exe) handles
   update checks and rebuilds; see LAUNCHER.md.
+- LAUNCHER REDESIGN (user decision 2026-11-30, ON HOLD): one single
+  BOF1R.exe at the root — source BOF1R.cpp at root, no "Launcher" in
+  the name, no launcher folder; clicking it opens the GUI, it builds
+  the game, then the same BOF1R.exe becomes the game. Do NOT implement
+  yet — the user will bring GUI code to develop it with.
 
 ## Hard rules (set by the user — do not break)
 - NEVER delete anything in this project without his explicit permission.
