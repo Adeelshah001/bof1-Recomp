@@ -2,11 +2,11 @@
 > **AI usage disclosure:** This project is being developed with AI assistance.
 
 <p align="center">
-  <img src="breath_of_fire_recomp_logo.png" alt="Breath of Fire Recomp" width="400">
+  <img src="breath_of_fire_recomp_logo.png" alt="Breath of Fire Recomp" width="700">
 </p>
 <p align="center">A Windows and Linux PC recompilation of Breath of Fire for the Game Boy Advance.</p>
 <p align="center"><a href="https://github.com/Adeelshah001/bof1-Recomp/releases/latest"><strong>Download the latest release</strong></a></p>
-<p align="center"><a href="https://ko-fi.com/adeelshah"><img src="Ko-fi%20banner.png" alt="Support me on Ko-fi" width="200"></a></p>
+<p align="center"><a href="https://ko-fi.com/adeelshah"><img src="Ko-fi%20banner.png" alt="Support me on Ko-fi" width="300"></a></p>
 
 ## Features
 
