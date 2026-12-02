@@ -45,7 +45,6 @@ namespace bof1r {
 namespace battle_view {
 
 constexpr std::size_t kBg2MapOffset = 0x0800;  // screenbase 1
-constexpr unsigned kAbsentFrameLimit = 30;
 
 constexpr std::uint16_t read16(const std::uint8_t* bytes, std::size_t offset) {
     return static_cast<std::uint16_t>(bytes[offset] | (bytes[offset + 1] << 8));
@@ -67,13 +66,21 @@ inline bool authored_enabled() {
     return on;
 }
 
-// Battle IO signature: Mode 0 with all layers + windows on, BG2 = the
-// ground layer (charbase 1, screenbase 1, 256x256). Scroll is read at
-// latch time, not required to be zero - sampled battles sit at (264,0).
+// Battle IO signature: Mode 0 with BG2 on, BG2 = the ground layer
+// (charbase 1, screenbase 1, 256x256). Scroll is read at latch time,
+// not required to be zero - sampled battles sit at (264,0). Layer and
+// window enables and BG2's priority bits are NOT pinned: the victory
+// screen changes them while still standing on the arena, and the old
+// exact DISPCNT == 0x3F00 && BG2CNT == 0x0146 match made it snap to
+// pillarboxes before the battle had actually exited.
 inline bool io_signature(const gbarecomp::ExtendedViewFrameInfo& frame) {
     const auto* io = frame.io;
     if (!io || frame.io_size < 0x1C) return false;
-    return read16(io, 0x00) == 0x3F00 && read16(io, 0x0C) == 0x0146;
+    const std::uint16_t dispcnt = read16(io, 0x00);
+    const std::uint16_t bg2cnt = read16(io, 0x0C);
+    return (dispcnt & 0x07u) == 0 && (dispcnt & 0x0400u) &&
+           ((bg2cnt >> 2) & 3u) == 1 && ((bg2cnt >> 8) & 0x1Fu) == 1 &&
+           ((bg2cnt >> 14) & 3u) == 0;
 }
 
 // Generic ground check: the visible BG2 window is a real battle floor,
@@ -193,12 +200,13 @@ inline int tilemap_provider(int bg_index, int hw_x, int screen_y,
         return gba::kWsTilemapUnavailable;
     }
     const int origin_x = latch.scroll_x >> 3;  // window's left map tile
-    const int origin_y = latch.scroll_y >> 3;
     const int map_px = latch.scroll_x + hw_x;
     const int map_tile = map_px >= 0 ? map_px / 8 : -((-map_px + 7) / 8);
     const int win_col = map_tile - origin_x;
     if (win_col >= 0 && win_col < 30) return gba::kWsTilemapUnavailable;
-    const int map_row = (origin_y + screen_y / 8) & 31;
+    // Row from the full pixel sum: (scroll_y >> 3) + screen_y / 8 is a
+    // row off whenever scroll_y has a sub-tile part (screen shakes).
+    const int map_row = ((latch.scroll_y + screen_y) >> 3) & 31;
     if (latch.look >= 0) {
         int slot = -1;
         if (win_col >= -4 && win_col < 0) slot = win_col + 4;
@@ -284,15 +292,13 @@ inline bool update_battle_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
             gba::g_ws_authored_margin_layers = 1;
             return true;
         }
-        if (frame->frame_count != latch.last_frame) {
-            latch.last_frame = frame->frame_count;
-            ++latch.absent;
-        }
-        if (latch.absent >= kAbsentFrameLimit) {
-            unlatch();
-            return false;
-        }
-        return true;  // grace period: ride out flashes and transitions
+        // The IO signature is gone: the scene really changed (battle
+        // -> field). Drop the margins now instead of holding stale
+        // ones for a 30-frame grace period. The relaxed io_signature
+        // keeps the victory screen latched, so this fires only on
+        // real transitions.
+        unlatch();
+        return false;
     }
     if (!io_ok) return false;
     if (!ground_signature(bus, *frame)) return false;

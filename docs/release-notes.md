@@ -1,11 +1,8 @@
-First player packages for Windows x64 and Linux x86-64. Download the ZIP for
-your platform, extract all files, and open `BOF1R.exe`. First-time setup uses
-your own clean USA ROM, Improved patch, and GBA BIOS. After compilation, the
-same `BOF1R.exe` path starts the game.
+## Changelog
 
-The Windows package includes the preparation tools. Linux uses a C++20
-compiler, CMake, Ninja, Python 3, and SDL2 development files on the host.
-See the included README for platform requirements and troubleshooting.
-
-The package checks use synthetic fixtures. A full playtest with real local
-inputs is pending.
+- Added widescreen battle scenes for every battle look, including dark (night) variants
+- Fixed Drogen exterior pillarboxing in field widescreen
+- Fixed a torn strip on the far right when scrolling on the overworld
+- Battle Victory screen now stays widescreen until the battle exits
+- Fixed cold-start stalls: 11 more game functions are pre-compiled instead of healing at runtime
+- Hardened startup paths and the Linux launcher; release builds no longer race or stall on resume

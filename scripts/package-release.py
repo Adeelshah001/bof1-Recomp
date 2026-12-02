@@ -2,6 +2,7 @@
 """Assemble both platform ZIPs from pinned source and verified tools."""
 import argparse
 import hashlib
+import http.client
 import io
 import pathlib
 import shutil
@@ -80,6 +81,10 @@ def fetch_tools(cache):
                     break
                 except urllib.error.HTTPError as error:
                     if attempt == 2 or error.code not in {429, 500, 502, 503, 504, 618}:
+                        raise
+                except (urllib.error.URLError, TimeoutError,
+                        http.client.IncompleteRead):
+                    if attempt == 2:
                         raise
             if sha256(temporary) != digest:
                 raise ValueError(f"Checksum mismatch: {name}")

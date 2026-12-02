@@ -128,6 +128,10 @@ note = "Verified exact ROM backing in five live IWRAM snapshots."
 # freeze unpatched NOPs and break HQ audio — see phase2 notes. It stays on
 # interpreter/self-heal until a RAM overlay or native audio hook replaces it.
 # shortcut: interpreter fallback for the mixer, upgrade when RAM overlay lands.
+# Note (playtest 2026-12-01): 0x030056D4 also hits the interpreter bridge
+# alongside 0x030054B0 (bridged x111 in the Gemini end-to-end session) even
+# though it is declared below — its IWRAM code is mutable, so the generated
+# copy is not always valid. Same treatment as the mixer entry.
 
 # IWRAM functions from self-heal miss log (high volume)
 [[extra_func]]
@@ -246,3 +250,61 @@ note = "Bridged x2"
 addr = 0x08069728
 mode = "thumb"
 note = "Bridged x1"
+
+# Playtest self-heal misses (Gemini end-to-end run, 2026-12-01): ROM Thumb
+# functions reached during Drogen exterior, Overworld and in-game menu
+# play. Declaring them static keeps cold runs off the interpreter bridge.
+[[extra_func]]
+addr = 0x0802632C
+mode = "thumb"
+note = "Playtest self-heal miss (Drogen/Overworld/Menu, 2026-12-01)."
+
+[[extra_func]]
+addr = 0x08026340
+mode = "thumb"
+note = "Playtest self-heal miss (Drogen/Overworld/Menu, 2026-12-01)."
+
+[[extra_func]]
+addr = 0x08026346
+mode = "thumb"
+note = "Playtest self-heal miss (Drogen/Overworld/Menu, 2026-12-01)."
+
+[[extra_func]]
+addr = 0x0802634C
+mode = "thumb"
+note = "Playtest self-heal miss (Drogen/Overworld/Menu, 2026-12-01)."
+
+[[extra_func]]
+addr = 0x08027D5C
+mode = "thumb"
+note = "Playtest self-heal miss (Drogen/Overworld/Menu, 2026-12-01)."
+
+[[extra_func]]
+addr = 0x08028210
+mode = "thumb"
+note = "Playtest self-heal miss (Drogen/Overworld/Menu, 2026-12-01)."
+
+[[extra_func]]
+addr = 0x08028216
+mode = "thumb"
+note = "Playtest self-heal miss (Drogen/Overworld/Menu, 2026-12-01)."
+
+[[extra_func]]
+addr = 0x08068C0C
+mode = "thumb"
+note = "Playtest self-heal miss (Drogen/Overworld/Menu, 2026-12-01)."
+
+[[extra_func]]
+addr = 0x08068C1E
+mode = "thumb"
+note = "Playtest self-heal miss (Drogen/Overworld/Menu, 2026-12-01)."
+
+[[extra_func]]
+addr = 0x08068C28
+mode = "thumb"
+note = "Playtest self-heal miss (Drogen/Overworld/Menu, 2026-12-01)."
+
+[[extra_func]]
+addr = 0x08068C2C
+mode = "thumb"
+note = "Playtest self-heal miss (Drogen/Overworld/Menu, 2026-12-01)."

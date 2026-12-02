@@ -101,6 +101,43 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   BATTLE_WIDESCREEN_PLAN.md's WIRING section. Rig-proven
   pixel-exact (0 px margins) in plain, sunset and dark states
   for look 23 and in sunset for look 1.
+- Playtest stabilization patch (Gemini end-to-end playtest,
+  2026-12-01) — VERIFIED and pushed 2026-12-01 (user-approved
+  verification run): full rehearsal build clean (109/109, exe
+  linked); check-release.py passes on both v0.2 ZIPs; cold-cache
+  rig checks pass — Drogen exterior full 284x160 (no pillarbox),
+  overworld scroll with no far-right wrap strip, Battle Victory
+  screen stays widescreen, coverage shows 0 newly healed ROM
+  functions (only the two known IWRAM bridges 0x030054B0 /
+  0x030056D4 miss, healed_native=0), bright + dark battle frames
+  0 px vs the wiring-verified build; MinGW syntax check clean.
+  Contents: (1) game.toml — 11 ROM Thumb functions
+  from the self-heal miss log declared static (0x0802632C,
+  0x08026340, 0x08026346, 0x0802634C, 0x08027D5C, 0x08028210,
+  0x08028216, 0x08068C0C, 0x08068C1E, 0x08068C28, 0x08068C2C;
+  Drogen exterior / Overworld / menu). Note: IWRAM 0x030056D4
+  also hits the interpreter bridge alongside 0x030054B0 (bridged
+  x111 that session) despite being declared — mutable IWRAM code,
+  same treatment as the mixer entry. (2) field_view.h — 512x512
+  layers qualify (outdoor Drogen), band sampling covers 21 rows
+  on sub-tile scroll and steps per tile column, side state resets
+  on state_epoch change, a failing side drops immediately,
+  DISPCNT forced-blank bails. (3) battle_view.h — IO gate relaxed
+  (victory screen no longer snaps to pillarbox), immediate
+  unlatch on scene change (30-frame hold removed), provider row
+  math uses the full scroll_y + screen_y sum; the authored
+  193-look identification is untouched. (4) main.cpp — exe path
+  from the OS (/proc/self/exe / GetModuleFileNameW), no CWD
+  mutation, create_directories with error_code, --rom-sha1 only
+  when the caller didn't pass one, Linux heal CXX aligned to
+  "c++"; title_boot.h — skipped_animation resets on epoch
+  change. (5) package-release.py retries transient download
+  errors; BOF1R-linux.cpp drops BASH_ENV, absolute setup path,
+  PATH-resolved bash, forwards args; setup-linux.sh lowercases
+  the picked file's extension, expands ~/, uses $(nproc),
+  forwards "$@"; release.yml serializes on one concurrency
+  group and tolerates an empty resume download. Release target:
+  v0.2 (tag-triggered workflow, same route as v0.1).
 
 ## Parked
 - Native audio hook (mp2k): the framework detects this game's sound

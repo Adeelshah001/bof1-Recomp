@@ -1,7 +1,15 @@
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <string>
 #include <vector>
+
+#ifdef _WIN32
+#include <windows.h>
+#else
+#include <limits.h>
+#include <unistd.h>
+#endif
 
 #include "field_view.h"
 #include "runtime.h"
@@ -17,20 +25,47 @@ void SetDefaultEnv(const char* key, const std::string& value) {
 #endif
 }
 
+// Full path of the running executable, from the OS rather than
+// argv[0]: a shortcut, a PATH launch or a relative invocation used
+// to resolve the install dir against the caller's working directory.
+std::filesystem::path exe_path(const char* argv0) {
+#ifdef _WIN32
+    wchar_t buf[MAX_PATH];
+    const DWORD n = GetModuleFileNameW(nullptr, buf, MAX_PATH);
+    if (n > 0 && n < MAX_PATH) return std::filesystem::path(buf);
+#else
+    char buf[PATH_MAX];
+    const ssize_t n = readlink("/proc/self/exe", buf, sizeof(buf) - 1);
+    if (n > 0) {
+        buf[n] = '\0';
+        return std::filesystem::path(buf);
+    }
+#endif
+    return std::filesystem::absolute(argv0);
 }
 
+}  // namespace
+
 int main(int argc, char** argv) {
-    const auto exe_path = std::filesystem::absolute(argv[0]);
-    std::string executable = exe_path.string();
-    const auto install = exe_path.parent_path();
+    const auto exe_file = exe_path(argv[0]);
+    std::string executable = exe_file.string();
+    const auto install = exe_file.parent_path();
     const auto logs = install / "logs";
-    std::filesystem::create_directories(logs);
-    std::filesystem::current_path(logs);
+    // A read-only install dir must not abort startup: log creation is
+    // best-effort, and the process working directory is never moved
+    // (user-supplied relative path flags resolve against the caller's
+    // own directory, as they expect).
+    std::error_code ec;
+    std::filesystem::create_directories(logs, ec);
     SetDefaultEnv("GBARECOMP_HEAL_CACHE", (install / "cache").string());
     SetDefaultEnv("GBARECOMP_HEAL_BACKEND", "gcc");
 #ifdef _WIN32
     SetDefaultEnv("GBARECOMP_HEAL_CXX",
                   (install / "overlay_toolchain" / "mingw64" / "bin" / "g++.exe").string());
+#else
+    // The compiler setup-linux.sh checks for and the framework's
+    // default on this platform.
+    SetDefaultEnv("GBARECOMP_HEAL_CXX", "c++");
 #endif
 
     char rom_sha1[] = "9344dcd2c815e6a5f54ead51dc45d734c3141506";
@@ -52,8 +87,17 @@ int main(int argc, char** argv) {
     char config_option[] = "--config";
     std::vector<char*> args{executable.data(), config_option, config.data()};
     args.insert(args.end(), argv + 1, argv + argc);
+    bool caller_set_sha1 = false;
+    for (int i = 1; i < argc; ++i) {
+        if (std::strcmp(argv[i], "--rom-sha1") == 0 ||
+            std::strncmp(argv[i], "--rom-sha1=", 11) == 0) {
+            caller_set_sha1 = true;
+        }
+    }
     char rom_hash_option[] = "--rom-sha1";
-    args.insert(args.end(), {rom_hash_option, rom_sha1});
+    if (!caller_set_sha1) {
+        args.insert(args.end(), {rom_hash_option, rom_sha1});
+    }
 
     return gbarecomp::run_game(static_cast<int>(args.size()), args.data(), options);
 }

@@ -28,16 +28,18 @@ if ! flock -n 9; then message 'Setup is already running.'; exit 1; fi
 if [[ ! -f "$framework/CMakeLists.txt" ]]; then message 'Extract the complete release ZIP before starting setup.'; exit 1; fi
 
 pick() {
-    local prompt=$1 target=$2 selected
+    local prompt=$1 target=$2 selected ext
     if "$gui"; then
         selected=$(zenity --file-selection --title="$prompt") || exit 0
     elif [[ -t 0 ]]; then
         read -er -p "$prompt: " selected
+        selected=${selected/#\~/"$HOME"/}
     else
         message "Missing $target. Open BOF1R.exe from a terminal or install Zenity."
         exit 1
     fi
-    case "$target:${selected##*.}" in
+    ext=${selected##*.}
+    case "$target:${ext,,}" in
         'Breath of Fire (USA).zip:gba') target='Breath of Fire (USA).gba' ;;
         "$patch_archive:ips") target=$patch ;;
         'Breath of Fire (USA).zip:zip'|"$patch_archive:7z"|gba_bios.bin:bin) ;;
@@ -72,7 +74,7 @@ build() (
     printf '20\n#Building the recompiler\n' >&3
     cmake -S "$framework" -B "$local_build/recompiler" -G Ninja -DCMAKE_BUILD_TYPE=Release \
         -DGBARECOMP_TOMLPP_INCLUDE_DIR="$root/preparation/tomlplusplus"
-    cmake --build "$local_build/recompiler" --target gba_recompile --parallel 4
+    cmake --build "$local_build/recompiler" --target gba_recompile --parallel "$(nproc)"
     recompiler="$local_build/recompiler/gba_recompile"
     printf '40\n#Recompiling the ROM and BIOS\n' >&3
     "$recompiler" --rom "$root/game-data/bof1_improved_usa.gba" --config "$root/game.toml" --out "$generated/generated"
@@ -80,7 +82,7 @@ build() (
     printf '65\n#Building the game\n' >&3
     cmake -S "$root" -B "$local_build/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
         -DGBARECOMP_ROOT="$framework" -DCMAKE_RUNTIME_OUTPUT_DIRECTORY="$stage"
-    cmake --build "$local_build/build" --target BOF1R --parallel 4
+    cmake --build "$local_build/build" --target BOF1R --parallel "$(nproc)"
     test -x "$stage/BOF1R.exe"
     mv -f -- "$stage/BOF1R.exe" "$root/BOF1R.exe"
     printf '100\n#Setup complete\n' >&3
@@ -99,4 +101,4 @@ fi
 result=$?
 if (( result != 0 )); then message 'Setup failed. See LocalBuild/setup.log and try again.'; exit "$result"; fi
 exec 9>&-
-exec "$root/BOF1R.exe"
+exec "$root/BOF1R.exe" "$@"

@@ -6,11 +6,26 @@
 #include "gba_bus.h"
 #include "runtime_bus_bridge.h"
 
+// Monotonic counter the runtime bumps after every successful state
+// load (defined in runtime_bus_bridge.cpp). A soft reset / restored
+// state starts a new epoch, and per-boot statics must not survive it.
+extern "C" unsigned long long g_runtime_state_epoch;
+
 namespace bof1r {
 
 inline bool title_ready() {
     auto* bus = gbarecomp::active_bus();
     if (!bus) return false;
+
+    // On a new epoch the title animation has not been skipped yet in
+    // this boot; keeping the old flag stalled soft resets on a hidden
+    // startup.
+    static bool skipped_animation = false;
+    static unsigned long long seen_epoch = ~0ull;
+    if (seen_epoch != g_runtime_state_epoch) {
+        seen_epoch = g_runtime_state_epoch;
+        skipped_animation = false;
+    }
 
     const auto* iwram = bus->iwram_ptr();
     std::uint32_t scene = 0;
@@ -21,7 +36,6 @@ inline bool title_ready() {
 
     // The title's own Start handler skips its animation while phase is zero.
     // In phase one, that same input would open the file-select screen.
-    static bool skipped_animation = false;
     const auto phase = iwram[0x485A];
     const auto subphase = iwram[0x485B];
     if (!skipped_animation && phase == 0 && subphase >= 3 && iwram[0x0858] == 0) {

@@ -45,16 +45,24 @@ constexpr std::uint32_t read32(const std::uint8_t* bytes, std::size_t offset) {
 // has loaded are tile 0.
 inline unsigned band_filled_percent(const std::uint8_t* vram,
                                     unsigned screenbase, int first,
-                                    unsigned scroll_y, unsigned width) {
+                                    unsigned scroll_y, unsigned width,
+                                    bool tall = false) {
     unsigned filled = 0, total = 0;
-    const unsigned ty0 = (scroll_y >> 3) & 31u;
-    for (unsigned row = 0; row < 20; ++row) {
-        const unsigned ty = (ty0 + row) & 31u;
-        for (unsigned i = 0; i < width; ++i) {
+    // A sub-tile scroll shows parts of 21 tile rows, not 20. Columns are
+    // sampled one tile per 8px step — the strip decision is per tile,
+    // not per pixel. A 512x512 layer (tall) wraps over 64 tile rows in
+    // two stacked 32-row screen blocks (+0x1000), not 32.
+    const unsigned rows = (scroll_y & 7u) != 0 ? 21u : 20u;
+    const unsigned row_mask = tall ? 63u : 31u;
+    const unsigned ty0 = (scroll_y >> 3) & row_mask;
+    for (unsigned row = 0; row < rows; ++row) {
+        const unsigned ty = (ty0 + row) & row_mask;
+        for (unsigned i = 0; i < width; i += 8) {
             const unsigned tex = static_cast<unsigned>(first + static_cast<int>(i)) & 511u;
             const unsigned tx = tex >> 3;
             const std::size_t off = screenbase + (tx >= 32 ? 0x800u : 0u) +
-                ((ty * 32u + (tx & 31u)) * 2u);
+                (tall && ty >= 32 ? 0x1000u : 0u) +
+                (((ty & 31u) * 32u + (tx & 31u)) * 2u);
             ++total;
             if (read16(vram, off) & 0x3FFu) ++filled;
         }
@@ -73,6 +81,7 @@ inline unsigned qualify(const gbarecomp::ExtendedViewFrameInfo& frame,
     if (iwram[task_slots] != 4 || read32(iwram, task_slots + 8) != 0x080013D5 ||
         iwram[0x33D8] != 1) return 0;
     if ((read16(io, 0x00) & 0x07) != 0) return 0;  // BG mode 0 only
+    if (read16(io, 0x00) & 0x80u) return 0;  // DISPCNT forced blank: nothing real to judge
 
     // No fixed layer anchor: which layer carries the ground varies by
     // scene (Drogen/overworld: BG0 control 0x4405 with the ground on
@@ -84,7 +93,7 @@ inline unsigned qualify(const gbarecomp::ExtendedViewFrameInfo& frame,
     // Side rule (v5): judge each side by what is actually loaded in the
     // margin strip, per layer, at that layer's own scroll — the same
     // texels the renderer will sample. A side opens when at least one
-    // enabled 512x256 layer's strip is mostly loaded (>= 60%) and no
+    // enabled 512-wide layer's strip is mostly loaded (>= 60%) and no
     // layer's strip is torn. "Torn" is judged against the layer's own
     // density inside the visible window: a strip counts as torn only
     // when it is part-filled (10-60%) AND clearly emptier than the same
@@ -106,7 +115,8 @@ inline unsigned qualify(const gbarecomp::ExtendedViewFrameInfo& frame,
         for (unsigned layer = 0; layer < 4; ++layer) {
             if (!(dispcnt & (0x100u << layer))) continue;
             const std::uint16_t cnt = read16(io, 0x08 + layer * 2);
-            if (((cnt >> 14) & 3u) != 1u) continue;  // size bits: 1 = 512x256
+            const unsigned size = (cnt >> 14) & 3u;
+            if (size != 1u && size != 3u) continue;  // 512x256 or 512x512
             const unsigned screenbase = ((cnt >> 8) & 0x1Fu) * 0x800u;
             const unsigned scroll_x = read16(io, 0x10 + layer * 4) & 0x1FFu;
             const unsigned scroll_y = read16(io, 0x12 + layer * 4) & 0x1FFu;
@@ -114,12 +124,12 @@ inline unsigned qualify(const gbarecomp::ExtendedViewFrameInfo& frame,
                 ? static_cast<int>(scroll_x + native_width)
                 : static_cast<int>(scroll_x) - static_cast<int>(extra);
             const unsigned pct = band_filled_percent(
-                vram, screenbase, first, scroll_y, extra);
+                vram, screenbase, first, scroll_y, extra, size == 3u);
             if (pct >= 60) { any_full = true; continue; }
             if (pct <= 10) continue;
             const unsigned win = band_filled_percent(
                 vram, screenbase, static_cast<int>(scroll_x), scroll_y,
-                native_width);
+                native_width, size == 3u);
             if (pct + 20 < win) any_torn = true;
         }
         if (any_full && !any_torn) sides |= east_side ? east : west;
@@ -137,6 +147,15 @@ inline void update_field_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
     static unsigned published_sides = 0;
     static unsigned pending_sides = 0;
     static unsigned pending_frames = 0;
+
+    // A restored state / soft reset starts a new epoch: yesterday's
+    // side decisions must not carry into the new scene.
+    static std::uint64_t last_epoch = ~0ull;
+    if (frame && frame->state_epoch != last_epoch) {
+        last_epoch = frame->state_epoch;
+        published_sides = pending_sides = 0;
+        pending_frames = 0;
+    }
 
     // While a battle is latched wide, the battle branch owns the
     // margin globals (provider strips instead of pillarbox). The field
@@ -162,6 +181,13 @@ inline void update_field_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
     if (sides == 0) {
         // Leaving the field (menu, transition, battle): box immediately.
         published_sides = pending_sides = 0;
+        pending_frames = 0;
+    } else if (published_sides & ~sides) {
+        // A side that stops qualifying drops at once — holding it for
+        // the open-hysteresis showed a torn/wrapped strip on the
+        // overworld. Opening a side still waits for the hold below.
+        published_sides &= sides;
+        pending_sides = sides;
         pending_frames = 0;
     } else if (sides == published_sides) {
         pending_sides = sides;
