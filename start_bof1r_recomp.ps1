@@ -183,7 +183,17 @@ if (-not (Test-Path -LiteralPath (Join-Path $framework 'external/arm-recomp-core
 }
 Write-Output '##PHASE 18 Framework ready'
 
-# Fetch/verify SDL2
+# Fetch/verify SDL2. The player package stages the SDL2 x64 development
+# files as a folder (preparation/SDL2-2.32.10) instead of the upstream
+# archive; the package SHA256SUMS manifest covers every staged file, so
+# the portable path needs no per-archive hash. A bare checkout keeps
+# the download-and-verify flow below.
+$sdlStaged = Join-Path $preparation 'SDL2-2.32.10'
+if ($portable -and (Test-Path -LiteralPath (Join-Path $sdlStaged 'include/SDL.h'))) {
+    if (-not (Test-Path -LiteralPath (Join-Path $local 'SDL2-2.32.10/include/SDL.h'))) {
+        Copy-Item -Recurse -Force -LiteralPath $sdlStaged -Destination (Join-Path $local 'SDL2-2.32.10')
+    }
+} else {
 $sdlZip = Join-Path $local 'SDL2-devel-2.32.10-VC.zip'
 if ($portable) { $sdlZip = Join-Path $preparation 'SDL2-devel-2.32.10-VC.zip' }
 if (-not (Test-Path -LiteralPath $sdlZip)) {
@@ -193,6 +203,7 @@ if (-not (Test-Path -LiteralPath $sdlZip)) {
 }
 Assert-Hash $sdlZip 'af347939395a58b365846aaea27391e69f9ec9d4dd650d6ac40802159b418a6e' 'SHA256'
 Invoke-Checked tar.exe @('-xf', $sdlZip, '-C', $local)
+}
 Write-Output '##PHASE 26 SDL2 ready'
 
 # Fetch/verify GBARecomp CLI
@@ -209,6 +220,19 @@ Write-Output '##PHASE 58 BIOS recompiled'
 }
 
 # Use the same portable GCC for the game build and runtime overlay compiler.
+# The player package stages a pruned MinGW tree (preparation/mingw64:
+# the drivers, C/C++ front-ends, binutils and libraries the build and
+# the heal compile actually invoke); copy it into the overlay toolchain
+# location both consumers expect. The package SHA256SUMS manifest covers
+# the staged files. A bare checkout keeps the download-and-verify flow.
+$overlay = Join-Path $root 'overlay_toolchain'
+$gccStaged = Join-Path $preparation 'mingw64'
+if ($portable -and (Test-Path -LiteralPath (Join-Path $gccStaged 'bin/g++.exe'))) {
+    if (-not (Test-Path -LiteralPath (Join-Path $overlay 'mingw64/bin/g++.exe'))) {
+        New-Item -ItemType Directory -Force $overlay | Out-Null
+        Copy-Item -Recurse -Force -LiteralPath $gccStaged -Destination (Join-Path $overlay 'mingw64')
+    }
+} else {
 $gccName = 'winlibs-x86_64-posix-seh-gcc-16.2.0-mingw-w64ucrt-14.0.0-r3.zip'
 $gccZip = Join-Path $local $gccName
 if ($portable) { $gccZip = Join-Path $preparation $gccName }
@@ -218,10 +242,10 @@ if (-not (Test-Path -LiteralPath $gccZip)) {
         'https://github.com/brechtsanders/winlibs_mingw/releases/download/16.2.0posix-23.1.3-14.0.0-ucrt-r3/winlibs-x86_64-posix-seh-gcc-16.2.0-mingw-w64ucrt-14.0.0-r3.zip')
 }
 Assert-Hash $gccZip '3c69305081e4a647144339a936244fcf7d3d9e558319e1ad7be2cd2886d4b6a1' 'SHA256'
-$overlay = Join-Path $root 'overlay_toolchain'
 if (-not (Test-Path -LiteralPath (Join-Path $overlay 'mingw64/bin/g++.exe'))) {
     New-Item -ItemType Directory -Force $overlay | Out-Null
     Invoke-Checked tar.exe @('-xf', $gccZip, '-C', $overlay)
+}
 }
 $configureOptions = @("-DGBARECOMP_ROOT=$framework")
 if ($portable) {

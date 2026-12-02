@@ -215,6 +215,47 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   "assets" in the GitHub JSON and misaligned asset pairing —
   ParseLatest now starts the asset walk at "assets".
 
+- Player package slimming (user-ordered 2026-12-02, "they don't
+  need the whole tool chain just the recomp"; single-exe design
+  unchanged — BOF1R.exe still compiles the game, then is the game):
+  the Windows ZIP went 340.2 MB → 117.7 MB. The packager
+  (scripts/package-release.py stage_tools/stage_mingw) now stages
+  pruned folder trees in preparation/ instead of the upstream
+  archives (a ZIP inside the ZIP never deflated; winlibs alone was
+  273 MB of v0.2): preparation/mingw64 (drivers, cc1/cc1plus,
+  collect2, the binutils CMake/the drivers invoke, sysroot headers
+  + import libraries, libstdc++/supc++/ssp — ObjC/Fortran/LTO
+  front-ends, gdb, bundled python, winlibs' own cmake/ctest,
+  doxygen, docs and locales dropped; the kept DLL set is the PE
+  import closure of the kept binaries plus the target runtime
+  DLLs), preparation/cmake (cmake.exe + share/cmake-3.31 +
+  license texts only), preparation/SDL2-2.32.10 (include/ +
+  lib/x64 only; the 32-bit half dropped), the CLI archive as-is,
+  ninja.exe as-is. Framework source drops docs/, .github/ and
+  root *.md in the Windows package (its CMake-referenced trees
+  stay). start_bof1r_recomp.ps1 portable mode copies the staged
+  SDL2/MinGW folders into LocalBuild/overlay_toolchain instead of
+  extracting archives — integrity there is the package SHA256SUMS
+  manifest, which covers every staged file; the bare-checkout
+  download + per-archive hash flow is unchanged. Auto-update is
+  unaffected: VERSION stamp, manifest and the managed-file swap
+  work the same on folder trees, and overlay_toolchain stays in
+  the preserved set. Verified 2026-12-02: check-release passes
+  both ZIPs (Linux ZIP unchanged); clean-room build from only
+  the trimmed ZIP's contents (CLI built from the packaged
+  framework, ROM/BIOS recompiled, full game build green, exe in
+  the root); MinGW cross-configure with the WIN32 branch against
+  the shipped SDL2.lib + straced need-lists for representative
+  compiles, the link line and the exact heal command
+  (g++ -O2 -std=gnu++17 -shared -Wl,--export-all-symbols) — every
+  toolchain file opened has a counterpart in the pruned tree;
+  rig smoke on the clean-room exe reached the title screen and
+  the Drogen exterior state rendered full 284x160, 100%
+  non-black, matching the v0.2 rig result. The edited ps1 could
+  not be executed here (no PowerShell on the VM); its portable
+  branches are if/else wrappers around the verbatim original
+  blocks and want one user-side Windows run to confirm.
+
 ## Parked
 - Native audio hook (mp2k): the framework detects this game's sound
   driver and an uncalled native mixer exists, but the per-game adapter

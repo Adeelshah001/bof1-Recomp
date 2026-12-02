@@ -95,6 +95,120 @@ def fetch_tools(cache):
     return results
 
 
+# --- Windows tool staging -------------------------------------------------
+# The player package stages the tools as pruned folder trees, not the
+# upstream archives. What sits beside BOF1R.exe only ever invokes: the
+# recompiler CLI, cmake.exe (+ its module share), ninja.exe, the SDL2
+# x64 headers/libs, and the MinGW subset below (game build + the runtime
+# heal compile, which is the same g++ invocation shape). Everything else
+# in the upstream bundles — ObjC/Fortran front-ends, gdb, a bundled
+# python, doxygen, winlibs' own cmake/ctest, docs, locales, the SDL2
+# 32-bit half — is dead weight: the winlibs archive alone was 273 MB of
+# the 340 MB v0.2 ZIP, stored uncompressed because a ZIP in a ZIP does
+# not deflate. File integrity in the staged trees comes from the
+# package's own SHA256SUMS.txt manifest, which covers every file.
+
+MINGW_TRIPLE = "x86_64-w64-mingw32"
+MINGW_VERSION = "16.2.0"
+# Compiler drivers + the binutils the drivers and CMake invoke.
+MINGW_BIN_EXE = {
+    "gcc.exe", "g++.exe", "c++.exe", "cpp.exe",
+    f"{MINGW_TRIPLE}-gcc.exe", f"{MINGW_TRIPLE}-g++.exe",
+    f"{MINGW_TRIPLE}-c++.exe", f"{MINGW_TRIPLE}-gcc-{MINGW_VERSION}.exe",
+    "gcc-ar.exe", "gcc-nm.exe", "gcc-ranlib.exe",
+    "ar.exe", "as.exe", "dlltool.exe", "ld.exe", "ld.bfd.exe", "nm.exe",
+    "objcopy.exe", "ranlib.exe", "strip.exe", "windres.exe",
+}
+# DLLs the kept binaries import (PE import closure over the upstream
+# tree; api-ms-win-* and the Windows system DLLs are not bundled), plus
+# the target runtime DLLs a healed overlay DLL links against.
+MINGW_BIN_DLL = {
+    "libgcc_s_seh-1.dll", "libstdc++-6.dll", "libwinpthread-1.dll",
+    "libgmp-10.dll", "libmpc-3.dll", "libmpfr-6.dll", "libisl-23.dll",
+    "libiconv-2.dll", "libintl-8.dll", "libzstd.dll", "zlib1.dll",
+    "libgomp-1.dll", "libssp-0.dll", "libatomic-1.dll",
+}
+
+
+def stage_mingw(source, dest):
+    """Copy the used subset of an extracted winlibs mingw64 tree."""
+    (dest / "bin").mkdir(parents=True)
+    for name in sorted(MINGW_BIN_EXE | MINGW_BIN_DLL):
+        shutil.copy2(source / "bin" / name, dest / "bin" / name)
+    # libexec: the C/C++ front-ends and collect2. ObjC, Fortran and the
+    # LTO compiler are never invoked (nothing builds with -flto); the
+    # archive plugin stays because gcc-ar/gcc-ranlib pass it to ar.
+    libexec = f"libexec/gcc/{MINGW_TRIPLE}/{MINGW_VERSION}"
+    shutil.copytree(source / libexec, dest / libexec,
+                    ignore=shutil.ignore_patterns(
+                        "cc1obj.exe", "cc1objplus.exe", "f951.exe",
+                        "lto1.exe", "g++-mapper-server.exe", "plugin"))
+    # lib/gcc: CRT objects, libgcc, fixed headers. Fortran's coarray
+    # libraries, its include dir and the GCC plugin dir are dropped.
+    libgcc = f"lib/gcc/{MINGW_TRIPLE}/{MINGW_VERSION}"
+    shutil.copytree(source / libgcc, dest / libgcc,
+                    ignore=shutil.ignore_patterns(
+                        "finclude", "plugin", "libcaf_*.a"))
+    # lib: only the C++ runtime archives — the bundled python (gdb's),
+    # yasm and friends are dropped.
+    (dest / "lib").mkdir(exist_ok=True)
+    for path in (source / "lib").iterdir():
+        if path.is_file() and path.name.startswith(
+                ("libstdc++", "libsupc++", "libssp")):
+            shutil.copy2(path, dest / "lib" / path.name)
+    shutil.copytree(source / "lib/bfd-plugins", dest / "lib/bfd-plugins")
+    # C++ headers, and the target sysroot: its headers and import
+    # libraries compress to a few MB and the exact link set is not
+    # worth pruning file by file.
+    shutil.copytree(source / "include/c++", dest / "include/c++")
+    shutil.copytree(source / MINGW_TRIPLE / "include",
+                    dest / MINGW_TRIPLE / "include")
+    shutil.copytree(source / MINGW_TRIPLE / "lib",
+                    dest / MINGW_TRIPLE / "lib")
+    # The target-prefixed binutils the driver resolves beside the
+    # sysroot (minus the two inspection tools nothing invokes).
+    shutil.copytree(source / MINGW_TRIPLE / "bin",
+                    dest / MINGW_TRIPLE / "bin",
+                    ignore=shutil.ignore_patterns("objdump.exe", "readelf.exe"))
+
+
+def stage_tools(cache, prep):
+    cli, sdl, compiler, cmake, ninja = fetch_tools(cache)
+    shutil.copy2(cli, prep)  # prebuilt recompiler, shipped as-is
+    with tempfile.TemporaryDirectory(dir=prep) as folder:
+        temp = pathlib.Path(folder)
+        with zipfile.ZipFile(sdl) as archive:
+            archive.extractall(temp / "sdl")
+        sdl_src = temp / "sdl/SDL2-2.32.10"
+        sdl_dst = prep / "SDL2-2.32.10"
+        shutil.copytree(sdl_src / "include", sdl_dst / "include")
+        (sdl_dst / "lib/x64").mkdir(parents=True)
+        for name in ("SDL2.lib", "SDL2main.lib", "SDL2.dll"):
+            shutil.copy2(sdl_src / "lib/x64" / name, sdl_dst / "lib/x64" / name)
+        shutil.copy2(sdl_src / "LICENSE.txt", sdl_dst / "LICENSE.txt")
+        with zipfile.ZipFile(cmake) as archive:
+            archive.extractall(temp / "cmake")
+        cmake_src = temp / "cmake" / cmake.stem
+        (prep / "cmake/bin").mkdir(parents=True)
+        shutil.copy2(cmake_src / "bin/cmake.exe", prep / "cmake/bin/cmake.exe")
+        shutil.copytree(cmake_src / "share/cmake-3.31",
+                        prep / "cmake/share/cmake-3.31")
+        # CMake's license texts live in its doc tree; keep just those.
+        for path in (cmake_src / "doc").rglob("*"):
+            if path.is_file() and path.name in (
+                    "COPYING", "Copyright.txt", "LICENSE", "NOTICE"):
+                target = prep / "cmake/licenses" / path.name
+                if not target.exists():
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(path, target)
+        with zipfile.ZipFile(compiler) as archive:
+            archive.extractall(temp / "gcc")
+        stage_mingw(temp / "gcc/mingw64", prep / "mingw64")
+    with zipfile.ZipFile(ninja) as archive:
+        archive.extract("ninja.exe", prep)
+    shutil.copy2(ROOT / "docs/ninja-license.txt", prep / "ninja-license.txt")
+
+
 def prepare_sources(prep, cache, platform):
     framework = cache / "gbarecomp"
     arm = cache / "arm-recomp-core"
@@ -127,15 +241,14 @@ def assemble(platform, version, out, cache, cxx):
         if platform == "windows":
             for name in ("start_bof1r_recomp.ps1", "resources.rc"):
                 shutil.copy2(ROOT / name, package)
-            cli, sdl, compiler, cmake, ninja = fetch_tools(cache)
-            for item in (cli, sdl, compiler):
-                shutil.copy2(item, prep)
-            with zipfile.ZipFile(cmake) as archive:
-                archive.extractall(prep)
-            (prep / cmake.stem).rename(prep / "cmake")
-            with zipfile.ZipFile(ninja) as archive:
-                archive.extract("ninja.exe", prep)
-            shutil.copy2(ROOT / "docs/ninja-license.txt", prep / "ninja-license.txt")
+            # The player build never reads the framework's docs or CI
+            # config; every path its CMake configure names (src/,
+            # tools/, cmake/, bios/, external/, third_party/) stays.
+            shutil.rmtree(prep / "gbarecomp/docs", ignore_errors=True)
+            shutil.rmtree(prep / "gbarecomp/.github", ignore_errors=True)
+            for doc in (prep / "gbarecomp").glob("*.md"):
+                doc.unlink()
+            stage_tools(cache, prep)
             run(cxx, "-std=c++20", "-O2", "-municode", "-mwindows", "-static",
                 ROOT / "BOF1R.cpp", "-o", package / "BOF1R.exe", "-lcomdlg32", "-lgdi32", "-luser32")
         else:

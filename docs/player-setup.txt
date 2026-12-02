@@ -20,7 +20,7 @@ When setup succeeds, BOF1R.exe becomes the game and keeps the same name.
 On failure, check LocalBuild/setup.log, correct the issue, and open setup again.
 Keep your local game data and saves when updating.
 
-Third-party licenses are in preparation/gbarecomp and inside the tool archives.
+Third-party licenses are in preparation/gbarecomp and beside the staged tools in preparation/.
 Tool source references:
   https://github.com/mstan/gbarecomp/tree/v0.4.1
   https://github.com/libsdl-org/SDL/tree/release-2.32.10
