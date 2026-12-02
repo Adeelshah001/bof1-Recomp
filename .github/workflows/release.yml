@@ -13,8 +13,8 @@ defaults:
     shell: bash
 
 concurrency:
-  group: player-release-${{ github.ref_name }}
-  cancel-in-progress: true
+  group: player-release
+  cancel-in-progress: false
 
 jobs:
   package:
@@ -76,7 +76,7 @@ jobs:
           if gh release view "$VERSION" >/dev/null 2>&1; then
             # Keep any previously published ZIP, then publish the checksums of both actual assets.
             mkdir -p "$RUNNER_TEMP/published"
-            gh release download "$VERSION" --pattern "BOF1R-$VERSION-*-x86_64.zip" --dir "$RUNNER_TEMP/published"
+            gh release download "$VERSION" --pattern "BOF1R-$VERSION-*-x86_64.zip" --dir "$RUNNER_TEMP/published" || true
             for zip in "$RUNNER_TEMP"/dist/*.zip; do
               if [[ -f "$RUNNER_TEMP/published/${zip##*/}" ]]; then
                 cp "$RUNNER_TEMP/published/${zip##*/}" "$zip"
