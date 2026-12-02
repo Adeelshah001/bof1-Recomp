@@ -145,6 +145,75 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   the release.yml edit above (connector workflow writes 403;
   exact 2-hunk diff prepared) and deleting the unreferenced
   src/battle_grassland_data.h (delete approval timed out).
+- Self-update (DWG2Recomp-style) added 2026-12-02, user-ordered
+  right after the v0.2 release: starting with the first release
+  that contains it, the game updates itself to each next release.
+  v0.2 does NOT contain the updater (it was tagged at 311c8215
+  before this landed), so v0.2 → next is one manual download;
+  chaining starts with the first updater-bearing release.
+  Design (smallest faithful copy of DWG2's launcher updater,
+  adapted to BOF1R having no persistent launcher process — the
+  game itself is the only always-present program):
+  (1) Version stamp: scripts/package-release.py writes a VERSION
+  file (the release tag) into every player ZIP; it is part of the
+  checksummed manifest, and check-release.py passes unchanged.
+  Dev checkouts have no VERSION file and never check.
+  (2) Check: src/update_check.h, called from src/main.cpp on
+  plain launches only (argc == 1 — rig/tooling runs pass args and
+  are never interrupted), at most once per 24 h (state in
+  LocalBuild/update-check.txt, which also remembers a declined
+  tag so it is not re-prompted). It queries
+  api.github.com/repos/Adeelshah001/bof1-Recomp/releases/latest,
+  compares versions with DWG2's numeric rule (v3 == v0.3), and
+  prompts before downloading (Win32 MessageBox / zenity;
+  unanswerable prompt = No). Downloads are restricted to
+  github.com / *.githubusercontent.com over https.
+  (3) Verify + install: the platform ZIP is verified against the
+  release's SHA256SUMS.txt asset (own SHA-256 implementation),
+  extracted (tar.exe on Windows, python3 zipfile on Linux), and
+  handed to a helper copy of the game exe
+  (--apply-update <root> <stage> <pid>, the BOF1R.cpp install
+  helper pattern): it waits for the game to exit, copies the new
+  package over the install using the new SHA256SUMS.txt as the
+  managed-file list, deletes files the old manifest owned that
+  the new one dropped, and relaunches root BOF1R.exe — the new
+  package's setup. Preserved, never overwritten: game-data/,
+  Saves/, LocalBuild/, cache/, logs/, overlay_toolchain/,
+  config.ini, SDL2.dll, icon.ico, and the user's ROM/BIOS/patch/
+  CLI input files wherever they sit.
+  (4) Rebuild: on Linux setup-linux.sh rebuilds and execs the
+  game as usual; on Windows BOF1R.cpp now auto-starts the build
+  and the install when the updater's marker
+  (LocalBuild/update/pending.txt) is present and all inputs are
+  in place — normal first-run behaviour is unchanged.
+  (5) Fail-soft everywhere: offline, bad JSON, hash mismatch or
+  extraction failure all log to logs/update.log and launch the
+  game unchanged. Test hooks (DWG2_TEST_RELEASES equivalents):
+  BOF1R_NO_UPDATE_CHECK=1, BOF1R_UPDATE_CHECK_NOW=1,
+  BOF1R_UPDATE_API_URL=<url> (also relaxes the host allowlist),
+  BOF1R_UPDATE_ASSUME_YES=1. CMake links winhttp on Windows for
+  the check. The old launcher/launcher.cpp git-pull check only
+  ever served dev checkouts (player ZIPs have no .git) and is
+  untouched. The in-game Recomp Menu has no "Check for Updates"
+  item: BOF1R's menu is framework-owned (Codex's patch), and the
+  startup check covers the same ground without restructuring it.
+  Verified 2026-12-02: full rehearsal build clean (109/109);
+  MinGW syntax check clean for main.cpp + BOF1R.cpp; simulated
+  end-to-end update on Linux — a fixture v0.2 install (new binary,
+  VERSION stamp) was served a fake v9.9 release over a local
+  HTTP fixture: ZIP verified against SHA256SUMS.txt, files
+  swapped (VERSION → v9.9, new README sentinel in, a dropped
+  fixture file deleted, root exe replaced by the new setup),
+  every user-data probe (save, game-data, edited config.ini,
+  ROM/BIOS inputs, LocalBuild + heal-cache probes) byte-identical
+  after, and the relaunched setup ran and stopped only at the
+  missing Improved IPS gate (that file exists only on the user's
+  PC). Offline run (dead API URL) and no-GUI run (prompt
+  unanswerable → recorded as declined) both launched the game
+  normally to the title screen. One real bug was caught by the
+  fixture: the release object's own "name" field precedes
+  "assets" in the GitHub JSON and misaligned asset pairing —
+  ParseLatest now starts the asset walk at "assets".
 
 ## Parked
 - Native audio hook (mp2k): the framework detects this game's sound

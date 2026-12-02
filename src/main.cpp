@@ -14,6 +14,7 @@
 #include "field_view.h"
 #include "runtime.h"
 #include "title_boot.h"
+#include "update_check.h"
 
 namespace {
 
@@ -47,6 +48,13 @@ std::filesystem::path exe_path(const char* argv0) {
 }  // namespace
 
 int main(int argc, char** argv) {
+    // Self-update helper mode: a copy of this executable, launched by
+    // the update check after the player agreed to install. It waits
+    // for the game (argv[4] = its pid) to exit, swaps the package
+    // files, and relaunches. See update_check.h.
+    if (argc >= 5 && std::strcmp(argv[1], "--apply-update") == 0) {
+        return bof1r::update::ApplyUpdate(argv[2], argv[3], std::atoll(argv[4]));
+    }
     const auto exe_file = exe_path(argv[0]);
     std::string executable = exe_file.string();
     const auto install = exe_file.parent_path();
@@ -98,6 +106,11 @@ int main(int argc, char** argv) {
     if (!caller_set_sha1) {
         args.insert(args.end(), {rom_hash_option, rom_sha1});
     }
+
+    // Player installs check for the next release before starting
+    // (plain launches only — tooling/rig runs pass arguments and are
+    // never interrupted). Fail-soft: any problem and the game starts.
+    if (argc == 1 && bof1r::update::RunStartupCheck(install, exe_file)) return 0;
 
     return gbarecomp::run_game(static_cast<int>(args.size()), args.data(), options);
 }

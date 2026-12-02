@@ -126,6 +126,15 @@ int InstallGame(const fs::path& helper, const wchar_t* arguments) {
     return 0;
 }
 
+// Written by the game's self-updater (src/update_check.h) after it
+// swaps in a newer player package and relaunches this setup.
+fs::path UpdateMarker() { return ui.root / L"LocalBuild" / L"update" / L"pending.txt"; }
+bool UpdatePending() { return FileExists(UpdateMarker()); }
+void ClearUpdatePending() {
+    std::error_code error;
+    fs::remove(UpdateMarker(), error);
+}
+
 bool ScheduleInstall(bool play) {
     fs::path helper = Stage(ui.root) / L"BOF1R-install.exe";
     if (!CopyFileW(ExePath().c_str(), helper.c_str(), FALSE)) return false;
@@ -374,6 +383,10 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wp, LPARAM lp) {
             ShowWindow(ui.action, SW_SHOW);
             EnableWindow(ui.action, TRUE);
             SetFocus(ui.action);
+            if (UpdatePending()) {
+                ClearUpdatePending();
+                if (ui.ready && ScheduleInstall(true)) DestroyWindow(ui.handle);
+            }
             return 0;
         }
         case WM_CLOSE:
@@ -461,6 +474,17 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR arguments, int show) {
     RefreshInputs();
     ShowWindow(ui.handle, show);
     SetFocus(ui.action);
+    // Post-update relaunch: every input is already in place, so start
+    // the rebuild immediately instead of waiting for the Build click.
+    if (UpdatePending()) {
+        bool all = true;
+        for (int i = 0; i < kAssetCount; ++i) all = all && HasAsset(i);
+        if (all) {
+            PostMessageW(ui.handle, WM_COMMAND, MAKEWPARAM(kAction, BN_CLICKED), 0);
+        } else {
+            ClearUpdatePending();
+        }
+    }
 
     MSG message{};
     while (GetMessageW(&message, nullptr, 0, 0) > 0) {

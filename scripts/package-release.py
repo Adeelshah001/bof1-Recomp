@@ -119,6 +119,9 @@ def assemble(platform, version, out, cache, cxx):
         prepare_sources(prep, cache, platform)
         for name in ("CMakeLists.txt", "game.toml", "config.ini"):
             shutil.copy2(ROOT / name, package)
+        # The self-updater (src/update_check.h) reads its own version
+        # from this stamp; it is part of the checksummed listing below.
+        (package / "VERSION").write_text(version + "\n", encoding="utf-8")
         shutil.copytree(ROOT / "src", package / "src")
         shutil.copy2(ROOT / "docs/player-setup.txt", package / "README.txt")
         if platform == "windows":
