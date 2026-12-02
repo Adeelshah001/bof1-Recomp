@@ -137,7 +137,14 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   the picked file's extension, expands ~/, uses $(nproc),
   forwards "$@"; release.yml serializes on one concurrency
   group and tolerates an empty resume download. Release target:
-  v0.2 (tag-triggered workflow, same route as v0.1).
+  v0.2 (tag-triggered workflow, same route as v0.1). Push state:
+  code + changelog pushed to main (dd18aaa8, 392b56b8); the v0.2
+  TAG is a manual step for the user (the GitHub connector cannot
+  create tags or releases) — tag main's head and push the tag,
+  the workflow does the rest. Two more manual steps pending:
+  the release.yml edit above (connector workflow writes 403;
+  exact 2-hunk diff prepared) and deleting the unreferenced
+  src/battle_grassland_data.h (delete approval timed out).
 
 ## Parked
 - Native audio hook (mp2k): the framework detects this game's sound
