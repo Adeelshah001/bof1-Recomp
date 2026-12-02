@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include <filesystem>
 #include <iostream>
 #include <unistd.h>
@@ -12,7 +13,8 @@ int main(int argc, char** argv) {
             (executable.parent_path() / "scripts/setup-linux.sh").string();
         // execvp does the same PATH search for "bash" as execlp while
         // letting the caller's arguments through untouched.
-        std::vector<char*> args{"bash", const_cast<char*>(setup.c_str())};
+        char bash[] = "bash";  // writable: vector<char*> elements are char*
+        std::vector<char*> args{bash, const_cast<char*>(setup.c_str())};
         args.insert(args.end(), argv + 1, argv + argc);
         args.push_back(nullptr);
         execvp("bash", args.data());

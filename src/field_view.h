@@ -55,14 +55,23 @@ inline unsigned band_filled_percent(const std::uint8_t* vram,
     const unsigned rows = (scroll_y & 7u) != 0 ? 21u : 20u;
     const unsigned row_mask = tall ? 63u : 31u;
     const unsigned ty0 = (scroll_y >> 3) & row_mask;
+    // Step over every tile column the strip touches. With a sub-tile
+    // scroll the strip spans one partial column more than width/8, and
+    // the old 8px-step loop never sampled that outermost column — the
+    // far-right grass strip over ocean at scroll_x & 7 != 0 was a
+    // wrapped column the sampler simply never looked at.
+    const unsigned base = static_cast<unsigned>(first) & 511u;
+    const unsigned columns = ((width - 1u + (base & 7u)) >> 3) + 1u;
     for (unsigned row = 0; row < rows; ++row) {
         const unsigned ty = (ty0 + row) & row_mask;
-        for (unsigned i = 0; i < width; i += 8) {
-            const unsigned tex = static_cast<unsigned>(first + static_cast<int>(i)) & 511u;
+        for (unsigned col = 0; col < columns; ++col) {
+            const unsigned tex = (base + (col << 3)) & 511u;
             const unsigned tx = tex >> 3;
-            const std::size_t off = screenbase + (tx >= 32 ? 0x800u : 0u) +
+            // VRAM is 64 KB: a 512x512 layer based near the top of
+            // VRAM would otherwise compute an offset past the end.
+            const std::size_t off = (screenbase + (tx >= 32 ? 0x800u : 0u) +
                 (tall && ty >= 32 ? 0x1000u : 0u) +
-                (((ty & 31u) * 32u + (tx & 31u)) * 2u);
+                (((ty & 31u) * 32u + (tx & 31u)) * 2u)) & 0xFFFFu;
             ++total;
             if (read16(vram, off) & 0x3FFu) ++filled;
         }
@@ -147,6 +156,8 @@ inline void update_field_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
     static unsigned published_sides = 0;
     static unsigned pending_sides = 0;
     static unsigned pending_frames = 0;
+    static unsigned dropping_sides = 0;
+    static unsigned drop_frames = 0;
 
     // A restored state / soft reset starts a new epoch: yesterday's
     // side decisions must not carry into the new scene.
@@ -155,6 +166,8 @@ inline void update_field_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
         last_epoch = frame->state_epoch;
         published_sides = pending_sides = 0;
         pending_frames = 0;
+        dropping_sides = 0;
+        drop_frames = 0;
     }
 
     // While a battle is latched wide, the battle branch owns the
@@ -163,6 +176,8 @@ inline void update_field_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
     if (battle_view::update_battle_view(frame)) {
         published_sides = pending_sides = 0;
         pending_frames = 0;
+        dropping_sides = 0;
+        drop_frames = 0;
         gba::g_ws_pillarbox = false;
         gba::g_ws_pillarbox_left = false;
         gba::g_ws_pillarbox_right = false;
@@ -182,16 +197,34 @@ inline void update_field_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
         // Leaving the field (menu, transition, battle): box immediately.
         published_sides = pending_sides = 0;
         pending_frames = 0;
+        dropping_sides = 0;
+        drop_frames = 0;
     } else if (published_sides & ~sides) {
-        // A side that stops qualifying drops at once — holding it for
-        // the open-hysteresis showed a torn/wrapped strip on the
-        // overworld. Opening a side still waits for the hold below.
-        published_sides &= sides;
-        pending_sides = sides;
-        pending_frames = 0;
+        // A side that stops qualifying used to drop at once, but a
+        // brief mid-scroll dip (the strip sampler catching a column
+        // mid-stream while walking) then needed the full 5-frame
+        // reopen hold, so the margin flashed black for the whole
+        // walk. Debounce the drop over 3 frames: a dip that recovers
+        // never shows, and a real stop still drops quickly — the old
+        // reason for dropping at once was a torn strip held for the
+        // whole 5-frame open hold, not 2 extra frames. (sides == 0,
+        // forced blank and epoch changes still box immediately.)
+        const unsigned dropped = published_sides & ~sides;
+        if (dropped != dropping_sides) {
+            dropping_sides = dropped;
+            drop_frames = 1;
+        } else if (++drop_frames >= 3) {
+            published_sides &= sides;
+            pending_sides = sides;
+            pending_frames = 0;
+            dropping_sides = 0;
+            drop_frames = 0;
+        }
     } else if (sides == published_sides) {
         pending_sides = sides;
         pending_frames = 0;
+        dropping_sides = 0;
+        drop_frames = 0;
     } else if (sides == pending_sides) {
         if (++pending_frames >= 5) {
             published_sides = sides;

@@ -255,6 +255,74 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   not be executed here (no PowerShell on the VM); its portable
   branches are if/else wrappers around the verbatim original
   blocks and want one user-side Windows run to confirm.
+- Playtest polish patch (Gemini v0.2 Linux playtest + code
+  audit, 2026-12-02) — VERIFIED and pushed 2026-12-02: full
+  rehearsal build clean (109/109, exe linked); cold-cache rig
+  A/B vs the v0.2-verified build on identical inputs — battle
+  entry, 24 battle rounds and battle exit 0 px, Drogen
+  exterior full 284x160 (margins 100% non-black, 31/3
+  colours, matching the v0.2 baseline), misses unchanged
+  (only 0x030054B0 / 0x030056D4, healed_native=0); overworld
+  walks differ from the verified build only by single margin
+  strips inside the new drop-debounce window (3 of 60 sampled
+  frames), and a 900-frame east walk sampled every 3 frames
+  shows no isolated black flash in either build; MinGW
+  syntax check clean; BOF1R-linux.cpp clean under
+  -Wall -Wextra -Wwrite-strings; check-release passes the
+  Linux ZIP assembled from the patched tree (the Windows ZIP
+  could not be assembled in the VM that day — the MinGW
+  cross-compiler vanished with a mid-task VM replacement and
+  the apt mirror would not serve the package index; the
+  packaging code itself is untouched by this patch and
+  passed on both ZIPs in the slimming run). Contents:
+  (1) field_view.h — band_filled_percent() now steps over
+  EVERY touched tile column (first>>3 .. (first+width-1)>>3):
+  the old 8px-step loop never sampled the outermost partial
+  column at sub-tile scroll phases (east phases 3-7, west
+  1-5) — that unsampled wrapped column is the far-right
+  grass strip over ocean; proven by a unit harness running
+  the old and new sampler over fixture VRAM (only that
+  column filled: old 0%, new 25%, east scroll_x & 7 = 7
+  included). The tilemap offset is masked to 64 KB VRAM.
+  Side drops are debounced over 3 frames: a mid-scroll dip
+  no longer closes a side for the whole 5-frame reopen hold
+  (the left-margin black flash while walking); sides == 0,
+  forced blank and epoch changes still box immediately.
+  (2) battle_view.h — io_signature() rejects DISPCNT forced
+  blank; the dead Latch::absent / Latch::last_frame fields
+  (write-only since the stabilization patch) are removed;
+  the authored margin provider falls through to the mirror
+  when the look's whole margin row is zero padding (rows
+  28..31 of every look, 20..27 of most) so a vertical shake
+  wrapping scroll_y up there no longer paints tile 0 — no
+  shipped data row is all-zero, so real authored data is
+  never overridden. battle_looks_data.h INVESTIGATED,
+  unchanged: looks 85..107 are the 23 scripted-only scenes
+  from trace #8 — real, approved wide scenes whose
+  (MAP_ID, script byte) pairs are absent from the pair
+  table because the generator enumerates random-encounter
+  pairs only (gen_battle_looks.py emits pair entries only
+  for looks with n_pairs > 0); scripted battles therefore
+  use the mirror fallback today. They are not dead data
+  (~11.7 KB), and a centre-hash scan cannot substitute for
+  the missing pairs: centre hashes collide across looks
+  (21 collision groups; margins differ within a group —
+  the patch-roll siblings), so a hash-only match cannot
+  pick the right margins. Wiring them needs the 54
+  scripted call sites' (MAP_ID, byte) pairs enumerated
+  into the table — future trace work, not a data trim.
+  (3) Linux cleanups — BOF1R-linux.cpp gains <cstdlib> and
+  a writable "bash" buffer (kills -Wwrite-strings);
+  setup-linux.sh expands only a leading ~/ in typed paths
+  (~otheruser/... is no longer rewritten to $HOME);
+  main.cpp defaults the runtime's existing
+  GBARECOMP_COVERAGE_JSON / GBARECOMP_MISS_FRAG env knobs
+  to <install>/logs/recomp_coverage_ABFE.json and
+  recomp_master_misses_ABFE.toml.frag via SetDefaultEnv,
+  so the coverage/miss logs land in logs/ instead of the
+  caller's CWD — no CWD mutation reintroduced; rig-proven
+  (both files in logs/, none in the install root, where
+  the pre-patch build leaves them in the root).
 
 ## Parked
 - Native audio hook (mp2k): the framework detects this game's sound

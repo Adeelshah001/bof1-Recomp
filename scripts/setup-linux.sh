@@ -33,7 +33,7 @@ pick() {
         selected=$(zenity --file-selection --title="$prompt") || exit 0
     elif [[ -t 0 ]]; then
         read -er -p "$prompt: " selected
-        selected=${selected/#\~/"$HOME"/}
+        selected=${selected/#\~\//"$HOME"/}
     else
         message "Missing $target. Open BOF1R.exe from a terminal or install Zenity."
         exit 1

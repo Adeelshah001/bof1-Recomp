@@ -67,6 +67,15 @@ int main(int argc, char** argv) {
     std::filesystem::create_directories(logs, ec);
     SetDefaultEnv("GBARECOMP_HEAL_CACHE", (install / "cache").string());
     SetDefaultEnv("GBARECOMP_HEAL_BACKEND", "gcc");
+    // The runtime's self-heal coverage / miss-proposal logs honour
+    // these env paths; left unset they land in the caller's working
+    // directory. Default them into logs/ (same filenames the runtime
+    // itself picks for this game's code, ABFE); a caller's own
+    // setting still wins.
+    SetDefaultEnv("GBARECOMP_COVERAGE_JSON",
+                  (logs / "recomp_coverage_ABFE.json").string());
+    SetDefaultEnv("GBARECOMP_MISS_FRAG",
+                  (logs / "recomp_master_misses_ABFE.toml.frag").string());
 #ifdef _WIN32
     SetDefaultEnv("GBARECOMP_HEAL_CXX",
                   (install / "overlay_toolchain" / "mingw64" / "bin" / "g++.exe").string());

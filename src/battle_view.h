@@ -78,7 +78,8 @@ inline bool io_signature(const gbarecomp::ExtendedViewFrameInfo& frame) {
     if (!io || frame.io_size < 0x1C) return false;
     const std::uint16_t dispcnt = read16(io, 0x00);
     const std::uint16_t bg2cnt = read16(io, 0x0C);
-    return (dispcnt & 0x07u) == 0 && (dispcnt & 0x0400u) &&
+    return (dispcnt & 0x07u) == 0 && !(dispcnt & 0x80u) &&
+           (dispcnt & 0x0400u) &&
            ((bg2cnt >> 2) & 3u) == 1 && ((bg2cnt >> 8) & 0x1Fu) == 1 &&
            ((bg2cnt >> 14) & 3u) == 0;
 }
@@ -149,8 +150,6 @@ inline std::uint64_t centre_hash(const std::uint16_t* map,
 
 struct Latch {
     bool active = false;
-    unsigned absent = 0;
-    std::uint64_t last_frame = ~0ull;
     std::uint64_t epoch = 0;
     std::uint64_t latch_frame = 0;
     std::uint16_t scroll_x = 0;
@@ -212,8 +211,21 @@ inline int tilemap_provider(int bg_index, int hw_x, int screen_y,
         if (win_col >= -4 && win_col < 0) slot = win_col + 4;
         if (win_col >= 30 && win_col <= 33) slot = win_col - 26;
         if (slot >= 0) {
-            *out_entry = battle_looks::kMargins[latch.look][map_row][slot];
-            return gba::kWsTilemapReplace;
+            // Rows past the wide scene's rendered window are zero
+            // padding in the generated table (rows 28..31 for every
+            // look, 20..27 for most): a vertical shake that wraps
+            // scroll_y up there must not paint tile 0. Fall through
+            // to the mirror below, which reads the live tilemap and
+            // has real data for every row. No data row in the
+            // shipped table is all-zero, so this never overrides
+            // real authored data.
+            const auto& row = battle_looks::kMargins[latch.look][map_row];
+            bool row_empty = true;
+            for (int s = 0; s < 8; ++s) row_empty = row_empty && row[s] == 0;
+            if (!row_empty) {
+                *out_entry = row[slot];
+                return gba::kWsTilemapReplace;
+            }
         }
     }
     const int src_col = win_col < 0 ? -win_col - 1 : 59 - win_col;
@@ -229,16 +241,13 @@ inline void unlatch() {
         gba::g_ws_authored_margin_layers = 0;
     }
     latch.active = false;
-    latch.absent = 0;
     latch.look = -1;
 }
 
 inline void latch_on(gba::GbaBus* bus,
                      const gbarecomp::ExtendedViewFrameInfo& frame) {
     latch.active = true;
-    latch.absent = 0;
     latch.epoch = frame.state_epoch;
-    latch.last_frame = frame.frame_count;
     latch.latch_frame = frame.frame_count;
     latch.look = -1;
     refresh(bus, frame);
@@ -255,7 +264,6 @@ inline void install_battle_view(std::uint32_t, std::uint32_t) {
         gba::g_ws_authored_margin_layers = 0;
     }
     latch.active = false;
-    latch.absent = 0;
     latch.look = -1;
 }
 
@@ -280,7 +288,6 @@ inline bool update_battle_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
     const bool io_ok = io_signature(*frame);
     if (latch.active) {
         if (io_ok) {
-            latch.absent = 0;
             refresh(bus, *frame);
             if (latch.look < 0 &&
                 frame->frame_count - latch.latch_frame <= 90) {
