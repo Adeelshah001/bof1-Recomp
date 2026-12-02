@@ -128,16 +128,21 @@ note = "Verified exact ROM backing in five live IWRAM snapshots."
 # freeze unpatched NOPs and break HQ audio — see phase2 notes. It stays on
 # interpreter/self-heal until a RAM overlay or native audio hook replaces it.
 # shortcut: interpreter fallback for the mixer, upgrade when RAM overlay lands.
-# Note (playtest 2026-12-01): 0x030056D4 also hits the interpreter bridge
-# alongside 0x030054B0 (bridged x111 in the Gemini end-to-end session) even
-# though it is declared below — its IWRAM code is mutable, so the generated
-# copy is not always valid. Same treatment as the mixer entry.
+# Re-verified 2026-12-02 (twelve live IWRAM snapshots, title/overworld/battle):
+# the mixer's unrolled-loop slots (0x030054B8..0x030055D8) toggle between the
+# ROM NOP state and the patched state during ordinary playback, so a
+# snapshot/RAM-overlay heal of 0x030054B0 goes stale exactly like a bake would.
+# RAM overlay heal (GBARECOMP_RAM_OVERLAY_HEAL) is therefore NOT a fix for the
+# mixer either; the native mp2k hook (agent-docs/MIXER_NATIVE_HOOK_DESIGN.md)
+# remains the designed fix. 0x030056D4 below is a different case: its bytes
+# never change at runtime (see its note).
 
 # IWRAM functions from self-heal miss log (high volume)
 [[extra_func]]
 addr = 0x030056D4
+source_addr = 0x08319114
 mode = "arm"
-note = "Bridged x362. Mutable code in IWRAM."
+note = "Verified exact ROM backing in twelve live IWRAM snapshots (title/overworld/battle, 2026-12-02); [0x030056B0,0x03005720) is byte-stable. Without source_addr this entry silently produced no function (bridged x66 in the v0.3-era user session)."
 
 # Stable crash fix: STRICT_STATIC dispatch miss at this PC
 [[extra_func]]

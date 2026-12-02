@@ -323,6 +323,46 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   caller's CWD — no CWD mutation reintroduced; rig-proven
   (both files in logs/, none in the install root, where
   the pre-patch build leaves them in the root).
+- IWRAM heal failures root-caused; one of two fixed (user's
+  v0.3-era Windows session logs, 2026-12-02; supersedes the
+  stabilization entry's 0x030056D4 note). The two permanent
+  self-heal failures (mixer 0x030054B0 bridged x10419,
+  0x030056D4 x66, 53.6M interpreted insns that session) have
+  different causes. (1) 0x030056D4 was a config bug: its
+  [[extra_func]] had no source_addr, and an IWRAM addr without
+  a source silently produces no function in gba_recompile.
+  Its "mutable IWRAM code" note was wrong — twelve live IWRAM
+  snapshots (title/overworld/battle, two builds) show
+  [0x030056B0,0x03005720) byte-identical to the ROM blob
+  (SoundMainRAM: ROM 0x08318C40 -> IWRAM 0x03005200) and never
+  changing at runtime. Fixed like 0x030056BC with
+  source_addr = 0x08319114; the finder now also covers the
+  0x030056F0 continuation fragment. Rig proof (title music,
+  4200 frames): distinct misses 2 -> 1, 56D4 bridges 55 -> 0,
+  interpreted insns 101.0M -> 82.0M, title music non-silent
+  (RMS 1521), battle/Drogen frames 0 px vs the
+  polish-verified build, 0 ROM misses. (2) The mixer
+  0x030054B0 CANNOT be fixed by any snapshot mechanism:
+  framework RAM heal is env-gated (GBARECOMP_RAM_OVERLAY_HEAL,
+  default off, and the failure path is silent — the PC is
+  marked failed with no log line). Forced on, both PCs heal
+  and interpreted_insns reads 0 — but the mixer's
+  unrolled-loop slots (0x030054B8..0x030055D8) were caught
+  toggling between the ROM NOP state and the patched state
+  during ordinary title playback (176 bytes), and the runtime
+  never rechecks a healed overlay against live RAM, so a RAM
+  heal goes stale exactly like a static bake (whose ROM bytes
+  are the NOPs). Do NOT enable RAM overlay heal for this game
+  and do NOT declare the mixer in game.toml. The native mp2k
+  hook (Parked) remains the only sound fix; it would also
+  remove the dominant remaining emulation cost (4.2M
+  interpreted insns / 820 mixer bridges inside one 220-frame
+  menu-close window). Menu-exit black measured on the rig:
+  62 frames of pure black inside a 112-frame guest
+  transition, frame-identical before/after this fix — the
+  game's own menu-close field reload, not a recomp bug;
+  longer wall-clock stretches on a slow machine are pacing,
+  addressed only by the mixer hook.
 
 ## Parked
 - Native audio hook (mp2k): the framework detects this game's sound
