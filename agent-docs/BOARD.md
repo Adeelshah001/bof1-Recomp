@@ -16,6 +16,11 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
 
 ## Coordination rules
 - Dots manages this board and coordinates cross-agent work.
+- **Required for every agent (Dots, Muse, Gemini, and future contributors):**
+  use Ponytail in full mode for development and QA work. Use multiple agents
+  whenever the work can be split into independent pieces. Give each piece
+  one owner and a clear scope; never have agents edit the same area in
+  parallel. Keep one focused task per agent.
 - Whoever starts/finishes/blocks/pauses work updates the table in the
   SAME push as that work.
 - The numbers are TASK numbers — work order only, NOT build or release
@@ -152,8 +157,7 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
 - Omni is the persistent entry point; git work on local disk only (Drive
   sync serves stale git). Never delete anything without Adeel's explicit
   permission. Shared notes are in agent-docs.
-- Ponytail (full) + multi-agents for all development steps; one focused
-  task at a time unless the user directs otherwise.
+- Follow the all-agent Ponytail full and multi-agent requirements above.
 - Save states allowed for TESTING only; shipped game has them removed.
 - HD-upscale mod: decided against (2026-11-09), do not re-propose.
 
