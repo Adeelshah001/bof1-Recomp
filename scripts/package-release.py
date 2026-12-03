@@ -226,7 +226,35 @@ def prepare_sources(prep, cache, platform):
         export(toml, TOML, prep / "tomlplusplus", "LICENSE", "toml.hpp")
 
 
-def assemble(platform, version, out, cache, cxx):
+def stage_private_rom_only(package, prep, improved_ips):
+    # Review builds only: the public workflow never passes a patch input.
+    pin = "a30e9a96df083628b650724b7d4d7112b4070b98"
+    upstream = f"https://raw.githubusercontent.com/Cult-of-GBA/BIOS/{pin}/"
+    for filename, target, digest, limit in (
+        ("bios.bin", "open-gba-bios.bin",
+         "61af6e8c2db6cf24aa6924e8133f6a50833158fca33ff08ea5e11e1a06e132f2", 16384),
+        ("LICENSE", "Cult-of-GBA-BIOS-LICENSE.txt",
+         "761675b95595be4c2e452876a9c414479da22089f7ccf5a6613ca40a1c80675d", 4096),
+    ):
+        with urllib.request.urlopen(upstream + filename, timeout=30) as response:
+            data = response.read(limit + 1)
+        if len(data) > limit or hashlib.sha256(data).hexdigest() != digest:
+            raise ValueError(f"Unexpected SHA-256 for Cult of GBA {filename}")
+        (prep / target).write_bytes(data)
+    (prep / "Breath of Fire Improved 2.2.ips").write_bytes(improved_ips)
+    shutil.copy2(ROOT / "scripts/open_bios.reference.toml", prep)
+    (prep / "private-rom-only").write_text("Private ROM-only test. Public auto-updates disabled.\n", encoding="utf-8")
+    game_config = package / "game.toml"
+    retail = 'path = "game-data/gba_bios.bin"\nsha1 = "300c20df6731a33952ded8c436f7f186d25d3492"'
+    replacement = 'path = "game-data/open-gba-bios.bin"\nsha1 = "2e41f9d30ecdf1c4540edf89ac16f49bf327edb7"'
+    text = game_config.read_text(encoding="utf-8")
+    if text.count(retail) != 1:
+        raise ValueError("Expected one retail BIOS identity in game.toml")
+    game_config.write_text(text.replace(retail, replacement), encoding="utf-8")
+    shutil.copy2(ROOT / "docs/private-rom-only.md", package / "README.txt")
+
+
+def assemble(platform, version, out, cache, cxx, improved_ips=None):
     with tempfile.TemporaryDirectory(prefix="bof1r-", dir=out) as folder:
         package = pathlib.Path(folder) / "Breath of Fire Recomp"
         prep = package / "preparation"
@@ -238,6 +266,8 @@ def assemble(platform, version, out, cache, cxx):
         (package / "VERSION").write_text(version + "\n", encoding="utf-8")
         shutil.copytree(ROOT / "src", package / "src")
         shutil.copy2(ROOT / "docs/player-setup.txt", package / "README.txt")
+        if improved_ips is not None:
+            stage_private_rom_only(package, prep, improved_ips)
         if platform == "windows":
             for name in ("start_bof1r_recomp.ps1", "resources.rc"):
                 shutil.copy2(ROOT / name, package)
@@ -262,7 +292,8 @@ def assemble(platform, version, out, cache, cxx):
             "".join(f"{sha256(path)}  {path.relative_to(package).as_posix()}\n" for path in listing),
             encoding="utf-8",
         )
-        asset = out / f"BOF1R-{version}-{platform}-x86_64.zip"
+        suffix = "-private-rom-only" if improved_ips is not None else ""
+        asset = out / f"BOF1R-{version}-{platform}-x86_64{suffix}.zip"
         with zipfile.ZipFile(asset, "w", compression=zipfile.ZIP_DEFLATED) as archive:
             archive.mkdir(f"{package.name}/game/")
             for path in sorted(package.rglob("*")):
@@ -279,10 +310,17 @@ if __name__ == "__main__":
     parser.add_argument("--cache", type=pathlib.Path, required=True)
     parser.add_argument("--source", type=pathlib.Path, default=ROOT)
     parser.add_argument("--cxx")
+    parser.add_argument("--private-improved-ips", type=pathlib.Path,
+                        help="Exact Improved 2.2 IPS for a private, ROM-only test package")
     args = parser.parse_args()
     ROOT = args.source.resolve()
+    improved_ips = None
+    if args.private_improved_ips is not None:
+        improved_ips = args.private_improved_ips.read_bytes()
+        if hashlib.sha1(improved_ips).hexdigest() != "bae4a2bbbef02b780f90af9ac3bc8c35a0112289":
+            parser.error("--private-improved-ips must be the verified Breath of Fire Improved 2.2 IPS")
     output, cache = args.output.resolve(), args.cache.resolve()
     output.mkdir(parents=True, exist_ok=True)
     cache.mkdir(parents=True, exist_ok=True)
     assemble(args.platform, args.version, output, cache, args.cxx or
-             ("x86_64-w64-mingw32-g++" if args.platform == "windows" else "c++"))
+             ("x86_64-w64-mingw32-g++" if args.platform == "windows" else "c++"), improved_ips)

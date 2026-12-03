@@ -107,7 +107,12 @@ fs::path FindDroppedRom() {
     return ec ? fs::path{} : candidate;
 }
 
+bool PrivateRomOnly() {
+    return FileExists(ui.root / L"preparation/private-rom-only");
+}
+
 bool HasAsset(int index) {
+    if (PrivateRomOnly() && (index == 1 || index == 2)) return true;
     return FileExists(ui.root / kAssets[index].destination) ||
            (index == 3 && FileExists(ui.root / L"preparation" / kAssets[index].destination)) ||
            (index == 0 && (HasLegacyRom() || FileExists(ui.dropped_rom)));
@@ -307,6 +312,17 @@ void PickMissingFiles() {
             return;
         }
         fs::path source(path);
+        if (i == 0 && PrivateRomOnly()) {
+            const auto ext = source.extension().native();
+            if (!FileExists(source) || (_wcsicmp(ext.c_str(), L".gba") != 0 &&
+                                        _wcsicmp(ext.c_str(), L".zip") != 0)) {
+                Error(L"Select a .gba ROM or a .zip archive.");
+                return;
+            }
+            ui.dropped_rom = source;
+            RefreshInputs();
+            continue;
+        }
         fs::path target = ui.root / kAssets[i].destination;
         if (i == 0 && _wcsicmp(source.extension().c_str(), L".gba") == 0) {
             target = ui.root / L"Breath of Fire (USA).gba";
@@ -330,6 +346,7 @@ void OnAction() {
         if (!HasAsset(i)) {
             PickMissingFiles();
             RefreshInputs();
+            if (PrivateRomOnly() && HasAsset(i)) continue;
             return;
         }
     }
@@ -448,6 +465,16 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR arguments, int show) {
         return 1;
     }
     ui.root = executable.parent_path();
+    if (PrivateRomOnly()) {
+        for (const wchar_t* asset : {L"open-gba-bios.bin", L"open_bios.reference.toml",
+                                     L"Breath of Fire Improved 2.2.ips",
+                                     L"gbarecomp-cli-windows-x86_64.zip"}) {
+            if (!FileExists(ui.root / L"preparation" / asset)) {
+                Error(L"Incomplete private ROM-only package. Extract the entire ZIP again.");
+                return 1;
+            }
+        }
+    }
     HANDLE instanceLock = CreateMutexW(nullptr, FALSE, L"Local\\BOF1R.FirstTimeSetup");
     DWORD lockStatus = GetLastError();
     if (!instanceLock || lockStatus == ERROR_ALREADY_EXISTS) {
@@ -512,10 +539,10 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR arguments, int show) {
     // Post-update relaunch: every input is already in place, so start
     // the rebuild immediately instead of waiting for the Build click.
     const bool pending = UpdatePending();
-    if (pending || !ui.dropped_rom.empty()) {
+    if (PrivateRomOnly() || pending || !ui.dropped_rom.empty()) {
         bool all = true;
         for (int i = 0; i < kAssetCount; ++i) all = all && HasAsset(i);
-        if (all) {
+        if (all || PrivateRomOnly()) {
             PostMessageW(ui.handle, WM_COMMAND, MAKEWPARAM(kAction, BN_CLICKED), 0);
         } else if (pending) {
             ClearUpdatePending();

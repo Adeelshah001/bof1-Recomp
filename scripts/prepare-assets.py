@@ -57,10 +57,15 @@ def prepare(source, destination, patch_path, rom_path=None):
         raise ValueError("Select a .gba ROM or .zip archive.")
     rom = verify(stock, "b30533f68037b47d5439bab0182169e4a643a38d", STOCK)
     patch = verify(patch_path.read_bytes(), "bae4a2bbbef02b780f90af9ac3bc8c35a0112289", PATCH)
-    bios = verify((source / BIOS).read_bytes(), "300c20df6731a33952ded8c436f7f186d25d3492", BIOS)
+    private = (source / "preparation/private-rom-only").is_file()
+    bios_name = "open-gba-bios.bin" if private else BIOS
+    bios_path = source / "preparation" / bios_name if private else source / bios_name
+    bios_hash = ("2e41f9d30ecdf1c4540edf89ac16f49bf327edb7" if private
+                 else "300c20df6731a33952ded8c436f7f186d25d3492")
+    bios = verify(bios_path.read_bytes(), bios_hash, bios_name)
     patched = verify(apply_ips(bytearray(rom), patch), "9344dcd2c815e6a5f54ead51dc45d734c3141506", PATCHED)
     destination.mkdir(parents=True, exist_ok=True)
-    for name, data in ((PATCHED, patched), (BIOS, bios)):
+    for name, data in ((PATCHED, patched), (bios_name, bios)):
         target = destination / name
         if target.exists():
             verify(target.read_bytes(), hashlib.sha1(data).hexdigest(), target)

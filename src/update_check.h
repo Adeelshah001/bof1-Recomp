@@ -649,6 +649,8 @@ inline int ApplyUpdate(const fs::path& root, const fs::path& stage, long long ga
 // exit instead of starting the game.
 inline bool RunStartupCheck(const fs::path& install, const fs::path& exe_file) {
     if (EnvSet("BOF1R_NO_UPDATE_CHECK")) return false;
+    std::error_code private_marker_error;
+    if (fs::is_regular_file(install / "preparation/private-rom-only", private_marker_error)) return false;
     std::string current = InstalledVersion(install);
     if (current.empty()) return false;  // dev checkout: no VERSION stamp
     CheckState state = ReadState(install);

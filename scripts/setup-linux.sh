@@ -49,6 +49,11 @@ pick() {
         'Breath of Fire (USA).zip:zip'|"$patch_archive:7z"|gba_bios.bin:bin) ;;
         *) message "Unsupported file selected for $target."; exit 1 ;;
     esac
+    if [[ -f "$root/preparation/private-rom-only" && "$target" == Breath\ of\ Fire\ \(USA\).* ]]; then
+        [[ -f "$selected" ]] || { message 'Could not open the selected ROM.'; exit 1; }
+        rom_args=("$selected")
+        return
+    fi
     if [[ ! -f "$selected" ]] || ! cp --no-clobber -- "$selected" "$target"; then
         message "Could not import $target."
         exit 1
@@ -73,20 +78,39 @@ if [[ ! -f 'Breath of Fire (USA).gba' && ! -f 'Breath of Fire (USA).zip' ]]; the
         pick 'Select your clean USA ROM (.gba or .zip)' 'Breath of Fire (USA).zip'
     fi
 fi
-[[ -f "$patch" || -f "$patch_archive" ]] || pick 'Select the Improved patch (.ips or .7z)' "$patch_archive"
-[[ -f gba_bios.bin ]] || pick 'Select your GBA BIOS (.bin)' gba_bios.bin
+private=false
+local_patch="$root/$patch"
+bios_name=gba_bios.bin
+bios_config="$framework/bios/gba_bios.toml"
 zip_tool=
-if [[ ! -f "$patch" ]]; then
-    if command -v 7zz >/dev/null; then zip_tool=7zz; elif command -v 7z >/dev/null; then zip_tool=7z
-    else message 'Install 7-Zip or provide the extracted IPS patch.'; exit 1; fi
+if [[ -f "$root/preparation/private-rom-only" ]]; then
+    private=true
+    local_patch="$root/preparation/$patch"
+    bios_name=open-gba-bios.bin
+    bios_config="$root/preparation/open_bios.reference.toml"
+    if [[ ! -f "$local_patch" || ! -f "$root/preparation/$bios_name" || ! -f "$bios_config" ]]; then
+        message 'Incomplete private ROM-only package. Extract the entire ZIP again.'
+        exit 1
+    fi
+    generated="$local_build/BOF1R_ROMOnly"
+    build_dir="$local_build/build-rom-only"
+else
+    build_dir="$local_build/build"
+    [[ -f "$patch" || -f "$patch_archive" ]] || pick 'Select the Improved patch (.ips or .7z)' "$patch_archive"
+    [[ -f gba_bios.bin ]] || pick 'Select your GBA BIOS (.bin)' gba_bios.bin
+    if [[ ! -f "$local_patch" ]]; then
+        if command -v 7zz >/dev/null; then zip_tool=7zz; elif command -v 7z >/dev/null; then zip_tool=7z
+        else message 'Install 7-Zip or provide the extracted IPS patch.'; exit 1; fi
+    fi
 fi
+game_exe="$root/BOF1R.exe"
+if "$private"; then game_exe="$root/BOF1R-game"; fi
 
 build() (
     set -e
     exec 3>&1 >"$local_build/setup.log" 2>&1
     printf '8\n#Verifying game files\n' >&3
-    local_patch="$root/$patch"
-    if [[ ! -f "$patch" ]]; then
+    if [[ ! -f "$local_patch" ]]; then
         local_patch="$stage/$patch"
         "$zip_tool" x -so "$patch_archive" "$patch" >"$local_patch"
     fi
@@ -98,13 +122,18 @@ build() (
     recompiler="$local_build/recompiler/gba_recompile"
     printf '40\n#Recompiling the ROM and BIOS\n' >&3
     "$recompiler" --rom "$root/game-data/bof1_improved_usa.gba" --config "$root/game.toml" --out "$generated/generated"
-    "$recompiler" --bios "$root/game-data/gba_bios.bin" --config "$framework/bios/gba_bios.toml" --out "$generated/bios"
+    "$recompiler" --bios "$root/game-data/$bios_name" --config "$bios_config" --out "$generated/bios"
     printf '65\n#Building the game\n' >&3
-    cmake -S "$root" -B "$local_build/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
-        -DGBARECOMP_ROOT="$framework" -DCMAKE_RUNTIME_OUTPUT_DIRECTORY="$stage"
-    cmake --build "$local_build/build" --target BOF1R --parallel "$(nproc)"
+    cmake -S "$root" -B "$build_dir" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+        -DGBARECOMP_ROOT="$framework" -DBOF1R_RECOMP_OUTPUT="$generated" \
+        -DGBARECOMP_GENERATED_BIOS_DIR="$generated/bios" -DCMAKE_RUNTIME_OUTPUT_DIRECTORY="$stage"
+    cmake --build "$build_dir" --target BOF1R --parallel "$(nproc)"
     test -x "$stage/BOF1R.exe"
-    mv -f -- "$stage/BOF1R.exe" "$root/BOF1R.exe"
+    if "$private"; then
+        cp --no-clobber -- "$stage/BOF1R.exe" "$game_exe"
+    else
+        mv -f -- "$stage/BOF1R.exe" "$game_exe"
+    fi
     printf '100\n#Setup complete\n' >&3
 )
 
@@ -121,4 +150,4 @@ fi
 result=$?
 if (( result != 0 )); then message 'Setup failed. See LocalBuild/setup.log and try again.'; exit "$result"; fi
 exec 9>&-
-exec "$root/BOF1R.exe" "$@"
+exec "$game_exe" "$@"
