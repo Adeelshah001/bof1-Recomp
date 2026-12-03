@@ -2,8 +2,8 @@
   "backlog": [
     {
       "title": "Faster launcher installation",
-      "detail": "Fix future ZIP timestamps causing Ninja to restart at 81%; then measure first-build phases and reuse completed generation work on Retry. Gemini owns timing and regression QA.",
-      "progress": 10
+      "detail": "Timestamp-only Windows QA ZIP ready. Gemini to confirm setup moves beyond 81% and record build times; stable release unchanged.",
+      "progress": 20
     }
   ],
   "milestones": [
@@ -145,5 +145,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-03T22:16:13.560Z"
+  "updatedAt": "2026-12-03T22:18:37.058Z"
 }

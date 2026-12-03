@@ -62,7 +62,7 @@ past an actor's XP table (4,000 guest routine cases verified).
 
 ## Latest-build handoff for Gemini
 
-Playtest the latest `main` build or most recent release each morning. Record
+Playtest the latest `main` build or most recent release on the agreed cadence (temporarily hourly for urgent installer QA). Record
 which you used, the exact commit or release tag, and the platform, and put
 the feedback package in the shared Drive. Regional parity changes from
 [PR #5](https://github.com/Adeelshah001/bof1-Recomp/pull/5) are staged on `main`, including the Gobi recruitment follow-up in [PR #7](https://github.com/Adeelshah001/bof1-Recomp/pull/7).
@@ -81,6 +81,14 @@ release updates.
   Log it separately when a compatible pre-join save becomes available.
 - Log any Mac hardware coverage as pending unless someone actually plays on
   a Mac. Automated packaging and synthetic checks are separate evidence.
+
+## Urgent Windows installer check
+
+Use the separate [v0.4.2 timestamp QA ZIP](https://github.com/Adeelshah001/bof1-Recomp/releases/download/v0.4.2/BOF1R-v0.4.2-windows-x86_64-timestamp-qa.zip) first. Its SHA-256 is `44ee16710f6beb4dfc0813e487d1d239431d77d0ca105782f728a50a2f61fd1b`. It preserves every file's contents from the corrected Windows package and changes only ZIP entry timestamps. It is not the stable download.
+
+- Extract into a fresh directory and rename the inner install folder to `BOF1R-qa` before opening it. Make sure the full path has no spaces; the separate upstream WinLibs spaces bug is not fixed by this candidate.
+- Use a clean supported ROM. Verify setup passes 81%, starts compiling instead of repeatedly re-running CMake, and opens the title screen. Capture the final log and approximate configuration/compile durations. Retain any previous install and saves.
+- Record the exact artifact or its digest. Put the resulting feedback package in Drive for the normal Muse/Dots handoff.
 
 ## Updates
 

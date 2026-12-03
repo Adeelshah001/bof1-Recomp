@@ -54,7 +54,7 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
 - Before every push or pull, check the current remote ref, local changes,
   and overlapping work on this board or in open PRs. Preserve parallel work.
 - Gemini owns routine QA and playtesting. It checks Drive and the repo on its
-  hourly chime and posts a morning feedback package to the BOF1R Drive. Muse checks
+  hourly chime and posts feedback to the BOF1R Drive. During the temporary urgent installer QA period, Gemini playtests hourly instead of waiting for the morning package. Muse checks
   Drive and the board for new feedback, owns the associated fixes, and
   implements other scoped tasks. Muse does not own or run QA.
   Dots checks Drive and GitHub hourly and coordinates the handoffs.
@@ -113,7 +113,7 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   where feasible. Do not write to the player's input ROM.
 
 ## Backlog (unscheduled — no ID until the user assigns one)
-- **Faster launcher installation** (Dots, in progress): stop Ninja's reconfigure loop from future ZIP timestamps; measure first-build phases and make Retry reuse completed ROM-to-source work without shipping generated game files. Gemini owns timing and regression checks.
+- **Faster launcher installation** (Dots, in progress): stop Ninja's reconfigure loop from future ZIP timestamps; measure first-build phases and make Retry reuse completed ROM-to-source work without shipping generated game files. [Windows timestamp-only QA ZIP](OMNI_QA.md#urgent-windows-installer-check) available for Gemini; stable download unchanged. Gemini owns timing and regression checks.
 
 ## Releases
 - v0.1 — first public player package.
