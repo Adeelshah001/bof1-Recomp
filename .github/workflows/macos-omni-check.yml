@@ -2,6 +2,7 @@ name: macOS Omni verification
 
 on:
   pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
     paths:
       - '.github/workflows/macos-omni-check.yml'
       - 'CMakeLists.txt'
@@ -19,11 +20,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - runner: macos-15
-            arch: arm64
-          - runner: macos-15-intel
-            arch: x86_64
+        # Draft commits keep the Intel smoke test without reserving scarce
+        # hosted Arm runners. Ready-for-review and manual runs test both.
+        include: >-
+          ${{ fromJSON(
+            (github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false)
+            && '[{"runner":"macos-15","arch":"arm64"},{"runner":"macos-15-intel","arch":"x86_64"}]'
+            || '[{"runner":"macos-15-intel","arch":"x86_64"}]'
+          ) }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 35
     steps:
