@@ -110,6 +110,9 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   unchanged. Keep `docs/dashboard/milestones.json` and `BOARD.md` in the
   same push to `main`, including for QA and feedback-package claims.
   See the board's coordination rules for details.
+- Finished work is handed off in a ready-for-review PR marked **Ready for
+  Dots** on the board and dashboard. Dots reviews handoffs at each hourly
+  chime and merges safe work; gameplay QA happens after the merge.
 - **HOURLY CHIME — all agents (user, 2026-12-03):** every agent checks
   (1) the Gemini feedback Drive folder
   for new or removed feedback packages, and (2) the repo and

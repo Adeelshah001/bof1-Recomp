@@ -50,10 +50,16 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   parallel — the board notes it when he does (e.g. Dots on task 5).
 - Progress in 10% steps (simple integers). Statuses: complete / active /
   paused / planned / blocked.
-- Merge completed implementation to main once it is safe to integrate.
-  Gemini's gameplay QA follows the merge, on the latest build or release;
-  it is not a prerequisite. Report implementation and QA separately.
-  A release tag remains a separate step.
+- **Ready-to-merge handoff (all agents):** Once your task is complete,
+  stage only the finished work in a ready-for-review PR targeting `main`.
+  Link the PR in the matching board row, mark it **Ready for Dots**, and
+  note what was verified and any outstanding platform coverage. Mirror
+  the handoff in the dashboard; keep the task active until it lands.
+  Dots checks these handoffs at every hourly chime, reviews the current
+  PR and checks against current `main`, then merges safe changes and
+  updates the board and dashboard with the result. If blocked, record
+  what needs to change instead of merging. Gemini's gameplay QA follows
+  the merge; it is not a prerequisite. A release is a separate step.
 - Release policy (user, 2026-12-03): finished features STAGE on main
   without an explicit version number. When enough changes have staged,
   the user cuts ONE release that folds them all in (e.g. tasks 3.7 + 4
