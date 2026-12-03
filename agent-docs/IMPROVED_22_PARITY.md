@@ -14,6 +14,7 @@ reference, with the approved XP correction tracked separately. The later
 | Menu frame and cursor colors | In the merged regional preview | Matching panel and selection art; does not verify world or battle palettes. |
 | Equipment weight and attack/defense | In the merged regional preview | Matched native 16-byte equipment records. |
 | Equipment permission, class, and prices | Draft candidate only | Both complete equipment tables match the exact USA Improved tables. The [guest fixture](tools/improved-regional/verify_equipment.py) checks every actor, equipment record, and all four changed shop prices at all 16 quantity encodings. |
+| Ordinary spell-learning thresholds | Already matches exact Improved 2.2; no ROM change | [Native guest fixture](tools/improved-regional/verify_spell_learning.py): 4,950 comparisons across the USA donor, stock EU/JP and the two draft candidates. |
 | Japan's Level 99 display | In the merged regional preview | Separate stock Japanese bug fix, not an author change. |
 
 The source comparison finds 146,303 bytes that the original USA patch
@@ -23,9 +24,24 @@ bytes, 910 growth bytes, seven menu color bytes, and two cap bytes. Another
 byte counts do not measure gameplay completeness. The corrected XP curves
 intentionally differ from broken donor thresholds.
 
+## Spell learning vs. recruitment
+
+The tested 2.2 IPS leaves the 60-byte battle learn-level table unchanged.
+The guest fixture also runs the native spell-count routine for Nina and
+Bleu/Deis at every level from 1 to 99. Counts and battle announcements
+match stock for the same character and level. No spell data was changed.
+
+The donor does change Deis's recruitment record from level 19 / 31,000 XP
+to level 17 / 58,000 XP. That is separate from the requirements for an
+individual spell. The donor's starting XP already exceeds its level-18
+threshold (51,200 XP), so do not transplant the record or infer a design
+intent from the note alone. Next: trace recruitment through the first
+post-join battles and the corrected curves before proposing a change.
+Scripted unlocks, localized text, and live rendering were not tested here.
+
 ## Next gates
 
-1. Map native spell learn levels, fusion AP costs, Gobi and enemy/boss
+1. Map recruitment progression, fusion AP costs, Gobi and enemy/boss
    balance. Verify real guest calculations in each exact region.
 2. Map separate shop and flea-market tables, rewards, and event or code
    fixes. Matching the equipment prices alone does not verify availability
