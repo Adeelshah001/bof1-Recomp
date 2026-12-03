@@ -1,9 +1,10 @@
 Breath of Fire Recomp v0.1
 
-Extract the entire ZIP into a writable folder and open BOF1R.exe. Supply your
-own clean USA Breath of Fire GBA ROM (.gba or the original named ZIP), the
-Improved patch archive containing ThegreatBen's Breath of Fire Improved 2.2.ips,
-and a gba_bios.bin dump. Linux can also use the extracted IPS. Setup validates the
+Extract the entire ZIP into a writable folder. Put your clean USA Breath of Fire
+GBA ROM (.gba or a ZIP containing Breath of Fire (USA).gba) in the game/ folder
+next to BOF1R.exe, or select it when setup asks. You still need the Improved
+patch archive containing ThegreatBen's Breath of Fire Improved 2.2.ips and your
+own gba_bios.bin dump. Linux can also use the extracted IPS. Setup validates the
 inputs and compiles the game on this machine. No ROM or BIOS is included.
 
 Windows x64: Windows 10/11 with its standard PowerShell and tar.exe. Keep

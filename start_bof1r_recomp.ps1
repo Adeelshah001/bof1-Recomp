@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([switch]$FastBuild, [switch]$BuildBootstrap, [switch]$StageBootstrap)
+param([switch]$FastBuild, [switch]$BuildBootstrap, [switch]$StageBootstrap, [string]$RomPath)
 
 $ErrorActionPreference = 'Stop'
 # The patch loop below probes git with commands that are EXPECTED to fail
@@ -24,6 +24,24 @@ $build = Join-Path $local 'build'
 $buildOutput = $root  # one-build rule: the single exe lives in the root, replaced each build
 if ($StageBootstrap) { $buildOutput = Join-Path $local 'bootstrap-staging' }
 $dataDirectory = Join-Path $root 'game-data'
+$private = Test-Path -LiteralPath (Join-Path $preparation 'private-rom-only') -PathType Leaf
+$bios = Join-Path $root 'gba_bios.bin'
+$biosHash = '300c20df6731a33952ded8c436f7f186d25d3492'
+$biosConfig = Join-Path $framework 'bios/gba_bios.toml'
+$biosOutput = Join-Path $output 'bios'
+if ($private) {
+    $bios = Join-Path $preparation 'open-gba-bios.bin'
+    $biosHash = '2e41f9d30ecdf1c4540edf89ac16f49bf327edb7'
+    $biosConfig = Join-Path $preparation 'open_bios.reference.toml'
+    $privatePatch = Join-Path $preparation 'Breath of Fire Improved 2.2.ips'
+    foreach ($inputFile in $bios, $biosConfig, $privatePatch) {
+        if (-not (Test-Path -LiteralPath $inputFile -PathType Leaf)) { throw "Incomplete private ROM-only package: $inputFile" }
+    }
+    $configHash = (Get-FileHash -LiteralPath $biosConfig -Algorithm SHA256).Hash.ToLowerInvariant()
+    $flavor = "open-$biosHash-$($configHash.Substring(0, 12))"
+    $biosOutput = Join-Path $output "bios-$flavor"
+    $build = Join-Path $local "build-$flavor"
+}
 
 function Invoke-Checked($Program, [string[]]$Arguments) {
     & $Program @Arguments
@@ -116,16 +134,27 @@ $stockName = 'Breath of Fire (USA).gba'
 $patchName = 'Breath of Fire Improved 2.2.ips'
 $stockArchive = Join-Path $root 'Breath of Fire (USA).zip'
 $stock = Join-Path $root $stockName
-if (Test-Path -LiteralPath $stockArchive -PathType Leaf) {
+if ($RomPath) {
+    if (-not (Test-Path -LiteralPath $RomPath -PathType Leaf)) { throw 'Selected ROM file is missing.' }
+    switch ([IO.Path]::GetExtension($RomPath)) {
+        '.gba' { $stock = $RomPath; $stockArchive = $null }
+        '.zip' { $stockArchive = $RomPath }
+        default { throw 'Choose a .gba or .zip ROM.' }
+    }
+}
+if ($stockArchive -and (Test-Path -LiteralPath $stockArchive -PathType Leaf)) {
     Invoke-Checked tar.exe @('-xf', $stockArchive, '-C', $roms, $stockName)
     $stock = Join-Path $roms $stockName
 }
-Invoke-Checked tar.exe @('-xf', (Join-Path $root 'Breath of Fire Improved (GBA) - RHDN 3214.7z'), '-C', $roms, $patchName)
-$patch = Join-Path $roms $patchName
-$bios = Join-Path $root 'gba_bios.bin'
+if ($private) {
+    $patch = $privatePatch
+} else {
+    Invoke-Checked tar.exe @('-xf', (Join-Path $root 'Breath of Fire Improved (GBA) - RHDN 3214.7z'), '-C', $roms, $patchName)
+    $patch = Join-Path $roms $patchName
+}
 Assert-Hash $stock 'b30533f68037b47d5439bab0182169e4a643a38d'
 Assert-Hash $patch 'bae4a2bbbef02b780f90af9ac3bc8c35a0112289'
-Assert-Hash $bios '300c20df6731a33952ded8c436f7f186d25d3492'
+Assert-Hash $bios $biosHash
 
 $buffer = [IO.File]::ReadAllBytes($stock)
 Apply-ImprovedPatch $buffer ([IO.File]::ReadAllBytes($patch))
@@ -215,7 +244,7 @@ $core = Join-Path $cli '_internal/gba_recompile-core.exe'
 Write-Output '##PHASE 30-52 Recompiling game code'
 Invoke-Checked $core @('--rom', $patched, '--config', (Join-Path $root 'game.toml'), '--out', (Join-Path $output 'generated'))
 Write-Output '##PHASE 52 Game code recompiled'
-Invoke-Checked $core @('--bios', $bios, '--config', (Join-Path $framework 'bios/gba_bios.toml'), '--out', (Join-Path $output 'bios'))
+Invoke-Checked $core @('--bios', $bios, '--config', $biosConfig, '--out', $biosOutput)
 Write-Output '##PHASE 58 BIOS recompiled'
 }
 
@@ -248,6 +277,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $overlay 'mingw64/bin/g++.exe'))) {
 }
 }
 $configureOptions = @("-DGBARECOMP_ROOT=$framework")
+if ($private) { $configureOptions += "-DGBARECOMP_GENERATED_BIOS_DIR=$biosOutput" }
 if ($portable) {
     $cmake = Join-Path $preparation 'cmake/bin/cmake.exe'
     $ninja = Join-Path $preparation 'ninja.exe'
@@ -271,6 +301,7 @@ if (Test-Path -LiteralPath $cacheFile) {
     $cacheText = Get-Content -LiteralPath $cacheFile -Raw
     if (-not $cacheText.Contains(($root -replace '\\', '/')) -or
         -not $cacheText.Contains(($framework -replace '\\', '/'))) {
+        if ($private) { throw 'Private build cache belongs to another install. Use a new folder.' }
         Remove-Item -Recurse -Force -LiteralPath $build
     }
 }

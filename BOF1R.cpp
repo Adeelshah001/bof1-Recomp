@@ -54,7 +54,7 @@ struct Window {
     HWND handle{}, title{}, caption{}, percent{}, bar{}, status{}, action{};
     HFONT normal{}, heading{}, brand{};
     HBRUSH background{};
-    fs::path root;
+    fs::path root, dropped_rom;
     int dpi = 96, progress = 0;
     bool building = false, ready = false;
 };
@@ -78,10 +78,44 @@ bool FileExists(const fs::path& path) {
     return attributes != INVALID_FILE_ATTRIBUTES && !(attributes & FILE_ATTRIBUTE_DIRECTORY);
 }
 
+bool RealDirectory(const fs::path& path) {
+    DWORD attr = GetFileAttributesW(path.c_str());
+    return attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY) &&
+           !(attr & FILE_ATTRIBUTE_REPARSE_POINT);
+}
+
+bool HasLegacyRom() {
+    return FileExists(ui.root / kAssets[0].destination) ||
+           FileExists(ui.root / L"Breath of Fire (USA).gba");
+}
+
+fs::path FindDroppedRom() {
+    const auto folder = ui.root / L"game";
+    if (!RealDirectory(folder)) return {};
+    std::error_code ec;
+    fs::path candidate;
+    for (fs::directory_iterator it(folder, ec), end; !ec && it != end; it.increment(ec)) {
+        const auto& path = it->path();
+        DWORD attr = GetFileAttributesW(path.c_str());
+        if (attr == INVALID_FILE_ATTRIBUTES) return {};
+        if (attr & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) continue;
+        const auto ext = path.extension().native();
+        if (_wcsicmp(ext.c_str(), L".gba") != 0 && _wcsicmp(ext.c_str(), L".zip") != 0) continue;
+        if (!candidate.empty()) return {};
+        candidate = path;
+    }
+    return ec ? fs::path{} : candidate;
+}
+
+bool PrivateRomOnly() {
+    return FileExists(ui.root / L"preparation/private-rom-only");
+}
+
 bool HasAsset(int index) {
+    if (PrivateRomOnly() && (index == 1 || index == 2)) return true;
     return FileExists(ui.root / kAssets[index].destination) ||
            (index == 3 && FileExists(ui.root / L"preparation" / kAssets[index].destination)) ||
-           (index == 0 && FileExists(ui.root / L"Breath of Fire (USA).gba"));
+           (index == 0 && (HasLegacyRom() || FileExists(ui.dropped_rom)));
 }
 
 bool Spawn(const fs::path& program, std::wstring command, const fs::path& cwd,
@@ -160,7 +194,7 @@ void Post(UINT message, WPARAM value, std::wstring status) {
     if (PostMessageW(ui.handle, message, value, reinterpret_cast<LPARAM>(text.get()))) text.release();
 }
 
-void Build(const fs::path& root) {
+void Build(const fs::path& root, const fs::path& rom) {
     std::ofstream log(root / L"LocalBuild" / L"setup.log", std::ios::binary);
     if (!log) {
         Post(kFinished, false, L"Could not write LocalBuild\\setup.log.");
@@ -186,7 +220,8 @@ void Build(const fs::path& root) {
     fs::path shell = fs::path(system) / L"WindowsPowerShell/v1.0/powershell.exe";
     bool started = pipeReady && input != INVALID_HANDLE_VALUE && systemLength && systemLength < MAX_PATH &&
         Spawn(shell, Quote(shell) + L" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File " +
-              Quote(root / L"start_bof1r_recomp.ps1") + L" -StageBootstrap",
+              Quote(root / L"start_bof1r_recomp.ps1") + L" -StageBootstrap" +
+              (rom.empty() ? std::wstring{} : L" -RomPath " + Quote(rom)),
               root, startup, process, true);
     CloseHandle(write);
     if (input != INVALID_HANDLE_VALUE) CloseHandle(input);
@@ -266,6 +301,8 @@ void PickMissingFiles() {
         OPENFILENAMEW dialog{sizeof(dialog)};
         dialog.hwndOwner = ui.handle;
         dialog.lpstrTitle = kAssets[i].picker;
+        const auto initial = ui.root / L"game";
+        if (i == 0 && RealDirectory(initial)) dialog.lpstrInitialDir = initial.c_str();
         dialog.lpstrFilter = kAssets[i].filter;
         dialog.lpstrFile = path;
         dialog.nMaxFile = static_cast<DWORD>(std::size(path));
@@ -275,6 +312,17 @@ void PickMissingFiles() {
             return;
         }
         fs::path source(path);
+        if (i == 0 && PrivateRomOnly()) {
+            const auto ext = source.extension().native();
+            if (!FileExists(source) || (_wcsicmp(ext.c_str(), L".gba") != 0 &&
+                                        _wcsicmp(ext.c_str(), L".zip") != 0)) {
+                Error(L"Select a .gba ROM or a .zip archive.");
+                return;
+            }
+            ui.dropped_rom = source;
+            RefreshInputs();
+            continue;
+        }
         fs::path target = ui.root / kAssets[i].destination;
         if (i == 0 && _wcsicmp(source.extension().c_str(), L".gba") == 0) {
             target = ui.root / L"Breath of Fire (USA).gba";
@@ -298,6 +346,7 @@ void OnAction() {
         if (!HasAsset(i)) {
             PickMissingFiles();
             RefreshInputs();
+            if (PrivateRomOnly() && HasAsset(i)) continue;
             return;
         }
     }
@@ -317,7 +366,7 @@ void OnAction() {
     ShowWindow(ui.action, SW_HIDE);
     SetProgress(0);
     ui.building = true;
-    std::thread(Build, ui.root).detach();
+    std::thread(Build, ui.root, HasLegacyRom() ? fs::path{} : ui.dropped_rom).detach();
 }
 
 void Fill(HDC dc, const RECT& area, COLORREF color) {
@@ -416,6 +465,16 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR arguments, int show) {
         return 1;
     }
     ui.root = executable.parent_path();
+    if (PrivateRomOnly()) {
+        for (const wchar_t* asset : {L"open-gba-bios.bin", L"open_bios.reference.toml",
+                                     L"Breath of Fire Improved 2.2.ips",
+                                     L"gbarecomp-cli-windows-x86_64.zip"}) {
+            if (!FileExists(ui.root / L"preparation" / asset)) {
+                Error(L"Incomplete private ROM-only package. Extract the entire ZIP again.");
+                return 1;
+            }
+        }
+    }
     HANDLE instanceLock = CreateMutexW(nullptr, FALSE, L"Local\\BOF1R.FirstTimeSetup");
     DWORD lockStatus = GetLastError();
     if (!instanceLock || lockStatus == ERROR_ALREADY_EXISTS) {
@@ -471,17 +530,21 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR arguments, int show) {
     ui.bar = control(L"STATIC", L"Installation progress", SS_OWNERDRAW, ui.normal, 30, 120, 560, 30, kBar);
     ui.status = control(L"STATIC", L"", 0, ui.normal, 30, 163, 400, 44);
     ui.action = control(L"BUTTON", L"", BS_OWNERDRAW | WS_TABSTOP, ui.normal, 450, 163, 140, 34, kAction);
+    std::error_code game_folder_error;
+    fs::create_directory(ui.root / L"game", game_folder_error);
+    if (!HasLegacyRom()) ui.dropped_rom = FindDroppedRom();
     RefreshInputs();
     ShowWindow(ui.handle, show);
     SetFocus(ui.action);
     // Post-update relaunch: every input is already in place, so start
     // the rebuild immediately instead of waiting for the Build click.
-    if (UpdatePending()) {
+    const bool pending = UpdatePending();
+    if (PrivateRomOnly() || pending || !ui.dropped_rom.empty()) {
         bool all = true;
         for (int i = 0; i < kAssetCount; ++i) all = all && HasAsset(i);
-        if (all) {
+        if (all || PrivateRomOnly()) {
             PostMessageW(ui.handle, WM_COMMAND, MAKEWPARAM(kAction, BN_CLICKED), 0);
-        } else {
+        } else if (pending) {
             ClearUpdatePending();
         }
     }
