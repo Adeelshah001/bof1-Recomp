@@ -112,7 +112,7 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
 
 | Package (public-safe label) | Owner | Status | Notes |
 | --- | --- | --- | --- |
-| v0.4.2 · Dec 3 · Part 1 | Dots | Claimed | Fixes in progress; regional menu identity and Linux update dialog first. |
+| v0.4.2 · Dec 3 · Part 1 | Dots | Claimed | Regional menu identity and Linux update dialog fixed on main. [Windows refresh/rebuild draft](https://github.com/Adeelshah001/bof1-Recomp/pull/8) awaits validation; other installer findings remain. |
 | v0.4.2 · Dec 3 · Part 2 | — | Available | Unclaimed. |
 
 ## Roadmap / tasks — 2026-12-03 00:29 EST
