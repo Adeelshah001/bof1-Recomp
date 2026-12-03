@@ -1,40 +1,108 @@
-# BOF1R — Shared Board (all agents)
+# BOF1R — Project Board (shared, all agents)
 
-The one board every agent working in this repo reads and updates.
-Muse's live dashboard mirrors this data for the user.
+The whole roadmap and project state in one place. **Managed and
+coordinated by Dots** (user decision, 2026-12-03). Every agent reads this
+board and `PROJECT_MEMORY.md` before working; deep history, hashes and
+dead ends live in `PROJECT_MEMORY.md`, this board is the current truth.
+Muse's live dashboard mirrors the milestone table for the user.
 
-## Update rules
-- Whoever starts, finishes, blocks, or pauses work updates this board in
-  the SAME push as that work. No separate board-only commits needed.
-- Progress moves in 10% steps (0/10/20...100), simple integers.
-- Statuses: complete / active / paused / planned / blocked.
-- Never renumber build IDs. Intermediate builds insert by decimal ID
-  (e.g. 3.7 sits between 3 and 4) without moving anything else.
-- Release version is a separate field; a build is complete when its work
-  is on main and verified, not when a release is tagged.
-- Unscheduled work stays in Backlog until the user assigns it an ID.
+## The project
+Breath of Fire (GBA, Improved-patched USA ROM) statically recompiled to
+native Windows/Linux executables — GBARecomp/mstan v0.4.1 (pin c1a5fda).
+284×160 widescreen (native 240 + 22px/side) in field and battles. ONE
+build and ONE exe: `BOF1R.exe` compiles the game on the player's machine,
+then the same exe is the game. No ROMs/BIOS/exes/saves in this repo —
+players supply their own legally obtained copies.
 
-## Board — 2026-12-03 00:21 EST
+## Coordination rules
+- Dots manages this board and coordinates cross-agent work.
+- Whoever starts/finishes/blocks/pauses work updates the table in the
+  SAME push as that work.
+- Progress in 10% steps (simple integers). Statuses: complete / active /
+  paused / planned / blocked. Never renumber build IDs; intermediate
+  builds insert by decimal ID (3.7 between 3 and 4).
+- A build is complete when its work is on main and verified — a release
+  tag is a separate, user-side step.
+- Bulk pushes and pulls are the norm (user-set 2026-12-03).
+- Validation standard: code check AND pixel-measured visual check;
+  Windows parity checked from Linux as far as possible; builds are
+  tested by the builder before handoff. Gemini playtests releases on
+  real Windows.
+
+## Roadmap / milestones — 2026-12-03 00:21 EST
 
 | ID | Milestone | Status | % | Version | Owner | Notes |
 |----|-----------|--------|---|---------|-------|-------|
-| 1 | Gemini polish fixes | complete | 100 | v0.3 | Muse | Shipped in v0.3 |
-| 2 | Auto-update + trimmed package | complete | 100 | v0.3 | Muse | Shipped in v0.3 |
-| 3 | Native mixer hook | complete | 100 | v0.3.5 | Muse | BOF-specific mixer, byte-exact A/B |
-| 3.7 | v0.3.5 feedback fixes | complete | 100 | v0.3.7 | Muse | On main (7d2f7ac); 0 misses, FULLY_STATIC; v0.3.7 tag pending (user's step). Known open: Drogen grass sliver + Camlan bar need a framework per-column mask |
-| 4 | Widescreen title screen + in-game menus | paused | 10 | v0.4 | Muse | Paused until 3.7 done — condition met 2026-12-03, resumes on the user's go |
-| 5 | Recomp Menu | active | 10 | — | Dots | Building from agent-docs/RECOMP_MENU_SPEC.md; framework first pass in RECOMP_MENU.md; UI/HUD extraction not yet done |
-| 6 | Mac port | planned | 0 | — | — | Windows/Linux/Mac packages together from then on |
-| 7 | Omni launcher | planned | 0 | — | — | Every official language release, all 3 ports |
-| 8 | Language extraction + implementation pipeline | planned | 0 | — | — | |
+| 1 | Gemini polish fixes | complete | 100 | v0.3 | Muse | Overworld wrap strip, margin flash, battle cleanups, Linux launcher |
+| 2 | Auto-update + trimmed package | complete | 100 | v0.3 | Muse | DWG2-style self-update; Windows ZIP 340→~118 MB |
+| 3 | Native mixer hook | complete | 100 | v0.3.5 | Muse | BOF-specific native mixer; byte-exact A/B; 82M→0 interpreted insns |
+| 3.7 | v0.3.5 feedback fixes | complete | 100 | v0.3.7 | Muse | On main (7d2f7ac); tag pending (user). Updater hardening + shared ≤5s offline budget; scroll flash fixed; Quick Save/SRAM statics; mixer wraparound fix |
+| 4 | Widescreen title screen + in-game menus | paused | 10 | v0.4 | Muse | Title/menus still render at native 240 centred; partial work in Muse's workspace, to be surveyed on resume. Resume condition (3.7 done) met — resumes on the user's go |
+| 5 | Recomp Menu | active | 10 | — | Dots | From agent-docs/RECOMP_MENU_SPEC.md: game's own menu boxes, R2 hold FF, L2 menu at 50% opacity, game's own menu sounds, widescreen + FF toggles. Framework first pass: RECOMP_MENU.md. UI/HUD extraction not yet done |
+| 6 | Mac port | planned | 0 | — | — | From then on: Windows/Linux/Mac release packages together |
+| 7 | Omni launcher | planned | 0 | — | — | DWG2-style: every official language release builds/works across all 3 ports |
+| 8 | Language pipeline | planned | 0 | — | — | Text/language extraction + implementation |
 
-## Backlog (unscheduled)
+## Backlog (unscheduled — no ID until the user assigns one)
 - Widescreen scripted-only battle scenes: wire the 23 scripted-only
-  scenes (looks 85..107) via their 54 scripted call sites. No ID yet.
+  scenes (looks 85..107) via their 54 scripted call sites (centre-hash
+  wiring can't reach them; needs a call-site trace).
+- Framework per-column mask fix for the field frontier column (see
+  Known open).
+
+## Releases
+- v0.1 — first public player package.
+- v0.2 (2026-12-02) — widescreen battles incl. dark variants, Drogen
+  pillarbox fix, overworld torn-strip fix, Victory stays widescreen,
+  11 pre-compiled functions, hardened startup.
+- v0.3 (2026-12-02) — auto-update, trimmed ~118 MB package, Gemini
+  polish fixes.
+- v0.3.5 (2026-12-02) — native mixer (full-speed pacing), 56D4 heal fix.
+- v0.3.7 — code on main, notes on main (docs/release-notes.md); tag is
+  the user's step. v0.3 installs auto-update to it (v0.2 needs one
+  manual download; chaining works from v0.3 on).
+- Release style: DWG2Recomp — a brief, simple bulleted changelog under
+  a single ## Changelog heading, nothing else.
+
+## Current technical state (headline facts)
+- Coverage FULLY_STATIC in normal play: 0 interpreted instructions,
+  0 ROM misses (incl. Quick Save path, verified 2026-12-03).
+- Sound: BOF-specific native mixer (src/native_mixer.h), byte-exact vs
+  the interpreted mixer; kill switch GBARECOMP_BOF1R_NATIVE_MIXER.
+  The framework's mp2k_native_mix does NOT fit this driver — do not
+  retry it (evidence in PROJECT_MEMORY.md).
+- Battles: 108 authored wide looks + dark variants wired via
+  (MAP_ID, script byte) + centre-hash proof; mirror fallback; kill
+  switch GBARECOMP_BOF1R_BATTLE_AUTHORED=0.
+- Field: 284-wide view with authored margins; scroll flash fixed in 3.7.
+- Mixer IWRAM code cannot be healed/baked (runtime-patched slots);
+  do NOT declare 0x030054B0 in game.toml and do NOT enable
+  GBARECOMP_RAM_OVERLAY_HEAL.
+
+## Known open
+- Drogen-coast ~6px grass sliver + Camlan courtyard right black bar:
+  the frontier column past the game's streamed edge; in-header vetoes
+  measured worse and were rejected. Real fix = per-column mask in the
+  framework renderer.
+- Trimmed package's edited start_bof1r_recomp.ps1 portable branches
+  never ran on real PowerShell — wants one user-side Windows run when
+  the next release is cut.
+- Gemini playtest of v0.3.7 (audio/pacing/updater) — not yet run.
+
+## Standing rules (short form — full text in PROJECT_MEMORY.md)
+- One build, one exe; git work on local disk only (Drive sync serves
+  stale git); never delete anything in the user's Drive project without
+  explicit permission; shared notes folder is agent-docs.
+- Ponytail (full) + multi-agents for all development steps; one focused
+  task at a time unless the user directs otherwise.
+- Save states allowed for TESTING only; shipped game has them removed.
+- HD-upscale mod: decided against (2026-11-09), do not re-propose.
 
 ## Agents
-- Muse — builds, verification, releases support; dashboard upkeep.
-- Dots — repo management; launcher rework (PR #1 merged 2026-12-03);
-  Recomp Menu (in progress).
-- Gemini — real-Windows playtesting (finds the bugs the rig can't).
+- Dots — repo management + coordination of this board; launcher rework
+  (PR #1 "dot/rom-only-launcher" merged 2026-12-03); Recomp Menu build.
+- Muse — builds, verification, release support; live dashboard upkeep
+  (mirrors this board).
+- Gemini — real-Windows playtesting; its feedback packages become fix
+  builds (3.7 was the first).
 - Codex — framework + launcher groundwork (historical).

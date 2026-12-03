@@ -780,3 +780,5 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
 ---
 
 **Shared board + Recomp Menu assignment (2026-12-03):** agent-docs/BOARD.md is the shared board for ALL agents in this repo — read it with this file; whoever changes progress updates it in the same push (10% steps, no renumbering, backlog separate). The Recomp Menu (#5) is assigned to DOTS, building from the user's spec at agent-docs/RECOMP_MENU_SPEC.md (game's own menu boxes, R2 hold FF, L2 menu at 50% opacity, game's own menu sounds, widescreen + FF toggles); RECOMP_MENU.md remains the framework-prototype inventory. The UI/HUD/menu-graphics extraction the spec requires has not been done yet and no extracted assets are in the repo.
+
+**Board expanded (2026-12-03):** agent-docs/BOARD.md now carries the whole roadmap, milestones, release history, headline technical state, known opens and standing rules — DOTS manages and coordinates it (user decision). Keep BOARD.md current in the same push as any progress change; PROJECT_MEMORY.md remains the deep record.
