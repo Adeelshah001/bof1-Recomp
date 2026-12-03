@@ -67,13 +67,14 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   During stabilization Gemini playtests on the temporary hourly cadence.
   For Muse, available feedback packages take priority over assigned
   features unless Adeel explicitly changes the priority.
-  **All agents' check-in:** Check the shared BOF1R Drive folder and GitHub
-  repo/board at the top of every hour (Toronto time), starting December 3
-  at 6:00 p.m., then 7:00 p.m., 8:00 p.m., and hourly thereafter. This is a
-  temporary stabilization cadence. Only Adeel decides when to change it
-  or restore the default; do not change it automatically. Dots coordinates
-  handoffs; Gemini produces the feedback, and the claimant owns package QA
-  and follow-through. Refer to the shared Drive
+  **Staggered check-ins (Toronto time):** Dots checks Drive and the repo/
+  board on the hour: 6:00 p.m., 7:00 p.m., 8:00 p.m., and hourly after
+  that. Muse checks on the half-hour: 6:30 p.m., 7:30 p.m., 8:30 p.m.,
+  and hourly after that. Gemini keeps its existing hourly package
+  creation schedule. This cadence is temporary; only Adeel decides when
+  to change it. Recheck the board before claiming even with staggered
+  chimes. Dots coordinates handoffs, Gemini produces feedback, and the
+  claimant owns package QA and follow-through. Refer to the shared Drive
   by name only. Do not put its link or folder ID in the repository,
   dashboard data, release notes, or public GitHub posts.
 - Dots leads larger implementations and cross-platform integration, starting
