@@ -19,7 +19,10 @@ for supplied in sys.argv[1:]:
             tuple(reversed(line.split("  ", 1)))
             for line in archive.read(manifest_path).decode().splitlines()
         )
-        assert listing == {root + name for name in manifest} | {manifest_path}
+        game_folder = root + "game/"
+        if game_folder in listing:
+            assert archive.getinfo(game_folder).is_dir()
+        assert listing - {game_folder} == {root + name for name in manifest} | {manifest_path}
         for name, digest in manifest.items():
             path = pathlib.PurePosixPath(name)
             assert not path.is_absolute() and ".." not in path.parts
