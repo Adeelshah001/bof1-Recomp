@@ -784,3 +784,14 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
 **Board expanded (2026-12-03):** agent-docs/BOARD.md now carries the whole roadmap, milestones, release history, headline technical state, known opens and standing rules — DOTS manages and coordinates it (user decision). Keep BOARD.md current in the same push as any progress change; PROJECT_MEMORY.md remains the deep record.
 
 **Board semantics (user, 2026-12-03):** the BOARD.md numbers are TASK numbers (work order), separate from build/release numbers — releases keep their own versions. Tasks generally depend on the previous tasks being complete; the user may assign one early/in parallel (Dots is on task 5, the Recomp Menu, now).
+
+## Recomp Menu (milestone #5, independent of #4)
+- The desktop implementation uses the installed Improved USA ROM's original
+  menu frame, highlight strip, font, and both menu sound sequences; no assets
+  are copied into the repository or separately packaged. See RECOMP_MENU.md.
+- Linux actual-ROM validation from the running title: time samples counted 30
+  guest frames normally, 120 with virtual R2 held, 30 after release, and 0
+  while L2 had the menu open. Jitter did not retoggle. Widescreen writes the
+  existing preference, and latched fast-forward works after closing. The two
+  generated mono cues passed local buffer checks. Windows host/runtime sources
+  passed MinGW syntax checks; real Windows/controller/audio smoke remains.

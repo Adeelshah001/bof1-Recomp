@@ -1,7 +1,7 @@
 # Recomp Menu — User Spec (2026-12-02)
 
-The user's design for the BOF1R Recomp Menu (order of business #5, built
-after #4). This supersedes the framework first pass documented in
+The user's design for the BOF1R Recomp Menu (milestone #5). Work on it
+independently of #4 or any release schedule. This supersedes the framework first pass documented in
 RECOMP_MENU.md where the two differ: that prototype (recomp-ui overlay,
 F1 / Start+Back) is the inventory to build on or replace, not the target
 look or controls.
