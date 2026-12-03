@@ -19,5 +19,8 @@ The old optional recomp-ui proof of concept is not needed for this menu.
 Development checks: Linux SDL real-ROM run; virtual-controller press, hold and
 release from the running title; pixel-identical paused frames; widescreen
 setting writes to config.ini; local decoder check that both cue buffers are
-valid and distinct. Windows sources passed a MinGW syntax check. Real
-Windows with a physical controller and audio output is still to be tested.
+valid and distinct. A real-ROM stock-menu A/B capture matched the host cues'
+leading 832 Hz pitch and their audible duration (within 35 ms); gain was
+calibrated to the stock menu. This is not a sample-exact mixer replacement.
+Windows sources passed a MinGW syntax check. Real Windows with a physical
+controller and audio output is still to be tested.

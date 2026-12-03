@@ -1,9 +1,9 @@
 diff --git a/src/runtime/bof1r_menu_audio.h b/src/runtime/bof1r_menu_audio.h
 new file mode 100644
-index 0000000..d35c95e
+index 0000000..120fa6e
 --- /dev/null
 +++ b/src/runtime/bof1r_menu_audio.h
-@@ -0,0 +1,104 @@
+@@ -0,0 +1,106 @@
 +// Render the two stock direct-sound menu cues from the validated local ROM.
 +// This is intentionally not a general song player.
 +#pragma once
@@ -103,7 +103,9 @@ index 0000000..d35c95e
 +                if (n.position >= wave_size)
 +                    n.position = loop + std::fmod(n.position - loop, wave_size - loop);
 +            }
-+            pcm.push_back(static_cast<std::int16_t>(std::clamp(mix, -32768, 32767)));
++            // Match the stock menu's mono cue level (measured from live A/B
++            // against the same menu with no input) without overtaking game audio.
++            pcm.push_back(static_cast<std::int16_t>(std::clamp(mix * 3 / 4, -32768, 32767)));
 +        }
 +    }
 +    return {};

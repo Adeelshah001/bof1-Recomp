@@ -793,5 +793,6 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   guest frames normally, 120 with virtual R2 held, 30 after release, and 0
   while L2 had the menu open. Jitter did not retoggle. Widescreen writes the
   existing preference, and latched fast-forward works after closing. The two
-  generated mono cues passed local buffer checks. Windows host/runtime sources
-  passed MinGW syntax checks; real Windows/controller/audio smoke remains.
+  generated mono cues passed local buffer checks and real stock-menu A/B
+  checks for pitch and audible duration. Windows host/runtime sources passed
+  MinGW syntax checks; real Windows/controller/audio smoke remains.
