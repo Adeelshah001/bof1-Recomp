@@ -59,8 +59,10 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   implements other scoped tasks. Muse does not own or run QA.
   **All agents' check-in:** Check the shared BOF1R Drive folder and GitHub
   repo/board at the top of every hour (Toronto time), starting December 3
-  at 6:00 p.m., then 7:00 p.m., 8:00 p.m., and hourly thereafter. Dots
-  coordinates handoffs; Muse owns fixes, and Gemini owns QA.
+  at 6:00 p.m., then 7:00 p.m., 8:00 p.m., and hourly thereafter. This is a
+  temporary stabilization cadence. Only Adeel decides when to change it
+  or restore the default; do not change it automatically. Dots coordinates
+  handoffs; Muse owns fixes, and Gemini owns QA.
 - Dots leads larger implementations and cross-platform integration, starting
   with Improved 2.2 regional parity. When a feedback fix overlaps a Dots
   feature, Muse keeps package ownership; Dots coordinates the affected fix
