@@ -21,8 +21,8 @@ TABLES = {
            [0x1E1FB8, 0x2B5310], 0x84020),
 }
 EXPECTED = {
-    'eu': 'f852def81c47dcea8621b5e315dc07ff5a81dea7',
-    'jp': 'b30e879e0cd22f1d9c7ab22d357c4e7e3e459e29',
+    'eu': '69bd3abeac52731fcc36a4b3a5b6432c716eb9aa',
+    'jp': '766c090fb325ad3528f2d2f59068b0513d87198b',
 }
 
 
@@ -70,6 +70,32 @@ def adjust_fusion_ap(rom, tables):
             rom[first + row * 16] = cost
 
 
+ENEMY_TABLE = {'eu': 0x3976D0, 'jp': 0x2B2FBC}
+# Row, field offset, stock bytes, exact Improved 2.2 bytes.
+ENEMY_EDITS = (
+    (26, 16, b"\x11", b"\x22"),
+    (49, 10, b"\x03", b"\x06"),
+    (49, 15, b"\x5f", b"\x7f"),
+    (66, 9, b"\xa0\x0f", b"\x70\x17"),
+    (66, 15, b"\x61", b"\x81"),
+    (76, 10, b"\x05", b"\x0a"),
+    (79, 15, b"\x32\x11\x28", b"\x46\x28\x46"),
+    (81, 15, b"\x78\x64", b"\xb8\x99"),
+    (88, 15, b"\x2a", b"\x54"),
+    (121, 9, b"\x2c\x00", b"\xbc\x02"),
+    (121, 15, b"\x20\x0f\x23", b"\x40\x40\xc3"),
+)
+
+
+def adjust_enemies(rom, table):
+    for row, field, stock, improved in ENEMY_EDITS:
+        offset = table + row * 31 + field
+        end = offset + len(stock)
+        if rom[offset:end] != stock:
+            raise ValueError('Unexpected stock enemy record.')
+        rom[offset:end] = improved
+
+
 def identify(path):
     wanted = {}
     if path.suffix.lower() == '.zip':
@@ -114,6 +140,7 @@ def regional_preview(stock, region):
     adjust_equipment_class(out, *equipment)
     adjust_equipment_prices(out, equipment)
     adjust_fusion_ap(out, FUSION_AP[region])
+    adjust_enemies(out, ENEMY_TABLE[region])
     adjust(growth, parameters['growth'], 7)
 
     xp = bytearray()
