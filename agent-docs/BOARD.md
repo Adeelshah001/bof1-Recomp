@@ -66,9 +66,30 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
 | 5 | Recomp Menu | active | 90 | — | Dots | — | Menu merged in [PR #2](https://github.com/Adeelshah001/bof1-Recomp/pull/2); localized menu, version footer and update check merged in [PR #4](https://github.com/Adeelshah001/bof1-Recomp/pull/4). Real Linux visuals verified in all four languages. Native controller/audio QA remains. |
 | 6 | Mac port | active | 60 | — | Dots | 7 | Omni macOS package, launcher smoke and synthetic native builds passed on Apple Silicon and Intel. Real-ROM gameplay, Finder/controller/audio QA pending. |
 | 7 | Omni launcher | active | 70 | — | Dots | — | Three isolated profiles, JP level-99 fix and stable update flow merged in PR #4. Linux boots and synthetic upgrade verified. EU/JP equipment and shop prices pass guest tests in draft PR #5; live equip/shop and Apple Silicon CI still gate merge. Spell-learning levels and fusion AP follow; full parity and live upgrade QA remain. See [Omni QA](OMNI_QA.md). |
-| 8 | Language pipeline | active | 60 | — | Dots | 7 (selector) | Official English, French, German, and Japanese selector and localized menu are on main. EU locales share the same save; cross-region switches load separate saves. Full regional playthroughs and expansion beyond the official languages remain open. |
+| 8 | Language pipeline | active | 60 | — | Dots | 7 (selector) | Official English, French, German, and Japanese selector and localized menu are on main. EU locales share the same save; cross-region switches load separate saves. Full regional playthroughs remain open. Cross-variant language support and new packs are tracked separately below. |
+| 8.1 | Official languages across all variants | planned | 0 | — | Dots | 8 | Extract and map official text, fonts and localized game art from each supported ROM. Run English, French, German and Japanese on any USA, EU or JP build, without switching gameplay profile or save slot. Verify all 12 combinations. |
+| 8.2 | Faithful localization packs | planned | 0 | — | Dots | 8.1 | Create full dialogue, font, HUD and UI packs for up to 14 of the most widely spoken languages. Verify each pack in the actual game on all three variants. See [scope and reference](#language-expansion-scope). |
 | 9 | Full-game verification & polish | planned | 0 | — | Gemini | 8 | Full playthrough on real Windows: all areas, battles, save/load, endings; fix list fed back as fix tasks |
 | 10 | v1.0 final release | planned | 0 | v1.0 | Muse | 9 | The complete recomp: all tasks above done, packaged for Windows/Linux/Mac |
+
+## Language expansion scope
+
+- **8.1: Official language portability.** Map dialogue, menus, item and
+  spell names, text controls, glyphs and text-bearing tiles from the USA,
+  European and Japanese variants. Decouple language choice from the gameplay
+  profile and saves. Keep the clean-ROM-only install requirement and confirm
+  how cross-region assets can be provided without shipping raw ROM extracts.
+- **8.2: New localization packs.** Confirm the speaker-count metric and
+  language shortlist before implementation. Recreate the original game's
+  visual style and behavior for translated dialogue, HUD and menus. Include
+  matching glyphs and text-bearing tiles; support shaping, reading direction,
+  and wrapping where needed. Require native-speaker review, live captures
+  and checks for clipping, missing glyphs and untranslated screens. Ship
+  only assets cleared for redistribution or generated locally.
+- Technical reference: [Matthew Stanley, Decomps & Recomps in 2026](https://1379.tech/decompilation-vs-recompilation-wrong-questions/#going-beyond-the-rom).
+  Evaluate its approach for BOF1R: verify the expected data per ROM revision,
+  replace locale assets at runtime, and let the original game render them
+  where feasible. Do not write to the player's input ROM.
 
 ## Backlog (unscheduled — no ID until the user assigns one)
 - Empty as of 2026-12-03: both former backlog items were promoted into
