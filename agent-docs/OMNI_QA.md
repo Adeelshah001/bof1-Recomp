@@ -65,7 +65,7 @@ past an actor's XP table (4,000 guest routine cases verified).
 Playtest the latest `main` build or most recent release each morning. Record
 which you used, the exact commit or release tag, and the platform, and put
 the feedback package in the shared Drive. Regional parity changes from
-[PR #5](https://github.com/Adeelshah001/bof1-Recomp/pull/5) are staged on `main`.
+[PR #5](https://github.com/Adeelshah001/bof1-Recomp/pull/5) are staged on `main`, including the Gobi recruitment follow-up in [PR #7](https://github.com/Adeelshah001/bof1-Recomp/pull/7).
 Use fresh installs for both Europe and Japan, with a clean ROM only. Keep
 existing installations and saves untouched. Draft builds are not stable
 release updates.

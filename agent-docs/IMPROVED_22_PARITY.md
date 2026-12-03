@@ -47,6 +47,27 @@ level, XP, and the level-up announcement with exact USA Improved 2.2. Leave
 this open for Adeel or Gemini when a suitable save is available. Continue
 other parity work without waiting for a save.
 
+## Gobi recruitment draft QA handoff
+
+This separate follow-up to PR #5 applies only the original donor's ten
+changed bytes in Gobi's starting record. It changes level 15 to 22,
+current/max HP from 90 to 120, current/max AP from 48 to 30, XP to 27,000,
+and three additional starting fields. It does not change scripted
+recruitment, saves, or the corrected XP tables. It depends on PR #5;
+do not include this in the current PR #5 equipment/fusion/enemy QA build.
+
+Earlier in-memory overlay checks matched the native initializer in all
+three variants. Candidate validation is pending with Gemini. On a fresh
+EU/JP install, check the preparation output and verify that the regional
+ROM differs from the previous preview at only the ten Gobi offsets. For
+the native initializer, compare actor 4 fields against the pinned USA
+Improved donor (entrypoints USA 0x08040AD0, EU 0x080734DC, JP 0x08040A08).
+Preserve all other actor rows and the approved XP correction. If a
+compatible pre-join save is available, confirm level, HP, AP and XP in
+normal gameplay; do not seek out a save just for this test. At 27,000 XP
+the corrected level-23 threshold is 27,391; exact threshold handling
+should not be inferred from the comparison alone.
+
 ## Next gates
 
 1. Map the remaining recruitment and Gobi changes. Verify gameplay and

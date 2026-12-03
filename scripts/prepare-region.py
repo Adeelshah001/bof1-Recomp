@@ -21,8 +21,8 @@ TABLES = {
            [0x1E1FB8, 0x2B5310], 0x84020),
 }
 EXPECTED = {
-    'eu': '69bd3abeac52731fcc36a4b3a5b6432c716eb9aa',
-    'jp': '766c090fb325ad3528f2d2f59068b0513d87198b',
+    'eu': 'a261a079b51c88459590cdd4926be1aebc20b27f',
+    'jp': '30395f34276eb24fb94c569fce0543354c7bfdea',
 }
 
 
@@ -96,6 +96,24 @@ def adjust_enemies(rom, table):
         rom[offset:end] = improved
 
 
+GOBI_RECORD = {'eu': 0x2F591E, 'jp': 0x22D9CA}
+# Exact USA Improved 2.2 recruitment fields, not the XP threshold table.
+GOBI_EDITS = (
+    (0x0A, 15, 22),
+    (0x0C, 90, 120), (0x0E, 90, 120),
+    (0x10, 48, 30), (0x12, 48, 30),
+    (0x14, 0x5C, 0x78), (0x15, 0x44, 0x69),
+    (0x17, 35, 45), (0x18, 40, 50), (0x1A, 32, 25),
+)
+
+
+def adjust_gobi_recruitment(rom, record):
+    for field, stock, improved in GOBI_EDITS:
+        if rom[record + field] != stock:
+            raise ValueError('Unexpected stock Gobi recruitment record.')
+        rom[record + field] = improved
+
+
 def identify(path):
     wanted = {}
     if path.suffix.lower() == '.zip':
@@ -141,6 +159,7 @@ def regional_preview(stock, region):
     adjust_equipment_prices(out, equipment)
     adjust_fusion_ap(out, FUSION_AP[region])
     adjust_enemies(out, ENEMY_TABLE[region])
+    adjust_gobi_recruitment(out, GOBI_RECORD[region])
     adjust(growth, parameters['growth'], 7)
 
     xp = bytearray()
