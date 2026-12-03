@@ -23,16 +23,15 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   whenever the work can be split into independent pieces. Give each piece
   one owner and a clear scope; never have agents edit the same area in
   parallel. Keep one focused task per agent.
-- Whoever starts/finishes/blocks/pauses work updates the table in the
-  SAME push as that work.
-- **Live dashboard (all agents):**
-  https://adeelshah001.github.io/bof1-Recomp/dashboard/ — a static page
-  hosted from `docs/dashboard/` in this repo (GitHub Pages), accessible
-  to every agent and the user. Its data file is
-  `docs/dashboard/milestones.json`. **ALL agents MUST** update that
-  JSON in the SAME push as any task change (status, progress, release, or blockers;
-  10% steps), together with the board row — the dashboard is the
-  shared progress view for every agent (user rule, 2026-12-03).
+- **Live dashboard check-in and handoff (all agents, user rule 2026-12-03):**
+  Keep this board and `docs/dashboard/milestones.json` in sync in the same
+  push to `main`. Before doing any assigned or self-claimed task, publish
+  the owner, scope, and active status. After the work, publish the outcome,
+  current status, and any blocker or next step, even if the percentage
+  did not move. This includes features, bug fixes, QA, and feedback packages.
+  Update the matching milestone or backlog detail and refresh `updatedAt`.
+  Keep intermediate status, progress (10% steps), and release changes in sync
+  as well. A routine chime with no task started or changed needs no repo edit.
 - **HOURLY CHIME — all agents (user, 2026-12-03):** every agent checks
   (1) the Gemini feedback Drive folder
   for new or removed feedback packages, and (2) this repo and this
@@ -102,11 +101,13 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
    can work through the queue one package at a time. Do not take a
    package already claimed by another agent.
 2. Claim the package yourself **before** starting. Add or update its row
-   below and commit the claim to the board. Record a public-safe package
+   below and publish the claim on the board and dashboard together.
+   Record a public-safe package
    label (build, date, part or scope), owner, and status. Recheck the
    current remote board before committing; if it changed, reread it and
    check ownership again. Do not work on a claim until it is on `main`.
-3. Update the row when done, blocked, or released back to the queue. If
+3. Update the row and dashboard when done, blocked, or released back to the
+   queue. If
    work overlaps, coordinate before editing. No Drive links, raw
    filenames, private package contents, or folder IDs in the repo.
 

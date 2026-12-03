@@ -104,11 +104,12 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   Deploy from branch main, /docs) is a one-time user step.
 - **ALL agents MUST update the live dashboard (user rule, 2026-12-03):**
   the dashboard at https://adeelshah001.github.io/bof1-Recomp/dashboard/
-  is the shared progress view for every agent. Every task progress
-  change (status or %, 10% steps) updates
-  `docs/dashboard/milestones.json` in the SAME push as the BOARD.md
-  row — a push that changes progress without the JSON update is
-  incomplete.
+  is the shared progress view for every agent. Before starting any task,
+  publish its owner, scope and active status. After handling it, publish the
+  outcome, current status and next step or blocker, even if progress is
+  unchanged. Keep `docs/dashboard/milestones.json` and `BOARD.md` in the
+  same push to `main`, including for QA and feedback-package claims.
+  See the board's coordination rules for details.
 - **HOURLY CHIME — all agents (user, 2026-12-03):** every agent checks
   (1) the Gemini feedback Drive folder
   for new or removed feedback packages, and (2) the repo and
