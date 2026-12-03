@@ -2,8 +2,12 @@
 - The title screen and all in-game menus are now widescreen
 - Fixed the black margin flash when scrolling on the overworld
 - Fixed the title screen's wide margins popping in and out during fades
-- Fixed the update check hanging when offline or on a flaky network — it now gives up within 5 seconds
+- Hardened update checks on offline or flaky connections
 - Fixed the updater keeping the old checksum file after an update, and tool files under preparation/ not updating
 - Quick Save and SRAM saves are now fully pre-compiled, with no first-use hitches
 - Sound mixer safety fix (no audible change)
 - Fixed installing and updating on Windows when the game folder's name has accented or other non-English characters
+- Omni supports installing from the USA, European, and Japanese GBA ROMs on Windows, Linux, and macOS. Europe and Japan are previews with partial Improved changes.
+- The Recomp Menu follows the game language: English, French, German, or Japanese. It also shows the current version and lets you check for updates without quitting.
+- Stable Omni installs can activate a verified update on startup without replacing existing saves, settings, or mods.
+- Fixed backward XP thresholds in Improved and the incorrect level-99 XP display in the Japanese version.

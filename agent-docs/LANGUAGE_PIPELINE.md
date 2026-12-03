@@ -1,8 +1,15 @@
 # Language pipeline feasibility (#8)
 
-**USA, Europe and Japan have verified extraction samples. Official region support is not implemented.**
-The first slice covers text and fonts only, not HUD artwork or portraits.
-The shipping BOF1R runtime is still pinned to the Improved USA profile.
+**Status after [PR #4](https://github.com/Adeelshah001/bof1-Recomp/pull/4):**
+Omni on main recognizes USA, Europe, and Japan. English, French, German,
+and Japanese are playable through the corresponding profiles; the Recomp
+Menu follows the selected language. Europe and Japan are partial Improved
+previews, not a port of the complete USA IPS. Regional save files remain
+separate. See [Omni QA](OMNI_QA.md) for setup and remaining playtests.
+
+The sections below document earlier extraction and prototype evidence.
+They are not a list of currently disabled profiles. The extraction sample
+covers menus, fonts, and bounded story data, not a full asset/script dump.
 
 ## USA proof
 
@@ -38,13 +45,13 @@ offset profiles only.
 
 ## Initial supported-language inventory (extraction only)
 
-| Locale | Game ROM | Asset evidence | Ready in shipping Recomp? |
+| Locale | Game ROM | Asset evidence | Project status after PR #4 |
 |---|---|---|---|
-| English (USA) | ABFE Improved 2.2 | Existing runtime plus USA font/menu/story sample | Yes, current default |
-| English (Europe) | ABFX | Original selector, opening dialogue, 1,792 indexed story pointers, shared Latin font | No, separate regional build needed |
-| French (Europe) | ABFX | Original selector, opening dialogue, 1,792 indexed story pointers, accent glyphs | No |
-| German (Europe) | ABFX | Original selector, opening dialogue, 1,792 indexed story pointers, umlaut glyphs | No |
-| Japanese (Japan) | ABFJ | 23 pointer-backed or bounded original menu labels; 60 matching used glyphs | No; kanji and dialogue still pending |
+| English (USA) | ABFE Improved 2.2 | Existing runtime plus USA font/menu/story sample | Existing Improved profile |
+| English (Europe) | ABFX | Original selector, opening dialogue, 1,792 indexed story pointers, shared Latin font | Omni regional preview |
+| French (Europe) | ABFX | Original selector, opening dialogue, 1,792 indexed story pointers, accent glyphs | Omni regional preview |
+| German (Europe) | ABFX | Original selector, opening dialogue, 1,792 indexed story pointers, umlaut glyphs | Omni regional preview |
+| Japanese (Japan) | ABFJ | 23 pointer-backed or bounded original menu labels; 60 matching used glyphs | Omni regional preview; full dialogue extraction still pending |
 
 Exact ABFX ROM SHA-1: `fdc7e7b6ab680229dcd159eb4dd7d1967b9e88ee`.
 Exact ABFJ ROM SHA-1: `b09dc97ab42f5e32dc6254d09b0b195295b24932`.
@@ -136,7 +143,7 @@ slot on a fresh launch and reached the same opening dialogue, with
 identical resulting frames and the save files unchanged. This covers new
 slot creation and reload, not mid-game save compatibility or Windows.
 
-## Wiring and selector gates
+## Historical wiring and selector gates
 
 1. Whole-ROM region profiles are preferable to inserting European or Japanese
    asset pointers into the USA build. Compile and boot clean ABFX with no
@@ -190,7 +197,7 @@ Improved 2.2 bug: sampled weapon eligibility and lower growth agree with
 the author's stated goals; USA dialogue pointers, location labels, and
 equipment-name references passed structure checks. A separate JP
 retail UI bug is verified: its level-99 status helper reads outside the
-character's XP row; USA already substitutes text at the cap. The JP
-display needs a targeted guard before enabling that profile. Reports
+character's XP row; USA already substitutes text at the cap. PR #4 adds the JP guard and verifies the level-99 display; see
+[Omni QA](OMNI_QA.md). Reports
 involving the final boss or an individual damage limit in newer patch
 versions were not reproduced in 2.2 and are not patched here.

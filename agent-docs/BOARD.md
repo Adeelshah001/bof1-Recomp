@@ -7,12 +7,12 @@ dead ends live in `PROJECT_MEMORY.md`, this board is the current truth.
 Muse's live dashboard mirrors the task table for the user.
 
 ## The project
-Breath of Fire (GBA, Improved-patched USA ROM) statically recompiled to
-native Windows/Linux executables — GBARecomp/mstan v0.4.1 (pin c1a5fda).
-284×160 widescreen (native 240 + 22px/side) in field and battles. ONE
-build and ONE exe: `BOF1R.exe` compiles the game on the player's machine,
-then the same exe is the game. No ROMs/BIOS/exes/saves in this repo —
-players supply their own legally obtained copies.
+Breath of Fire (GBA) statically recompiled with GBARecomp/mstan v0.4.1
+(pin c1a5fda). The USA Improved profile has 284×160 widescreen in field and
+battles. Omni stays installed and compiles separate USA, Europe, and Japan
+profiles on Windows, Linux, and macOS. Europe and Japan are partial Improved
+previews and retain their native viewport. Players supply their own ROMs;
+the repository does not contain game ROMs, BIOS dumps, executables, or saves.
 
 ## Coordination rules
 - Dots manages this board and coordinates cross-agent work.
@@ -34,6 +34,12 @@ players supply their own legally obtained copies.
   the user cuts ONE release that folds them all in (e.g. tasks 3.7 + 4
   ship together as v0.4). docs/release-notes.md always holds the folded
   changelog for the next release.
+- Before every push or pull, check the current remote ref, local changes,
+  and overlapping work on this board or in open PRs. Preserve parallel work.
+- Gemini playtests daily and puts feedback packages in the shared BOF1R
+  Drive folder. Muse picks up the packages and owns those fixes. Dots
+  checks Drive and the repo hourly, coordinates the board, and works on
+  separate tasks unless Adeel reassigns them.
 - Bulk pushes and pulls are the norm (user-set 2026-12-03).
 - Validation standard: code check AND pixel-measured visual check;
   Windows parity checked from Linux as far as possible; builds are
@@ -52,10 +58,10 @@ players supply their own legally obtained copies.
 | 4 | Widescreen title screen + in-game menus | complete | 100 | v0.4 | Muse | 3.7 | On main 2026-12-03; title + file select + all menus 284 wide (mirror-continued art, centre 0 px vs native); package v0.4.0 verified + smoke 0 px; tag pending (user) |
 | 4.2 | v0.4 staged feedback fixes | planned | 0 | — | Muse | 3.8 | Gemini's two v0.4-staged packages (3e3c354 unified + ccc4e05) already downloaded from the Drive folder. Muse owns this round: starts when 3.8 lands, then triage + fixes, same pattern as 3.7 |
 | 4.5 | Widescreen scripted battle scenes | planned | 0 | — | Muse | 4 | Wire the 23 scripted-only scenes (looks 85..107) via their 54 scripted call sites; needs a call-site trace |
-| 5 | Recomp Menu | active | 90 | — | Dots | — | Merged in [PR #2](https://github.com/Adeelshah001/bof1-Recomp/pull/2). Real Linux gameplay and virtual controller verified with the widescreen fixes intact. Windows x64 cross-linked; native controller/audio smoke pending. |
-| 6 | Mac port | active | 40 | — | Dots | 7 | Omni macOS source package and Apple Silicon/Intel CI wired together. Native guest gameplay and Finder/controller/audio QA pending. |
-| 7 | Omni launcher | active | 60 | — | Dots | — | Three exact region profiles in the Omni preview; each keeps its own saves and build. JP level-99 fix passed real guest routine tests. EU/JP Improved parity remains partial. See [Omni QA](OMNI_QA.md). |
-| 8 | Language pipeline | active | 60 | — | Dots | 7 (selector) | Recomp Menu selects official English, French, German, and Japanese through Omni. EU locales share regional saves; JP/USA use their own region saves. Integrated-platform and populated-save QA are tracked in [Omni QA](OMNI_QA.md). |
+| 5 | Recomp Menu | active | 90 | — | Dots | — | Menu merged in [PR #2](https://github.com/Adeelshah001/bof1-Recomp/pull/2); localized menu, version footer and update check merged in [PR #4](https://github.com/Adeelshah001/bof1-Recomp/pull/4). Real Linux visuals verified in all four languages. Native controller/audio QA remains. |
+| 6 | Mac port | active | 60 | — | Dots | 7 | Omni macOS package, launcher smoke and synthetic native builds passed on Apple Silicon and Intel. Real-ROM gameplay, Finder/controller/audio QA pending. |
+| 7 | Omni launcher | active | 70 | — | Dots | — | Three isolated profiles, JP level-99 fix and stable update flow merged in PR #4. Linux boots and synthetic upgrade verified. Next independent parity slice: verify equipment eligibility in EU/JP; broader Improved parity and live upgrade QA remain. See [Omni QA](OMNI_QA.md). |
+| 8 | Language pipeline | active | 60 | — | Dots | 7 (selector) | Official English, French, German, and Japanese selector and localized menu are on main. EU locales share the same save; cross-region switches load separate saves. Full regional playthroughs and expansion beyond the official languages remain open. |
 | 9 | Full-game verification & polish | planned | 0 | — | Gemini | 8 | Full playthrough on real Windows: all areas, battles, save/load, endings; fix list fed back as fix tasks |
 | 10 | v1.0 final release | planned | 0 | v1.0 | Muse | 9 | The complete recomp: all tasks above done, packaged for Windows/Linux/Mac |
 
@@ -73,8 +79,8 @@ players supply their own legally obtained copies.
   polish fixes.
 - v0.3.5 (2026-12-02) — native mixer (full-speed pacing), 56D4 heal fix.
 - v0.4 — staged on main (tasks 3.7 + 4 + the title pop-in fix + the
-  v0.3.7-feedback round fixes, folded
-  into one release per the staging policy); notes on main
+  v0.3.7-feedback round fixes, plus Omni and the localized Recomp Menu,
+  folded into one release per the staging policy); notes on main
   (docs/release-notes.md); tag is the user's step. There is no v0.3.7
   release — its changes ship inside v0.4. v0.3.5 installs auto-update
   straight to v0.4.
@@ -82,8 +88,9 @@ players supply their own legally obtained copies.
   a single ## Changelog heading, nothing else.
 
 ## Current technical state (headline facts)
-- Coverage FULLY_STATIC in normal play: 0 interpreted instructions,
+- USA coverage FULLY_STATIC in the verified playtest: 0 interpreted instructions,
   0 ROM misses (incl. Quick Save path, verified 2026-12-03).
+  EU/JP preview builds may use interpreter fallback.
 - Sound: BOF-specific native mixer (src/native_mixer.h), byte-exact vs
   the interpreted mixer; kill switch GBARECOMP_BOF1R_NATIVE_MIXER.
   The framework's mp2k_native_mix does NOT fit this driver — do not
@@ -104,12 +111,13 @@ players supply their own legally obtained copies.
 - Trimmed package's edited start_bof1r_recomp.ps1 portable branches
   never ran on real PowerShell — wants one user-side Windows run when
   the next release is cut.
-- Gemini playtest of v0.3.7 (audio/pacing/updater) — not yet run.
+- Gemini playtest of the next tagged build: controller/audio, updates,
+  and regional save/reload. Existing staged feedback remains with Muse (4.2).
 
 ## Standing rules (short form — full text in PROJECT_MEMORY.md)
-- One build, one exe; git work on local disk only (Drive sync serves
-  stale git); never delete anything in the user's Drive project without
-  explicit permission; shared notes folder is agent-docs.
+- Omni is the persistent entry point; git work on local disk only (Drive
+  sync serves stale git). Never delete anything without Adeel's explicit
+  permission. Shared notes are in agent-docs.
 - Ponytail (full) + multi-agents for all development steps; one focused
   task at a time unless the user directs otherwise.
 - Save states allowed for TESTING only; shipped game has them removed.
