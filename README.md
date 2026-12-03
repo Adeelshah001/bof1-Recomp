@@ -6,7 +6,7 @@
 </p>
 <p align="center">A Windows and Linux PC recompilation of Breath of Fire for the Game Boy Advance.</p>
 <p align="center"><a href="https://github.com/Adeelshah001/bof1-Recomp/releases/latest"><strong>Download the latest release</strong></a></p>
-<p align="center"><a href="https://adeelshah001.github.io/bof1-Recomp/dashboard/"><strong>Live development dashboard</p>
+<p align="center"><a href="https://adeelshah001.github.io/bof1-Recomp/dashboard/"><strong>Live development dashboard</strong></a> — milestones, builds and progress.</p>
 <p align="center"><a href="https://ko-fi.com/adeelshah"><img src="Ko-fi%20banner.png" alt="Support me on Ko-fi" width="300"></a></p>
 
 ## Features
