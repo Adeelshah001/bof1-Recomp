@@ -16,6 +16,11 @@ activate = api["prepare_activation"]
 target, launcher = api["platform_asset"]()
 assert target == "linux-x86_64", "This fixture uses the Linux shell build route."
 
+with patch.dict(os.environ, {"DISPLAY": ":fixture"}, clear=True):
+    with patch.dict(api["dialog"].__globals__, subprocess=Mock(run=Mock(return_value=Mock(returncode=0)))):
+        with patch("shutil.which", return_value="/fixture/zenity"):
+            assert api["dialog"]("update available", ask=True)
+
 tag = "v0.4.1"
 asset = f"BOF1R-{tag}-{target}.zip"
 url = f"{api['GH']}/{tag}"

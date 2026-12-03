@@ -7,6 +7,7 @@ import runpy
 import subprocess
 import sys
 import tempfile
+import tomllib
 import zipfile
 from unittest.mock import MagicMock, Mock, patch
 
@@ -71,6 +72,10 @@ for supplied in (arg for arg in sys.argv[1:] if arg != "--require-bundled-improv
             assert path.name != "gba_bios.bin" and "game-data" not in path.parts
             with archive.open(root + name) as stream:
                 assert hashlib.file_digest(stream, "sha256").hexdigest() == digest, name
+        runtime = archive.read(root + "preparation/gbarecomp/src/runtime/runtime.cpp")
+        for region, index in (("eu", 1), ("jp", 2)):
+            identity = tomllib.loads(archive.read(root + f"profiles/{region}.toml").decode())["identity"]["sha1"]
+            assert f'rom_sha1 == "{identity}" ? {index} :'.encode() in runtime, region
         boot = root + ("BOF1R.command" if macos else "BOF1R.exe")
         with archive.open(boot) as stream:
             magic = b"MZ" if windows else b"#!" if macos else b"\x7fELF"

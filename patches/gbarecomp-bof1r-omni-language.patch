@@ -19,8 +19,8 @@
  
      const bool improved_usa = rom_sha1 == bof1r_xp::kOriginalSha1;
 +    const int bof_region = improved_usa ? 0 :
-+        rom_sha1 == "d9bb52ebb9786f8abde340ab6b75a6064da921a0" ? 1 :
-+        rom_sha1 == "a00e4d8843cc9adfd87dce9925a448921d576ea2" ? 2 : -1;
++        rom_sha1 == "a261a079b51c88459590cdd4926be1aebc20b27f" ? 1 :
++        rom_sha1 == "30395f34276eb24fb94c569fce0543354c7bfdea" ? 2 : -1;
      if (improved_usa && !netplay) {
          // Keep the verified input file untouched; replay and cache identity
          // must describe the effective bytes the guest actually executes.
