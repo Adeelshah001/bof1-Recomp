@@ -26,7 +26,9 @@ Update rules:
 
 ## Current handoffs (2026-12-03)
 - [Board](BOARD.md): Dots leads major implementation and integration, including
-  regional Improved 2.2 parity. Gemini produces split feedback packages.
+  regional Improved 2.2 parity. Gemini produces feedback packages for any
+  available agent, not for named agents. Each agent can hold only one
+  active package at a time.
   Dots and Muse use the shared board queue: claim before starting, verify
   and fix the claimed scope, and pick the next available package once free.
   Muse handles available feedback first unless Adeel changes priorities.

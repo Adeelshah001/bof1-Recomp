@@ -63,7 +63,8 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
 - Before every push or pull, check the current remote ref, local changes,
   and overlapping work on this board or in open PRs. Preserve parallel work.
 - Gemini runs routine playtests and posts separate feedback packages to the
-  shared Drive so Dots and Muse can verify and fix them independently.
+  shared Drive. Packages are not tailored to or preassigned to either
+  Dots or Muse; whichever agent is free can claim an available package.
   During stabilization Gemini playtests on the temporary hourly cadence.
   For Muse, available feedback packages take priority over assigned
   features unless Adeel explicitly changes the priority.
@@ -94,10 +95,11 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
 
 ## Gemini feedback queue
 
-1. During each hourly check, inspect Drive and the board for unclaimed
-   packages. Dots or Muse normally takes one available package and can
-   claim the next after finishing. If Adeel prioritizes one agent's
-   feature or other work, the other can claim both. Do not take a
+1. During each hourly check, look for unclaimed packages on Drive and
+   the board. **One active package per agent, including blocked packages
+   that remain claimed.** Finish or release the current package before
+   claiming another. If one agent is on priority feature work, the other
+   can work through the queue one package at a time. Do not take a
    package already claimed by another agent.
 2. Claim the package yourself **before** starting. Add or update its row
    below and commit the claim to the board. Record a public-safe package
