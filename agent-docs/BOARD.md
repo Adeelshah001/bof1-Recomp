@@ -29,6 +29,11 @@ players supply their own legally obtained copies.
   paused / planned / blocked.
 - A task is complete when its work is on main and verified — a release
   tag is a separate, user-side step.
+- Release policy (user, 2026-12-03): finished features STAGE on main
+  without an explicit version number. When enough changes have staged,
+  the user cuts ONE release that folds them all in (e.g. tasks 3.7 + 4
+  ship together as v0.4). docs/release-notes.md always holds the folded
+  changelog for the next release.
 - Bulk pushes and pulls are the norm (user-set 2026-12-03).
 - Validation standard: code check AND pixel-measured visual check;
   Windows parity checked from Linux as far as possible; builds are
@@ -42,14 +47,14 @@ players supply their own legally obtained copies.
 | 1 | Gemini polish fixes | complete | 100 | v0.3 | Muse | — | Overworld wrap strip, margin flash, battle cleanups, Linux launcher |
 | 2 | Auto-update + trimmed package | complete | 100 | v0.3 | Muse | 1 | DWG2-style self-update; Windows ZIP 340→~118 MB |
 | 3 | Native mixer hook | complete | 100 | v0.3.5 | Muse | 2 | BOF-specific native mixer; byte-exact A/B; 82M→0 interpreted insns |
-| 3.7 | v0.3.5 feedback fixes | complete | 100 | v0.3.7 | Muse | 3 | On main (7d2f7ac); tag pending (user). Updater hardening + shared ≤5s offline budget; scroll flash fixed; Quick Save/SRAM statics; mixer wraparound fix |
+| 3.7 | v0.3.5 feedback fixes | complete | 100 | v0.4 (folded) | Muse | 3 | On main (7d2f7ac); ships folded into the v0.4 release (no separate v0.3.7 tag). Updater hardening + shared ≤5s offline budget; scroll flash fixed; Quick Save/SRAM statics; mixer wraparound fix |
 | 3.8 | Field frontier mask fix | planned | 0 | — | Muse | 3.7 | Grass sliver + Camlan bar: per-column mask in the framework renderer (see Known open) |
 | 4 | Widescreen title screen + in-game menus | complete | 100 | v0.4 | Muse | 3.7 | On main 2026-12-03; title + file select + all menus 284 wide (mirror-continued art, centre 0 px vs native); package v0.4.0 verified + smoke 0 px; tag pending (user) |
 | 4.5 | Widescreen scripted battle scenes | planned | 0 | — | Muse | 4 | Wire the 23 scripted-only scenes (looks 85..107) via their 54 scripted call sites; needs a call-site trace |
-| 5 | Recomp Menu | active | 90 | — | Dots | — | Independent of #4 and releases. Native ROM art/cues and two settings implemented; Linux real-ROM and virtual controller checks passed, Merged in PR #2; cloud Linux integration passed. Windows x64 cross-linked; native controller/audio smoke pending. |
-| 6 | Mac port | paused | 20 | — | Dots | 7 | [Apple Silicon compile/link passed](MAC_PORT.md) with synthetic CI inputs. Enable the port after the Windows/Linux Omni launcher; keep the same ROM import and setup flow. |
-| 7 | Omni launcher | active | 10 | — | Dots | — | Windows/Linux first. Detect the ROM by hash, verify region-specific Improved patches, isolate saves and builds, then reuse the same flow on Mac. EU and JP patch parity gates availability. |
-| 8 | Language pipeline | active | 20 | — | Dots | 7 (selector) | [USA/EU/JP extraction inventory verified](LANGUAGE_PIPELINE.md). Stock EU EN/FR/DE booted to localized menus on Linux; release selector waits for patched regional profiles. |
+| 5 | Recomp Menu | active | 90 | — | Dots | — | Independent of #4 and releases. Native ROM art/cues and two settings implemented; Linux real-ROM and virtual controller checks passed, Windows syntax checked. Native Windows smoke test and merge pending. |
+| 6 | Mac port | active | 20 | — | Dots | — | [Apple Silicon compile/link passed](MAC_PORT.md) using synthetic CI inputs. Real gameplay, Intel and packaging remain unverified. |
+| 7 | Omni launcher | planned | 0 | — | Dots | 6 | DWG2-style: every official language release builds/works across all 3 ports |
+| 8 | Language pipeline | active | 20 | — | Dots | — | [USA/EU/JP extraction inventory verified](LANGUAGE_PIPELINE.md). Regional runtime wiring comes before a Recomp Menu selector. |
 | 9 | Full-game verification & polish | planned | 0 | — | Gemini | 8 | Full playthrough on real Windows: all areas, battles, save/load, endings; fix list fed back as fix tasks |
 | 10 | v1.0 final release | planned | 0 | v1.0 | Muse | 9 | The complete recomp: all tasks above done, packaged for Windows/Linux/Mac |
 
@@ -66,9 +71,11 @@ players supply their own legally obtained copies.
 - v0.3 (2026-12-02) — auto-update, trimmed ~118 MB package, Gemini
   polish fixes.
 - v0.3.5 (2026-12-02) — native mixer (full-speed pacing), 56D4 heal fix.
-- v0.3.7 — code on main, notes on main (docs/release-notes.md); tag is
-  the user's step. v0.3 installs auto-update to it (v0.2 needs one
-  manual download; chaining works from v0.3 on).
+- v0.4 — staged on main (tasks 3.7 + 4 + the title pop-in fix, folded
+  into one release per the staging policy); notes on main
+  (docs/release-notes.md); tag is the user's step. There is no v0.3.7
+  release — its changes ship inside v0.4. v0.3.5 installs auto-update
+  straight to v0.4.
 - Release style: DWG2Recomp — a brief, simple bulleted changelog under
   a single ## Changelog heading, nothing else.
 
