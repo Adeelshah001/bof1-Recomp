@@ -95,6 +95,14 @@ def main():
     print(f'pairs: 8238 adds OK ({len(pair_byte)} unique), '
           f'per-look counts match manifest')
 
+    # ---- scripted-only looks: no (MAP_ID, byte) pair, keyed by byte alone ----
+    scripted = sorted((e for e in man if e['n_pairs'] == 0),
+                      key=lambda e: e['byte'])
+    assert len(scripted) == 23, len(scripted)
+    assert len({e['byte'] for e in scripted}) == 23
+    scripted_byte = [e['byte'] for e in scripted]
+    scripted_look = [e['n'] - 1 for e in scripted]
+
     # ---- per-look margins + centre hash, with the PNG gate ----
     margins, hashes = [], []
     checked = 0
@@ -136,6 +144,8 @@ def main():
     L.append('// live battle supplies tiles + palette), and per-look')
     L.append('// centre-window hashes the runtime verifies before')
     L.append('// engaging authored margins (mirror fallback otherwise).')
+    L.append('// Plus kScriptedByte/kScriptedLook: byte -> look for the')
+    L.append('// 23 scripted-only looks (no random-encounter pair).')
     L.append('')
     L.append('#include <cstdint>')
     L.append('')
@@ -177,6 +187,20 @@ def main():
     L.append('inline constexpr std::uint8_t kPairLook[kPairCount] = {')
     for i in range(0, len(pair_look), 24):
         L.append('    ' + ','.join(str(v) for v in pair_look[i:i + 24]) + ',')
+    L.append('};')
+    L.append('')
+    L.append('// Scripted-scene table: byte -> look (0-based) for the')
+    L.append('// scripted-only looks (manifest n_pairs == 0), sorted')
+    L.append('// by byte. The byte alone does not identify a scene:')
+    L.append('// the runtime must also verify kCentreHash[look].')
+    L.append(f'inline constexpr int kScriptedCount = {len(scripted_byte)};')
+    L.append('inline constexpr std::uint8_t kScriptedByte[kScriptedCount] = {')
+    for i in range(0, len(scripted_byte), 12):
+        L.append('    ' + ','.join(str(v) for v in scripted_byte[i:i + 12]) + ',')
+    L.append('};')
+    L.append('inline constexpr std::uint8_t kScriptedLook[kScriptedCount] = {')
+    for i in range(0, len(scripted_look), 12):
+        L.append('    ' + ','.join(str(v) for v in scripted_look[i:i + 12]) + ',')
     L.append('};')
     L.append('')
     L.append('}  // namespace battle_looks')

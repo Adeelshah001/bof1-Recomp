@@ -8,6 +8,8 @@
 // live battle supplies tiles + palette), and per-look
 // centre-window hashes the runtime verifies before
 // engaging authored margins (mirror fallback otherwise).
+// Plus kScriptedByte/kScriptedLook: byte -> look for the
+// 23 scripted-only looks (no random-encounter pair).
 
 #include <cstdint>
 
@@ -4435,6 +4437,20 @@ inline constexpr std::uint8_t kPairLook[kPairCount] = {
     23,37,13,32,10,33,27,6,24,17,38,3,81,0,8,12,22,23,37,13,32,10,33,27,
     6,24,17,38,3,75,80,0,8,12,22,23,37,13,32,10,33,27,6,24,17,38,3,0,
     8,12,22,23,37,13,32,10,33,27,6,24,17,38,3,
+};
+
+// Scripted-scene table: byte -> look (0-based) for the
+// scripted-only looks (manifest n_pairs == 0), sorted
+// by byte. The byte alone does not identify a scene:
+// the runtime must also verify kCentreHash[look].
+inline constexpr int kScriptedCount = 23;
+inline constexpr std::uint8_t kScriptedByte[kScriptedCount] = {
+    2,20,25,32,36,42,47,48,49,56,60,75,
+    76,81,82,86,87,88,90,91,93,101,102,
+};
+inline constexpr std::uint8_t kScriptedLook[kScriptedCount] = {
+    85,86,87,88,89,90,91,92,93,94,95,96,
+    97,98,99,100,101,102,103,104,105,106,107,
 };
 
 }  // namespace battle_looks
