@@ -49,7 +49,7 @@ players supply their own legally obtained copies.
 | 5 | Recomp Menu | active | 90 | — | Dots | — | Independent of #4 and releases. Native ROM art/cues and two settings implemented; Linux real-ROM and virtual controller checks passed, Windows syntax checked. Native Windows smoke test and merge pending. |
 | 6 | Mac port | active | 10 | — | Dots | — | [Feasibility verified](MAC_PORT.md); Apple Silicon developer build first. Native runner/Mac verification still needed. |
 | 7 | Omni launcher | planned | 0 | — | Dots | 6 | DWG2-style: every official language release builds/works across all 3 ports |
-| 8 | Language pipeline | active | 10 | — | Dots | — | [USA extraction verified](LANGUAGE_PIPELINE.md): 64 glyphs and 87 decoded entries per variant. Full dialogue and official region profiles pending. |
+| 8 | Language pipeline | paused | 10 | — | Dots | — | [USA extraction verified](LANGUAGE_PIPELINE.md). Paused until clean European and Japanese copies are available. |
 | 9 | Full-game verification & polish | planned | 0 | — | Gemini | 8 | Full playthrough on real Windows: all areas, battles, save/load, endings; fix list fed back as fix tasks |
 | 10 | v1.0 final release | planned | 0 | v1.0 | Muse | 9 | The complete recomp: all tasks above done, packaged for Windows/Linux/Mac |
 
