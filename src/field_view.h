@@ -9,13 +9,16 @@
 // stay black even though the ground was loaded there). A half-loaded
 // strip keeps its side closed rather than showing a ragged edge, and a
 // side changes only after the decision holds for a few frames, so edges
-// don't flicker while walking. Title, menus and battles stay boxed.
+// don't flicker while walking. Battles own their margins via
+// battle_view and the title/menu family via menu_view (both called
+// below, before these field rules).
 
 #include <cstddef>
 #include <cstdint>
 
 #include "battle_view.h"
 #include "gba_bus.h"
+#include "menu_view.h"
 #include "gba_ppu.h"
 #include "runtime.h"
 #include "runtime_bus_bridge.h"
@@ -195,6 +198,18 @@ inline void update_field_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
         pending_frames = 0;
         dropping_sides = 0;
         drop_frames = 0;
+        gba::g_ws_pillarbox = false;
+        gba::g_ws_pillarbox_left = false;
+        gba::g_ws_pillarbox_right = false;
+        gba::g_ws_obj_native_clip =
+            frame && frame->view_width > field_view_v2::native_width;
+        return;
+    }
+    // Title / menu family: menu_view owns the margins while its latch
+    // holds (mirrored art continuation instead of pillarboxes).
+    if (menu_view::update_ui_view(frame)) {
+        published_sides = pending_sides = 0;
+        pending_frames = 0;
         gba::g_ws_pillarbox = false;
         gba::g_ws_pillarbox_left = false;
         gba::g_ws_pillarbox_right = false;
