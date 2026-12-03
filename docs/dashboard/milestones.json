@@ -96,7 +96,7 @@
       "version": "v0.4.1"
     },
     {
-      "detail": "EU/JP equipment rules, Soul shop prices, fusion AP, eight enemy rows, and Gobi starting stats shipped in v0.4.2. Gemini owns post-merge gameplay QA. More regional parity work remains. Dec 3 v0.4.2 feedback: Dots is handling Part 1; regional menu and Linux update fixes are on main, and Windows refresh validation is pending. Muse has claimed Part 2.",
+      "detail": "EU/JP equipment rules, Soul shop prices, fusion AP, eight enemy rows, and Gobi starting stats shipped in v0.4.2. Gemini owns post-merge gameplay QA. More regional parity work remains. Dec 3 v0.4.2 feedback: Dots is handling Part 1; regional menu and Linux update fixes are on main, and Dots is checking the Windows refresh fix before integration. Muse has claimed Part 2.",
       "id": "7",
       "progress": 70,
       "status": "active",
@@ -145,5 +145,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-03T23:31:11.076Z"
+  "updatedAt": "2026-12-03T23:32:28.593Z"
 }
