@@ -12,6 +12,7 @@
 #endif
 
 #include "field_view.h"
+#include "native_mixer.h"
 #include "runtime.h"
 #include "title_boot.h"
 #include "update_check.h"
@@ -120,6 +121,12 @@ int main(int argc, char** argv) {
     // (plain launches only — tooling/rig runs pass arguments and are
     // never interrupted). Fail-soft: any problem and the game starts.
     if (argc == 1 && bof1r::update::RunStartupCheck(install, exe_file)) return 0;
+
+    // BOF-specific native mixer (src/native_mixer.h): arms the RAM
+    // dispatch hook that replaces the guest's 0x030054B0 mix loop for
+    // the upcoming run; the runtime clears it when the run returns.
+    // Kill switch: GBARECOMP_BOF1R_NATIVE_MIXER=0.
+    bof1r::mixer::install();
 
     return gbarecomp::run_game(static_cast<int>(args.size()), args.data(), options);
 }
