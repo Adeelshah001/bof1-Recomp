@@ -25,6 +25,10 @@ Update rules:
   the repo — they stay in the working folder, per the no-ROMs rule.)
 
 ## Current handoffs (2026-12-03)
+- [Board](BOARD.md): Dots leads major implementation and integration, including
+  regional Improved 2.2 parity. Muse owns every Gemini feedback package and
+  scoped independent tasks such as 4.5. Route overlap through the board to
+  avoid duplicate edits. Gemini owns playtesting, not fixes.
 - Mac port feasibility and next native test: [MAC_PORT.md](MAC_PORT.md).
 - Local USA text/font proof and next region: [LANGUAGE_PIPELINE.md](LANGUAGE_PIPELINE.md).
 - These tracks begin independently. They are not v0.3.7 release work.

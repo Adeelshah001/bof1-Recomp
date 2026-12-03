@@ -36,10 +36,15 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   changelog for the next release.
 - Before every push or pull, check the current remote ref, local changes,
   and overlapping work on this board or in open PRs. Preserve parallel work.
-- Gemini playtests daily and puts feedback packages in the shared BOF1R
-  Drive folder. Muse picks up the packages and owns those fixes. Dots
-  checks Drive and the repo hourly, coordinates the board, and works on
-  separate tasks unless Adeel reassigns them.
+- Gemini playtests daily and drops feedback packages in the shared BOF1R
+  Drive. Every new feedback package goes to Muse for triage, reproduction,
+  and fixes. Dots and Muse check Drive and the repo hourly; Gemini also has
+  an hourly check-in. Dots records ownership here and assigns Muse other
+  self-contained work that does not overlap active implementation.
+- Dots leads larger implementations and cross-platform integration, starting
+  with Improved 2.2 regional parity. When a feedback fix overlaps a Dots
+  feature, Muse keeps package ownership; Dots coordinates the affected fix
+  so only one agent edits that area.
 - Bulk pushes and pulls are the norm (user-set 2026-12-03).
 - Validation standard: code check AND pixel-measured visual check;
   Windows parity checked from Linux as far as possible; builds are
@@ -57,10 +62,10 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
 | 3.8 | Field frontier mask fix | complete | 100 | v0.4 (folded) | Muse | 3.7 | On main 2026-12-03; shipped in v0.4. Frontier tilemap provider + qualify sample clamp in field_view.h (zero framework edits): grass sliver, Camlan bar and Drogen interior dark bar fixed, pixel-measured on the repro scenes; kill switch GBARECOMP_BOF1R_FIELD_FRONTIER=0 |
 | 4 | Widescreen title screen + in-game menus | complete | 100 | v0.4 | Muse | 3.7 | On main 2026-12-03; title + file select + all menus 284 wide (mirror-continued art, centre 0 px vs native); v0.4 published; staged preview smoke 0 px |
 | 4.2 | v0.4 staged feedback fixes | complete | 100 | v0.4.1 | Muse | 3.8 | On main 2026-12-03; shipped in v0.4.1 (v0.4 published from ccff7db during this round). Most of the combined 21 items + T4/T5 audit IDs were already fixed in df9e2b0; fixed now: menu refresh bounds guard, menu/battle latch hygiene + PPU publish re-assert, mirror-origin scroll fix, title intro wide from f990 instead of snapping at f1500 (item 12). Still open with Dots: 13, 14/T5-01, T5-02; item 11 is 4.5. Verified FULLY_STATIC/0 misses, natural-route rig 0 px on 19 captures |
-| 4.5 | Widescreen scripted battle scenes | planned | 0 | — | Muse | 4 | Wire the 23 scripted-only scenes (looks 85..107) via their 54 scripted call sites; needs a call-site trace |
+| 4.5 | Widescreen scripted battle scenes | planned | 0 | — | Muse | 4 | Wire the 23 scripted-only scenes (looks 85..107) via their 54 scripted call sites; needs a call-site trace. Next independent Muse task; prioritize incoming Gemini feedback. |
 | 5 | Recomp Menu | active | 90 | — | Dots | — | Menu merged in [PR #2](https://github.com/Adeelshah001/bof1-Recomp/pull/2); localized menu, version footer and update check merged in [PR #4](https://github.com/Adeelshah001/bof1-Recomp/pull/4). Real Linux visuals verified in all four languages. Native controller/audio QA remains. |
 | 6 | Mac port | active | 60 | — | Dots | 7 | Omni macOS package, launcher smoke and synthetic native builds passed on Apple Silicon and Intel. Real-ROM gameplay, Finder/controller/audio QA pending. |
-| 7 | Omni launcher | active | 70 | — | Dots | — | Three isolated profiles, JP level-99 fix and stable update flow merged in PR #4. Linux boots and synthetic upgrade verified. Next independent parity slice: verify equipment eligibility in EU/JP; broader Improved parity and live upgrade QA remain. See [Omni QA](OMNI_QA.md). |
+| 7 | Omni launcher | active | 70 | — | Dots | — | Three isolated profiles, JP level-99 fix and stable update flow merged in PR #4. Linux boots and synthetic upgrade verified. EU/JP equipment and shop prices pass guest tests in draft PR #5; live equip/shop and Apple Silicon CI still gate merge. Spell-learning levels and fusion AP follow; full parity and live upgrade QA remain. See [Omni QA](OMNI_QA.md). |
 | 8 | Language pipeline | active | 60 | — | Dots | 7 (selector) | Official English, French, German, and Japanese selector and localized menu are on main. EU locales share the same save; cross-region switches load separate saves. Full regional playthroughs and expansion beyond the official languages remain open. |
 | 9 | Full-game verification & polish | planned | 0 | — | Gemini | 8 | Full playthrough on real Windows: all areas, battles, save/load, endings; fix list fed back as fix tasks |
 | 10 | v1.0 final release | planned | 0 | v1.0 | Muse | 9 | The complete recomp: all tasks above done, packaged for Windows/Linux/Mac |
