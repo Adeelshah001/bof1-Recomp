@@ -53,7 +53,7 @@ players supply their own legally obtained copies.
 | 4.5 | Widescreen scripted battle scenes | planned | 0 | — | Muse | 4 | Wire the 23 scripted-only scenes (looks 85..107) via their 54 scripted call sites; needs a call-site trace |
 | 5 | Recomp Menu | active | 90 | — | Dots | — | Merged in [PR #2](https://github.com/Adeelshah001/bof1-Recomp/pull/2). Real Linux gameplay and virtual controller verified with the widescreen fixes intact. Windows x64 cross-linked; native controller/audio smoke pending. |
 | 6 | Mac port | paused | 20 | — | Dots | 7 | [Apple Silicon compile/link passed](MAC_PORT.md) with synthetic CI inputs. Enable the port after the Windows/Linux Omni launcher; keep the same ROM import and setup flow. |
-| 7 | Omni launcher | active | 10 | — | Dots | — | Windows/Linux first. Detect the ROM by hash, verify region-specific Improved patches, isolate saves and builds, then reuse the same flow on Mac. EU and JP patch parity gates availability. |
+| 7 | Omni launcher | active | 20 | — | Dots | — | [First EU/JP Improved subset](LANGUAGE_PIPELINE.md#improved-regional-prototype-not-a-release-profile) boots on Linux. Remaining patch parity and QA before Windows/Linux imports; macOS follows. |
 | 8 | Language pipeline | active | 20 | — | Dots | 7 (selector) | [USA/EU/JP extraction inventory verified](LANGUAGE_PIPELINE.md). Stock EU EN/FR/DE booted to localized menus on Linux; release selector waits for patched regional profiles. |
 | 9 | Full-game verification & polish | planned | 0 | — | Gemini | 8 | Full playthrough on real Windows: all areas, battles, save/load, endings; fix list fed back as fix tasks |
 | 10 | v1.0 final release | planned | 0 | v1.0 | Muse | 9 | The complete recomp: all tasks above done, packaged for Windows/Linux/Mac |
