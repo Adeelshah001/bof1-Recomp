@@ -13,10 +13,10 @@ reference, with the approved XP correction tracked separately. The later
 | Physical damage cap | In the merged regional preview | Native boundary checks. |
 | Menu frame and cursor colors | In the merged regional preview | Matching panel and selection art; does not verify world or battle palettes. |
 | Equipment weight and attack/defense | In the merged regional preview | Matched native 16-byte equipment records. |
-| Equipment permission, class, and prices | Draft candidate only | Both complete equipment tables match the exact USA Improved tables. The [guest fixture](tools/improved-regional/verify_equipment.py) checks every actor, equipment record, and all four changed shop prices at all 16 quantity encodings. |
+| Equipment permission, class, and prices | Shipped in v0.4.2 | Both complete equipment tables match the exact USA Improved tables. The [guest fixture](tools/improved-regional/verify_equipment.py) checks every actor, equipment record, and all four changed shop prices at all 16 quantity encodings. |
 | Ordinary spell-learning thresholds | Already matches exact Improved 2.2; no ROM change | [Native guest fixture](tools/improved-regional/verify_spell_learning.py): 4,950 comparisons across the USA donor, stock EU/JP and the two draft candidates. |
-| Karn fusion AP | Draft candidate only | The real confirmation and deduction routines match exact USA Improved: Shin 20, Debo 10, Doof 30, Puka 40. The [guest fixture](tools/improved-regional/verify_fusion_ap.py) checks one AP below, at, and above each cost, including all three European locale tables. |
-| Eight enemy balance rows | Draft candidate only | Ruga, Pincher, HornToad, Morteo, Rogue, Zog, Gargoyle, and D.Rider. The [guest fixture](tools/improved-regional/verify_enemy_balance.py) verifies all 18 changes and 320 native battle-initializer field comparisons, including both reduction-flag states. Live encounter QA remains. |
+| Karn fusion AP | Shipped in v0.4.2 | The real confirmation and deduction routines match exact USA Improved: Shin 20, Debo 10, Doof 30, Puka 40. The [guest fixture](tools/improved-regional/verify_fusion_ap.py) checks one AP below, at, and above each cost, including all three European locale tables. |
+| Eight enemy balance rows | Shipped in v0.4.2 | Ruga, Pincher, HornToad, Morteo, Rogue, Zog, Gargoyle, and D.Rider. The [guest fixture](tools/improved-regional/verify_enemy_balance.py) verifies all 18 changes and 320 native battle-initializer field comparisons, including both reduction-flag states. Live encounter QA remains. |
 | Japan's Level 99 display | In the merged regional preview | Separate stock Japanese bug fix, not an author change. |
 
 The source comparison finds 146,303 bytes that the original USA patch
@@ -47,14 +47,13 @@ level, XP, and the level-up announcement with exact USA Improved 2.2. Leave
 this open for Adeel or Gemini when a suitable save is available. Continue
 other parity work without waiting for a save.
 
-## Gobi recruitment draft QA handoff
+## Gobi recruitment in v0.4.2
 
 This separate follow-up to PR #5 applies only the original donor's ten
 changed bytes in Gobi's starting record. It changes level 15 to 22,
 current/max HP from 90 to 120, current/max AP from 48 to 30, XP to 27,000,
 and three additional starting fields. It does not change scripted
-recruitment, saves, or the corrected XP tables. It depends on PR #5;
-do not include this in the current PR #5 equipment/fusion/enemy QA build.
+recruitment, saves, or the corrected XP tables. It shipped with PR #5 in v0.4.2. Use the latest build or release for Gemini QA.
 
 Earlier in-memory overlay checks matched the native initializer in all
 three variants. Candidate validation is pending with Gemini. On a fresh
@@ -67,6 +66,11 @@ compatible pre-join save is available, confirm level, HP, AP and XP in
 normal gameplay; do not seek out a save just for this test. At 27,000 XP
 the corrected level-23 threshold is 27,391; exact threshold handling
 should not be inferred from the comparison alone.
+
+## Economy mapping notes
+
+- The ordinary shop inventory block anchored by Winlan and its adjacent data (USA 0x22077C–0x220AFC, 896 bytes total) is identical in the exact USA donor, USA stock, EU and JP. No overlay applies there; this does not cover all market scripts.
+- The mapped enemy record table has only the 18 already-shipped combat-field changes. No separate reward or drop-table patch has been identified. Flea-market transaction behavior still needs source mapping.
 
 ## Next gates
 

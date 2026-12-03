@@ -139,7 +139,7 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   (2026-12-03) — Windows, Linux and universal macOS packages verified by
   release CI. Adds widescreen for 18 scripted battles and regional
   equipment, shop price, fusion AP, enemy balance and Gobi recruitment
-  changes. EU/JP remain previews. Gemini's morning gameplay QA is pending.
+  changes. EU/JP remain previews. Windows ZIP updated in place to fix the CMake resource compiler path (setup stopped at 66%); use a fresh extraction. Linux/macOS packages unchanged. Gemini's morning gameplay QA is pending.
 - Release style: DWG2Recomp — a brief, simple bulleted changelog under
   a single ## Changelog heading, nothing else.
 
