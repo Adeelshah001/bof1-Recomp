@@ -335,7 +335,13 @@ def assemble(platform, version, out, cache, cxx, improved_ips=None, bundled_ips=
         archive.mkdir(f"{package.name}/game/")
         for path in sorted(package.rglob("*")):
             if path.is_file():
-                archive.write(path, path.relative_to(folder))
+                # ZIP timestamps have no time zone. An extracted future timestamp
+                # makes Ninja regenerate the build files repeatedly.
+                entry = zipfile.ZipInfo.from_file(path, path.relative_to(folder))
+                entry.date_time = (2000, 1, 1, 0, 0, 0)
+                entry.compress_type = archive.compression
+                with path.open("rb") as src, archive.open(entry, "w") as dst:
+                    shutil.copyfileobj(src, dst)
     print(f"{sha256(asset)}  {asset.name}", flush=True)
 
 

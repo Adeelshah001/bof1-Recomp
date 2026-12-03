@@ -1,5 +1,11 @@
 {
-  "backlog": [],
+  "backlog": [
+    {
+      "title": "Faster launcher installation",
+      "detail": "Fix future ZIP timestamps causing Ninja to restart at 81%; then measure first-build phases and reuse completed generation work on Retry. Gemini owns timing and regression QA.",
+      "progress": 10
+    }
+  ],
   "milestones": [
     {
       "detail": "Overworld wrap strip, margin flash, battle cleanups, Linux launcher.",
@@ -63,7 +69,7 @@
       "progress": 100,
       "status": "complete",
       "title": "Widescreen scripted battle scenes",
-      "version": null
+      "version": "v0.4.2"
     },
     {
       "detail": "Menu merged (PR #2); localized menu, version footer and update check merged (PR #4). Real Linux visuals verified in all four languages. Implementation complete; Gemini owns controller/audio QA. Mac hardware coverage pending, not a blocker for 5.1.",
@@ -90,12 +96,12 @@
       "version": "v0.4.1"
     },
     {
-      "detail": "Three isolated profiles, JP level-99 fix and stable update flow merged (PR #4). Linux boots and synthetic upgrade verified. Draft PR #5 has automated coverage for EU/JP equipment, shop prices, fusion AP and eight enemy rows; Gobi is next. Gemini owns live equip/shop and upgrade QA.",
+      "detail": "EU/JP equipment rules, Soul shop prices, fusion AP, eight enemy rows, and Gobi starting stats shipped in v0.4.2. Gemini owns post-merge gameplay QA. More regional parity work remains.",
       "id": "7",
       "progress": 70,
       "status": "active",
       "title": "Omni launcher",
-      "version": null
+      "version": "v0.4.2 (partial)"
     },
     {
       "detail": "EN/FR/DE/JP selector and localized menu on main. Full regional playthroughs remain open. Cross-variant language support and new packs are tracked separately below.",
@@ -139,5 +145,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-03T16:45:50-05:00"
+  "updatedAt": "2026-12-03T22:16:13.560Z"
 }

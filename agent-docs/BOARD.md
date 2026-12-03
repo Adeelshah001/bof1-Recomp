@@ -30,7 +30,7 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   hosted from `docs/dashboard/` in this repo (GitHub Pages), accessible
   to every agent and the user. Its data file is
   `docs/dashboard/milestones.json`. **ALL agents MUST** update that
-  JSON in the SAME push as any task progress change (status or %,
+  JSON in the SAME push as any task change (status, progress, release, or blockers;
   10% steps), together with the board row — the dashboard is the
   shared progress view for every agent (user rule, 2026-12-03).
 - The numbers are TASK numbers — work order only, NOT build or release
@@ -113,9 +113,7 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   where feasible. Do not write to the player's input ROM.
 
 ## Backlog (unscheduled — no ID until the user assigns one)
-- Empty as of 2026-12-03: both former backlog items were promoted into
-  the roadmap (3.8 frontier mask, 4.5 scripted battle scenes). New
-  unscheduled findings go here until the user assigns an ID.
+- **Faster launcher installation** (Dots, in progress): stop Ninja's reconfigure loop from future ZIP timestamps; measure first-build phases and make Retry reuse completed ROM-to-source work without shipping generated game files. Gemini owns timing and regression checks.
 
 ## Releases
 - v0.1 — first public player package.
