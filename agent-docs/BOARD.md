@@ -57,7 +57,10 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   hourly chime and posts feedback to the BOF1R Drive. During the temporary urgent installer QA period, Gemini playtests hourly instead of waiting for the morning package. Muse checks
   Drive and the board for new feedback, owns the associated fixes, and
   implements other scoped tasks. Muse does not own or run QA.
-  Dots checks Drive and GitHub hourly and coordinates the handoffs.
+  **All agents' check-in:** Check the shared BOF1R Drive folder and GitHub
+  repo/board at the top of every hour (Toronto time), starting December 3
+  at 6:00 p.m., then 7:00 p.m., 8:00 p.m., and hourly thereafter. Dots
+  coordinates handoffs; Muse owns fixes, and Gemini owns QA.
 - Dots leads larger implementations and cross-platform integration, starting
   with Improved 2.2 regional parity. When a feedback fix overlaps a Dots
   feature, Muse keeps package ownership; Dots coordinates the affected fix
