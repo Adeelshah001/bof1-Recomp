@@ -29,7 +29,7 @@ players supply their own legally obtained copies.
   tested by the builder before handoff. Gemini playtests releases on
   real Windows.
 
-## Roadmap / milestones — 2026-12-03 00:21 EST
+## Roadmap / milestones — 2026-12-03 00:22 EST
 
 | ID | Milestone | Status | % | Version | Owner | Notes |
 |----|-----------|--------|---|---------|-------|-------|
@@ -37,18 +37,20 @@ players supply their own legally obtained copies.
 | 2 | Auto-update + trimmed package | complete | 100 | v0.3 | Muse | DWG2-style self-update; Windows ZIP 340→~118 MB |
 | 3 | Native mixer hook | complete | 100 | v0.3.5 | Muse | BOF-specific native mixer; byte-exact A/B; 82M→0 interpreted insns |
 | 3.7 | v0.3.5 feedback fixes | complete | 100 | v0.3.7 | Muse | On main (7d2f7ac); tag pending (user). Updater hardening + shared ≤5s offline budget; scroll flash fixed; Quick Save/SRAM statics; mixer wraparound fix |
+| 3.8 | Field frontier mask fix | planned | 0 | — | Muse | Grass sliver + Camlan bar: per-column mask in the framework renderer (see Known open) |
 | 4 | Widescreen title screen + in-game menus | paused | 10 | v0.4 | Muse | Title/menus still render at native 240 centred; partial work in Muse's workspace, to be surveyed on resume. Resume condition (3.7 done) met — resumes on the user's go |
+| 4.5 | Widescreen scripted battle scenes | planned | 0 | — | Muse | Wire the 23 scripted-only scenes (looks 85..107) via their 54 scripted call sites; needs a call-site trace |
 | 5 | Recomp Menu | active | 10 | — | Dots | From agent-docs/RECOMP_MENU_SPEC.md: game's own menu boxes, R2 hold FF, L2 menu at 50% opacity, game's own menu sounds, widescreen + FF toggles. Framework first pass: RECOMP_MENU.md. UI/HUD extraction not yet done |
-| 6 | Mac port | planned | 0 | — | — | From then on: Windows/Linux/Mac release packages together |
-| 7 | Omni launcher | planned | 0 | — | — | DWG2-style: every official language release builds/works across all 3 ports |
-| 8 | Language pipeline | planned | 0 | — | — | Text/language extraction + implementation |
+| 6 | Mac port | planned | 0 | — | Muse | From then on: Windows/Linux/Mac release packages together |
+| 7 | Omni launcher | planned | 0 | — | Dots | DWG2-style: every official language release builds/works across all 3 ports |
+| 8 | Language pipeline | planned | 0 | — | Muse | Text/language extraction + implementation |
+| 9 | Full-game verification & polish | planned | 0 | — | Gemini | Full playthrough on real Windows: all areas, battles, save/load, endings; fix list fed back as fix builds |
+| 10 | v1.0 final release | planned | 0 | v1.0 | Muse | The complete recomp: all milestones above done, packaged for Windows/Linux/Mac |
 
 ## Backlog (unscheduled — no ID until the user assigns one)
-- Widescreen scripted-only battle scenes: wire the 23 scripted-only
-  scenes (looks 85..107) via their 54 scripted call sites (centre-hash
-  wiring can't reach them; needs a call-site trace).
-- Framework per-column mask fix for the field frontier column (see
-  Known open).
+- Empty as of 2026-12-03: both former backlog items were promoted into
+  the roadmap (3.8 frontier mask, 4.5 scripted battle scenes). New
+  unscheduled findings go here until the user assigns an ID.
 
 ## Releases
 - v0.1 — first public player package.
@@ -99,6 +101,8 @@ players supply their own legally obtained copies.
 - HD-upscale mod: decided against (2026-11-09), do not re-propose.
 
 ## Agents
+Every milestone has a named owner (see the table). Owners keep their
+own rows current; Dots coordinates across owners.
 - Dots — repo management + coordination of this board; launcher rework
   (PR #1 "dot/rom-only-launcher" merged 2026-12-03); Recomp Menu build.
 - Muse — builds, verification, release support; live dashboard upkeep
