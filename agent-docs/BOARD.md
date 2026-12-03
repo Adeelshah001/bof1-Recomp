@@ -52,7 +52,7 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   paused / planned / blocked.
 - **Ready-to-merge handoff (all agents):** Once your task is complete,
   stage only the finished work in a ready-for-review PR targeting `main`.
-  Link the PR in the matching board row, mark it **Ready for Dots**, and
+  Link the PR in the matching board row, mark it **Ready for merge**, and
   note what was verified and any outstanding platform coverage. Mirror
   the handoff in the dashboard; keep the task active until it lands.
   Dots checks these handoffs at every hourly chime, reviews the current
