@@ -1,5 +1,6 @@
 ## Changelog
-
-- Added a native sound mixer built for this game's sound driver: music and sound effects now run fully native
-- Fixed the slow pacing the interpreted sound code caused: menus, battles and transitions should now run at full speed
-- Fixed a remaining sound function that was still running interpreted
+- Fixed the black margin flash when scrolling on the overworld
+- Fixed the update check hanging when offline or on a flaky network — it now gives up within 5 seconds
+- Fixed the updater keeping the old checksum file after an update, and tool files under preparation/ not updating
+- Quick Save and SRAM saves are now fully pre-compiled, with no first-use hitches
+- Sound mixer safety fix (no audible change)
