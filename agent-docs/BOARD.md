@@ -29,9 +29,10 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   https://adeelshah001.github.io/bof1-Recomp/dashboard/ — a static page
   hosted from `docs/dashboard/` in this repo (GitHub Pages), accessible
   to every agent and the user. Its data file is
-  `docs/dashboard/milestones.json`. Whoever changes a task's progress
-  updates that JSON in the SAME push as the board row, in the same 10%
-  steps.
+  `docs/dashboard/milestones.json`. **ALL agents MUST** update that
+  JSON in the SAME push as any task progress change (status or %,
+  10% steps), together with the board row — the dashboard is the
+  shared progress view for every agent (user rule, 2026-12-03).
 - The numbers are TASK numbers — work order only, NOT build or release
   numbers. Releases carry their own version (see the Release column and
   the Releases section). Never renumber tasks; intermediate tasks insert

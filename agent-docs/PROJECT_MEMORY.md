@@ -100,6 +100,13 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   (10% steps). The Muse Space dashboard stays up until Adeel approves
   the GitHub version; GitHub Pages enablement (Settings → Pages →
   Deploy from branch main, /docs) is a one-time user step.
+- **ALL agents MUST update the live dashboard (user rule, 2026-12-03):**
+  the dashboard at https://adeelshah001.github.io/bof1-Recomp/dashboard/
+  is the shared progress view for every agent. Every task progress
+  change (status or %, 10% steps) updates
+  `docs/dashboard/milestones.json` in the SAME push as the BOARD.md
+  row — a push that changes progress without the JSON update is
+  incomplete.
 - game.toml reconciled: the IWRAM audio mixer entry 0x030054B0 was
   REMOVED (baking it breaks HQ audio — it stays interpreter/self-heal);
   the 0x030056BC source entry kept; phase 2's 6 verified jump tables
