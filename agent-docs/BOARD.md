@@ -56,7 +56,7 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
 | 3.7 | v0.3.5 feedback fixes | complete | 100 | v0.4 (folded) | Muse | 3 | On main (7d2f7ac); shipped in v0.4 (no separate v0.3.7 tag). Updater hardening + shared ≤5s offline budget; scroll flash fixed; Quick Save/SRAM statics; mixer wraparound fix |
 | 3.8 | Field frontier mask fix | complete | 100 | v0.4 (folded) | Muse | 3.7 | On main 2026-12-03; shipped in v0.4. Frontier tilemap provider + qualify sample clamp in field_view.h (zero framework edits): grass sliver, Camlan bar and Drogen interior dark bar fixed, pixel-measured on the repro scenes; kill switch GBARECOMP_BOF1R_FIELD_FRONTIER=0 |
 | 4 | Widescreen title screen + in-game menus | complete | 100 | v0.4 | Muse | 3.7 | On main 2026-12-03; title + file select + all menus 284 wide (mirror-continued art, centre 0 px vs native); v0.4 published; staged preview smoke 0 px |
-| 4.2 | v0.4 staged feedback fixes | complete | 100 | — | Muse | 3.8 | On main 2026-12-03; ships in the next release (v0.4 published from ccff7db during this round). Most of the combined 21 items + T4/T5 audit IDs were already fixed in df9e2b0; fixed now: menu refresh bounds guard, menu/battle latch hygiene + PPU publish re-assert, mirror-origin scroll fix, title intro wide from f990 instead of snapping at f1500 (item 12). Still open with Dots: 13, 14/T5-01, T5-02; item 11 is 4.5. Verified FULLY_STATIC/0 misses, natural-route rig 0 px on 19 captures |
+| 4.2 | v0.4 staged feedback fixes | complete | 100 | v0.4.1 | Muse | 3.8 | On main 2026-12-03; shipped in v0.4.1 (v0.4 published from ccff7db during this round). Most of the combined 21 items + T4/T5 audit IDs were already fixed in df9e2b0; fixed now: menu refresh bounds guard, menu/battle latch hygiene + PPU publish re-assert, mirror-origin scroll fix, title intro wide from f990 instead of snapping at f1500 (item 12). Still open with Dots: 13, 14/T5-01, T5-02; item 11 is 4.5. Verified FULLY_STATIC/0 misses, natural-route rig 0 px on 19 captures |
 | 4.5 | Widescreen scripted battle scenes | planned | 0 | — | Muse | 4 | Wire the 23 scripted-only scenes (looks 85..107) via their 54 scripted call sites; needs a call-site trace |
 | 5 | Recomp Menu | active | 90 | — | Dots | — | Menu merged in [PR #2](https://github.com/Adeelshah001/bof1-Recomp/pull/2); localized menu, version footer and update check merged in [PR #4](https://github.com/Adeelshah001/bof1-Recomp/pull/4). Real Linux visuals verified in all four languages. Native controller/audio QA remains. |
 | 6 | Mac port | active | 60 | — | Dots | 7 | Omni macOS package, launcher smoke and synthetic native builds passed on Apple Silicon and Intel. Real-ROM gameplay, Finder/controller/audio QA pending. |
@@ -84,6 +84,11 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   regional previews, the localized Recomp Menu, and XP fixes. The draft
   regional equipment-parity PR #5 is not included. No separate v0.3.7
   release was made.
+- [v0.4.1](https://github.com/Adeelshah001/bof1-Recomp/releases/tag/v0.4.1)
+  (2026-12-03) — ROM-only Omni ZIPs for Windows, Linux and universal macOS,
+  with Improved 2.2 bundled for USA and independent regional previews for
+  EU and JP. Also ships Muse's verified 4.2 feedback fixes. The draft
+  regional equipment-parity PR #5 is not included.
 - Release style: DWG2Recomp — a brief, simple bulleted changelog under
   a single ## Changelog heading, nothing else.
 
@@ -113,7 +118,7 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
 - ROM-only is a release requirement for all three platforms. Release CI
   verifies each ZIP includes the exact credited Improved 2.2 USA patch.
   EU and JP use their own built-in regional preparation, not the USA IPS.
-- Gemini playtest of the published v0.4 build: controller/audio, updates,
+- Gemini playtest of the published v0.4.1 build: controller/audio, updates,
   and regional save/reload. Existing staged feedback remains with Muse (4.2).
 
 ## Standing rules (short form — full text in PROJECT_MEMORY.md)
