@@ -26,8 +26,10 @@
 // Detection is by exact IO signature + (for the title) the game's
 // own phase bytes, re-checked every frame; any frame that stops
 // matching drops the latch and the screen returns to the pillarbox
-// policy untouched. Kill switches: GBARECOMP_BOF1R_MENU_WIDE=0 and
-// GBARECOMP_BOF1R_TITLE_WIDE=0 restore today's rendering exactly.
+// policy untouched — with one exception: the title's fade-out hold
+// (see title_hold), which keeps the latch while the title picture
+// itself is still on screen. Kill switches: GBARECOMP_BOF1R_MENU_WIDE=0
+// and GBARECOMP_BOF1R_TITLE_WIDE=0 restore today's rendering exactly.
 
 #include <cstddef>
 #include <cstdint>
@@ -85,9 +87,16 @@ inline bool menu_signature(const gbarecomp::ExtendedViewFrameInfo& frame) {
 // phase markers (the same conditions title_boot.h requires before
 // revealing the window). The game alternates the art between BG0
 // (DISPCNT 0x1100, map at VRAM 0x0000, cnt 0x0001) and BG1 (DISPCNT
-// 0x1200, map at VRAM 0x0800, cnt 0x0109) — both maps hold the same
-// art (measured: identical fill/distinct stats). Returns the art
-// layer index, or -1 when this is not the title screen.
+// 0x1200, map at VRAM 0x0800, cnt 0x0109) — the two maps are two
+// different flame frames of the same art (same fill/distinct stats,
+// not byte-identical). Returns the art layer index, or -1 when this
+// is not the title screen.
+//
+// The 0x0858 byte title_boot.h also checks is deliberately NOT part
+// of this signature: the game holds it set for ~42 frames after the
+// title settles (its palette fade-in tail), and gating on it made
+// the margins pop in 0.7 s late, mid-fade (measured on the v0.4
+// evidence clip, frames 0-6 pillarboxed inside the settled title).
 inline int title_signature(gba::GbaBus* bus,
                            const gbarecomp::ExtendedViewFrameInfo& frame) {
     const auto* io = frame.io;
@@ -102,7 +111,7 @@ inline int title_signature(gba::GbaBus* bus,
     std::uint32_t scene = 0;
     std::memcpy(&scene, iw + 0x16F0, sizeof(scene));
     if (scene != 0x080013D5 || iw[0x4861] != 6 || iw[0x485A] != 1 ||
-        iw[0x485B] != 2 || iw[0x0858] != 0) {
+        iw[0x485B] != 2) {
         return -1;
     }
     return bg;
@@ -119,8 +128,45 @@ struct Latch {
     std::uint16_t scroll_x = 0;
     std::uint16_t scroll_y = 0;
     std::uint16_t map[1024];  // copy of the art layer's 32x32 tilemap
+    // Title only: copy of the OTHER art layer's map (BG0's at 0x0000
+    // when art_bg is 1, BG1's at 0x0800 when art_bg is 0). The two
+    // title maps are two different flame frames, not byte copies, so
+    // title_hold must compare each layer against its own copy.
+    std::uint16_t map_other[1024];
 };
 inline Latch latch;
+
+// Title fade-out hold: the moment Start is pressed the scene/phase
+// bytes switch to the file-select loader, but the title layer config
+// (DISPCNT + art BG cnt) and the art map itself stay up for ~48
+// frames while the picture fades. Without a hold the margins snapped
+// to black for the whole fade (v0.4 clip frames 15-22). While latched
+// to the title, keep the latch as long as the live layer config still
+// matches the title's AND the art map in VRAM is still byte-identical
+// to the latched copy — the identity proof that this is still the
+// title picture, not another screen reusing the config.
+inline bool title_hold(gba::GbaBus* bus,
+                       const gbarecomp::ExtendedViewFrameInfo& frame,
+                       int* out_bg) {
+    const auto* io = frame.io;
+    if (!io || frame.io_size < 0x0C) return false;
+    const std::uint16_t dispcnt = read16(io, 0x00);
+    int bg = -1;
+    if (dispcnt == 0x1100 && read16(io, 0x08) == 0x0001) bg = 0;
+    if (dispcnt == 0x1200 && read16(io, 0x0A) == 0x0109) bg = 1;
+    if (bg < 0) return false;
+    const std::size_t base = bg == 1 ? 0x0800 : 0x0000;
+    const auto vram = bus->vram_read_view();
+    if (vram.size() < base + sizeof(latch.map)) return false;
+    const std::uint16_t* stored =
+        bg == latch.art_bg ? latch.map : latch.map_other;
+    if (std::memcmp(vram.data() + base, stored, sizeof(latch.map)) != 0) {
+        return false;
+    }
+    *out_bg = bg;
+    return true;
+}
+
 
 // Mirror-continue one art layer: margin tile columns repeat the
 // window's edge columns back outward with the h-flip bit toggled.
@@ -180,6 +226,13 @@ inline void refresh(gba::GbaBus* bus,
     const auto vram = bus->vram_read_view();
     if (vram.size() < base + sizeof(latch.map)) return;
     std::memcpy(latch.map, vram.data() + base, sizeof(latch.map));
+    if (latch.mode == Mode::title) {
+        const std::size_t other = latch.art_bg == 1 ? 0x0000 : 0x0800;
+        if (vram.size() >= other + sizeof(latch.map_other)) {
+            std::memcpy(latch.map_other, vram.data() + other,
+                        sizeof(latch.map_other));
+        }
+    }
     const unsigned reg = 0x10 + static_cast<unsigned>(latch.art_bg) * 4;
     latch.scroll_x = read16(frame.io, reg) & 0x1FF;
     latch.scroll_y = read16(frame.io, reg + 2) & 0x1FF;
@@ -229,6 +282,9 @@ inline bool update_ui_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
         if (bg >= 0) {
             want = Mode::title;
             want_bg = bg;
+        } else if (latch.active && latch.mode == Mode::title &&
+                   title_hold(bus, *frame, &want_bg)) {
+            want = Mode::title;  // fade-out hold (see title_hold)
         }
     }
     if (want == Mode::none) {
