@@ -484,7 +484,7 @@ if ($portable) {
     $configureOptions += @("-DCMAKE_MAKE_PROGRAM=$ninja",
         "-DCMAKE_C_COMPILER=$(Join-Path $compiler 'gcc.exe')",
         "-DCMAKE_CXX_COMPILER=$(Join-Path $compiler 'g++.exe')",
-        "-DCMAKE_RC_COMPILER=$(Join-Path $compiler 'windres.exe')",
+        "-DCMAKE_RC_COMPILER:FILEPATH=$((Join-Path $compiler 'windres.exe').Replace('\', '/'))",
         '-DCMAKE_EXE_LINKER_FLAGS=-static')
 } else {
     Enter-BuildTools
