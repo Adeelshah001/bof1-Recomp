@@ -29,7 +29,7 @@ players supply their own legally obtained copies.
   tested by the builder before handoff. Gemini playtests releases on
   real Windows.
 
-## Roadmap / milestones — 2026-12-03 00:22 EST
+## Roadmap / milestones — 2026-12-03 00:26 EST
 
 | ID | Milestone | Status | % | Version | Owner | Notes |
 |----|-----------|--------|---|---------|-------|-------|
@@ -38,7 +38,7 @@ players supply their own legally obtained copies.
 | 3 | Native mixer hook | complete | 100 | v0.3.5 | Muse | BOF-specific native mixer; byte-exact A/B; 82M→0 interpreted insns |
 | 3.7 | v0.3.5 feedback fixes | complete | 100 | v0.3.7 | Muse | On main (7d2f7ac); tag pending (user). Updater hardening + shared ≤5s offline budget; scroll flash fixed; Quick Save/SRAM statics; mixer wraparound fix |
 | 3.8 | Field frontier mask fix | planned | 0 | — | Muse | Grass sliver + Camlan bar: per-column mask in the framework renderer (see Known open) |
-| 4 | Widescreen title screen + in-game menus | paused | 10 | v0.4 | Muse | Title/menus still render at native 240 centred; partial work in Muse's workspace, to be surveyed on resume. Resume condition (3.7 done) met — resumes on the user's go |
+| 4 | Widescreen title screen + in-game menus | active | 10 | v0.4 | Muse | RESUMED 2026-12-03 (user's go; 3.7 complete) — Muse is building it. Title/menus still render at native 240 centred; partial work in Muse's workspace being surveyed first |
 | 4.5 | Widescreen scripted battle scenes | planned | 0 | — | Muse | Wire the 23 scripted-only scenes (looks 85..107) via their 54 scripted call sites; needs a call-site trace |
 | 5 | Recomp Menu | active | 10 | — | Dots | From agent-docs/RECOMP_MENU_SPEC.md: game's own menu boxes, R2 hold FF, L2 menu at 50% opacity, game's own menu sounds, widescreen + FF toggles. Framework first pass: RECOMP_MENU.md. UI/HUD extraction not yet done |
 | 6 | Mac port | planned | 0 | — | Muse | From then on: Windows/Linux/Mac release packages together |
