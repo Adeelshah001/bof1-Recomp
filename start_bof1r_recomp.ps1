@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([switch]$FastBuild, [switch]$BuildBootstrap, [switch]$StageBootstrap)
+param([switch]$FastBuild, [switch]$BuildBootstrap, [switch]$StageBootstrap, [string]$RomPath)
 
 $ErrorActionPreference = 'Stop'
 # The patch loop below probes git with commands that are EXPECTED to fail
@@ -116,7 +116,15 @@ $stockName = 'Breath of Fire (USA).gba'
 $patchName = 'Breath of Fire Improved 2.2.ips'
 $stockArchive = Join-Path $root 'Breath of Fire (USA).zip'
 $stock = Join-Path $root $stockName
-if (Test-Path -LiteralPath $stockArchive -PathType Leaf) {
+if ($RomPath) {
+    if (-not (Test-Path -LiteralPath $RomPath -PathType Leaf)) { throw 'Selected ROM file is missing.' }
+    switch ([IO.Path]::GetExtension($RomPath)) {
+        '.gba' { $stock = $RomPath; $stockArchive = $null }
+        '.zip' { $stockArchive = $RomPath }
+        default { throw 'Choose a .gba or .zip ROM.' }
+    }
+}
+if ($stockArchive -and (Test-Path -LiteralPath $stockArchive -PathType Leaf)) {
     Invoke-Checked tar.exe @('-xf', $stockArchive, '-C', $roms, $stockName)
     $stock = Join-Path $roms $stockName
 }

@@ -30,7 +30,11 @@ if [[ ! -f "$framework/CMakeLists.txt" ]]; then message 'Extract the complete re
 pick() {
     local prompt=$1 target=$2 selected ext
     if "$gui"; then
-        selected=$(zenity --file-selection --title="$prompt") || exit 0
+        if [[ "$target" == 'Breath of Fire (USA).zip' && -d "$game_dir" && ! -L "$game_dir" ]]; then
+            selected=$(zenity --file-selection --title="$prompt" --filename="$game_dir/") || exit 0
+        else
+            selected=$(zenity --file-selection --title="$prompt") || exit 0
+        fi
     elif [[ -t 0 ]]; then
         read -er -p "$prompt: " selected
         selected=${selected/#\~\//"$HOME"/}
@@ -51,8 +55,24 @@ pick() {
     fi
 }
 
-[[ -f 'Breath of Fire (USA).gba' || -f 'Breath of Fire (USA).zip' ]] ||
-    pick 'Select your clean USA ROM (.gba or .zip)' 'Breath of Fire (USA).zip'
+game_dir="$root/game"
+if [[ ! -e "$game_dir" && ! -L "$game_dir" ]]; then mkdir -- "$game_dir"; fi
+rom_args=()
+if [[ ! -f 'Breath of Fire (USA).gba' && ! -f 'Breath of Fire (USA).zip' ]]; then
+    candidates=()
+    if [[ -d "$game_dir" && ! -L "$game_dir" ]]; then
+        for candidate in "$game_dir"/*; do
+            [[ -f "$candidate" && ! -L "$candidate" ]] || continue
+            ext=${candidate##*.}
+            case ${ext,,} in gba|zip) candidates+=("$candidate");; esac
+        done
+    fi
+    if (( ${#candidates[@]} == 1 )); then
+        rom_args=("${candidates[0]}")
+    else
+        pick 'Select your clean USA ROM (.gba or .zip)' 'Breath of Fire (USA).zip'
+    fi
+fi
 [[ -f "$patch" || -f "$patch_archive" ]] || pick 'Select the Improved patch (.ips or .7z)' "$patch_archive"
 [[ -f gba_bios.bin ]] || pick 'Select your GBA BIOS (.bin)' gba_bios.bin
 zip_tool=
@@ -70,7 +90,7 @@ build() (
         local_patch="$stage/$patch"
         "$zip_tool" x -so "$patch_archive" "$patch" >"$local_patch"
     fi
-    python3 scripts/prepare-assets.py "$root" "$root/game-data" "$local_patch"
+    python3 scripts/prepare-assets.py "$root" "$root/game-data" "$local_patch" "${rom_args[@]}"
     printf '20\n#Building the recompiler\n' >&3
     cmake -S "$framework" -B "$local_build/recompiler" -G Ninja -DCMAKE_BUILD_TYPE=Release \
         -DGBARECOMP_TOMLPP_INCLUDE_DIR="$root/preparation/tomlplusplus"

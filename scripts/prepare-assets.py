@@ -44,13 +44,17 @@ def apply_ips(rom, patch):
     raise ValueError("Invalid or truncated IPS record.")
 
 
-def prepare(source, destination, patch_path):
-    archive = source / "Breath of Fire (USA).zip"
-    if archive.is_file():
-        with zipfile.ZipFile(archive) as zipped:
+def prepare(source, destination, patch_path, rom_path=None):
+    if rom_path is None:
+        archive = source / "Breath of Fire (USA).zip"
+        rom_path = archive if archive.is_file() else source / STOCK
+    if rom_path.suffix.lower() == ".zip":
+        with zipfile.ZipFile(rom_path) as zipped:
             stock = zipped.read(STOCK)
+    elif rom_path.suffix.lower() == ".gba":
+        stock = rom_path.read_bytes()
     else:
-        stock = (source / STOCK).read_bytes()
+        raise ValueError("Select a .gba ROM or .zip archive.")
     rom = verify(stock, "b30533f68037b47d5439bab0182169e4a643a38d", STOCK)
     patch = verify(patch_path.read_bytes(), "bae4a2bbbef02b780f90af9ac3bc8c35a0112289", PATCH)
     bios = verify((source / BIOS).read_bytes(), "300c20df6731a33952ded8c436f7f186d25d3492", BIOS)

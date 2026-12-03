@@ -264,6 +264,7 @@ def assemble(platform, version, out, cache, cxx):
         )
         asset = out / f"BOF1R-{version}-{platform}-x86_64.zip"
         with zipfile.ZipFile(asset, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            archive.mkdir(f"{package.name}/game/")
             for path in sorted(package.rglob("*")):
                 if path.is_file():
                     archive.write(path, path.relative_to(folder))
