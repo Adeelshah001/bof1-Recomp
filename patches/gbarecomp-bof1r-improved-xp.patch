@@ -1,0 +1,91 @@
+diff --git a/src/runtime/bof1r_improved_xp.h b/src/runtime/bof1r_improved_xp.h
+new file mode 100644
+index 0000000..6b211e7
+--- /dev/null
++++ b/src/runtime/bof1r_improved_xp.h
+@@ -0,0 +1,49 @@
++#pragma once
++
++#include <cstddef>
++#include <cstdint>
++#include <cstring>
++#include <initializer_list>
++#include <utility>
++
++namespace gbarecomp::bof1r_xp {
++
++constexpr std::size_t kDisplayTable = 0x1E3ED4;
++constexpr std::size_t kBattleTable = 0x2D39EC;
++constexpr int kLevels = 98;
++constexpr int kCharacters = 8;
++constexpr std::size_t kTableSize = 3 * kLevels * kCharacters;
++constexpr const char* kOriginalSha1 = "9344dcd2c815e6a5f54ead51dc45d734c3141506";
++
++inline std::uint32_t read(const std::uint8_t* table, int actor, int level) {
++    const auto* p = table + 3 * (actor * kLevels + level - 2);
++    return p[0] | (std::uint32_t(p[1]) << 8) | (std::uint32_t(p[2]) << 16);
++}
++
++inline void write(std::uint8_t* table, int actor, int level, std::uint32_t xp) {
++    auto* p = table + 3 * (actor * kLevels + level - 2);
++    for (int i = 0; i < 3; ++i) p[i] = static_cast<std::uint8_t>(xp >> (i * 8));
++}
++
++// Only called for the exact, verified Improved USA image. Stock rows in
++// these four prefixes missed the same level/10 divisor used immediately
++// after them. Leave later working balance intact.
++inline void correct(std::uint8_t* rom) {
++    auto* battle = rom + kBattleTable;
++    for (const auto& [actor, last] : {std::pair{3,21}, {4,22}, {5,19}, {6,49}}) {
++        for (int level = 11; level <= last; ++level)
++            write(battle, actor, level, read(battle, actor, level) * 10 / level);
++    }
++    // Restore the observed divisor for isolated bad rows. The duplicate
++    // level 24 entry on actor 4 sits between two valid neighbors instead.
++    write(battle, 0, 89, 2820000 / 8);
++    write(battle, 6, 89, 3031000 / 8);
++    write(battle, 6, 98, 3517000 / 8);
++    write(battle, 7, 58, 1298000 * 10 / 58);
++    write(battle, 4, 24, (read(battle, 4, 23) + read(battle, 4, 25)) / 2);
++    // The battle threshold is authoritative; the HUD and level setter
++    // must agree. Stat-growth tables have different consumers and stay distinct.
++    std::memcpy(rom + kDisplayTable, battle, kTableSize);
++}
++
++}  // namespace gbarecomp::bof1r_xp
+diff --git a/src/runtime/runtime.cpp b/src/runtime/runtime.cpp
+index 9567a75..81ce3b3 100644
+--- a/src/runtime/runtime.cpp
++++ b/src/runtime/runtime.cpp
+@@ -20,6 +20,7 @@
+ // step_once() becomes a real `runtime_dispatch` driver.
+ 
+ #include "runtime.h"
++#include "bof1r_improved_xp.h"
+ #include "suspend_guard.h"
+ #include "multiplayer_launch.h"
+ #include "view_config.h"
+@@ -1620,6 +1621,14 @@ int run_game(int argc, char** argv, const RunOptions& opts) {
+         return 1;
+     }
+ 
++    const bool improved_usa = rom_sha1 == bof1r_xp::kOriginalSha1;
++    if (improved_usa && !netplay) {
++        // Keep the verified input file untouched; replay and cache identity
++        // must describe the effective bytes the guest actually executes.
++        bof1r_xp::correct(rom.data());
++        rom_sha1 = gba::sha1(rom.data(), rom.size()).hex();
++    }
++
+     gba::RomHeader header = gba::parse_rom(rom.data(), rom.size());
+     if (!header.ok) {
+         std::fprintf(stderr, "[gbarecomp:runtime] invalid ROM header: %s\n",
+@@ -3370,7 +3379,7 @@ int run_game(int argc, char** argv, const RunOptions& opts) {
+               }
+         }
+         win.set_host_overlay(opts.host_overlay);
+-        if (rom_sha1 == "9344dcd2c815e6a5f54ead51dc45d734c3141506")
++        if (improved_usa)
+             win.configure_bof1r_menu(rom.data(), rom.size());
+         win.set_view_margins(ppu.view_extra_left(), ppu.view_extra_right(),
+                              ppu.view_extra_top(), ppu.view_extra_bottom());
