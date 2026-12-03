@@ -1,0 +1,45 @@
+# BOF1R Omni preview QA
+
+The launcher now stays installed. It looks for verified USA, Europe, and Japan
+ROMs in `game/`, lets the player choose when more than one is available, and
+offers manual import when the requested region is missing. Each ROM compiles
+into its own profile. The USA profile keeps using the existing root save path.
+
+| ROM | Official languages | Save |
+| --- | --- | --- |
+| USA | English | `Saves/bof1_improved_usa.sav` |
+| Europe | English, Français, Deutsch | `LocalBuild/profiles/eu/Saves/bof1_eu.sav` |
+| Japan | Japanese | `LocalBuild/profiles/jp/Saves/bof1_jp.sav` |
+
+The Recomp Menu language page uses Left/Right to choose and A/Enter to
+confirm a restart. Save in-game first. EU-to-EU switches share the same
+playthrough and change only the official locale field in recognized SRAM.
+An empty European save gets the original locale signature; an unexpected
+signature is not overwritten. USA and Japan are different games as far as
+saves are concerned. Switch back to the previous region to find its save.
+
+The regional previews match the verified Improved 2.2 XP curves (including
+the correction from PR #3), growth tables, selected equipment stats and menu
+colors, and the physical damage cap. They do not include all US-specific
+script, equipment eligibility, economy, or gameplay changes. USA retains
+its original patch and widescreen/mixer integration. Japan's Lv99 status
+renderer now uses the native seven-digit `9999999` ceiling without looking
+past an actor's XP table (4,000 guest routine cases verified).
+
+## Gemini smoke checklist
+
+1. Extract into a writable path with spaces and non-ASCII characters. Try
+   each ROM alone, all together, and a wrong-hash ROM. Exercise the picker
+   and automatic drop-in. Check that the launcher remains the launcher.
+2. Play to the first save in each region. In Europe switch between English,
+   Français, and Deutsch. Reload the same save slot and verify the text changes.
+   Switch to Japan and then back to Europe: check title/text and save isolation.
+3. Test Escape/controller B cancel, trigger/F1 opens, Left/Right changes
+   the choice, and A/Enter confirms. Verify audio resumes normally afterward.
+4. Smoke Japan's Status screen both below and at Lv99; progression should
+   stay capped and the status screen show 9999999.
+5. Test Windows on real hardware and macOS on a Mac if available. CI builds
+   both Mac architectures with a synthetic game and BIOS, not player data.
+   CI alone does not verify the actual game, picker, audio, or controllers.
+
+No new release version or tag is part of the preview.

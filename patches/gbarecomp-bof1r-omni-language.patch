@@ -1,0 +1,314 @@
+--- a/src/runtime/runtime.h
++++ b/src/runtime/runtime.h
+@@ -46,6 +46,8 @@
+ // constants from GbaBios, empty ROM hash that forces the user to
+ // provide --config or --rom-sha1).
+ struct RunOptions {
++    int bof1r_language = 0;
++    int* requested_bof1r_language = nullptr;
+     // Optional adapter installed by games that link gbarecomp_netplay.
+     std::shared_ptr<GbaNetplayLaunch> netplay;
+     const char*   builtin_game_name = nullptr;
+--- a/src/runtime/runtime.cpp
++++ b/src/runtime/runtime.cpp
+@@ -1622,6 +1622,9 @@
+     }
+ 
+     const bool improved_usa = rom_sha1 == bof1r_xp::kOriginalSha1;
++    const int bof_region = improved_usa ? 0 :
++        rom_sha1 == "86367c431adb97948396b4ef998bdcf94a70f343" ? 1 :
++        rom_sha1 == "8063529d787dad57d1557206577136b64ac72fb6" ? 2 : -1;
+     if (improved_usa && !netplay) {
+         // Keep the verified input file untouched; replay and cache identity
+         // must describe the effective bytes the guest actually executes.
+@@ -2183,6 +2186,24 @@
+             }
+         }
+     }
++    const bool bof_eu_locale = bof_region == 1 && bus.save().sram_enabled() &&
++                               bus.save().sram_size() == 32768;
++    if (bof_eu_locale && !netplay && opts.bof1r_language >= 1 && opts.bof1r_language <= 3) {
++        // The European cartridge uses this trailer for its official language
++        // menu. Never touch a nonempty save with a different format.
++        constexpr uint8_t magic[] = {0xBE, 0xBE, 'R', 'L', 'A', 'N', 'G'};
++        const auto& bytes = bus.save().sram_bytes();
++        if (std::all_of(bytes.begin(), bytes.end(), [](uint8_t b) { return b == 0xFF; })) {
++            for (size_t i = 0; i < sizeof(magic); ++i)
++                bus.save().sram_write(static_cast<uint32_t>(0x7FF8 + i), magic[i]);
++        } else if (!std::equal(std::begin(magic), std::end(magic), bytes.begin() + 0x7FF8)) {
++            std::fprintf(stderr, "This European save does not have a recognized language setting; it was not changed.\n");
++            return 1;
++        }
++        if (bus.save().sram_read(0x7FFF) != opts.bof1r_language)
++            bus.save().sram_write(0x7FFF, static_cast<uint8_t>(opts.bof1r_language));
++    }
++
+     bus.io().set_ppu(&ppu);
+     bus.io().set_bus(&bus);
+ 
+@@ -3379,8 +3400,9 @@
+               }
+         }
+         win.set_host_overlay(opts.host_overlay);
+-        if (improved_usa)
+-            win.configure_bof1r_menu(rom.data(), rom.size());
++        if (bof_region >= 0)
++            win.configure_bof1r_menu(rom.data(), rom.size(), bof_region,
++                                     !netplay && opts.requested_bof1r_language != nullptr);
+         win.set_view_margins(ppu.view_extra_left(), ppu.view_extra_right(),
+                              ppu.view_extra_top(), ppu.view_extra_bottom());
+         touch_window = &win;
+@@ -3939,6 +3961,8 @@
+     auto pump_host_input = [&]() {
+         if (!args.window) return;
+         if (!startup_pending) capture_rewind_point();
++        if (bof_eu_locale && opts.requested_bof1r_language)
++            win.set_bof1r_language(bus.save().sram_read(0x7FFF));
+         auto ev = win.pump();
+         if (startup_pending) {
+             host_quit = host_quit || ev.quit;
+@@ -4030,6 +4054,10 @@
+             input_record_have_value = true;
+             input_record_last_value = recorded_keys;
+         }
++        if (ev.bof1r_language && opts.requested_bof1r_language) {
++            *opts.requested_bof1r_language = ev.bof1r_language;
++            host_quit = true;
++        }
+         if (ev.quit) host_quit = true;
+         if (ev.enter_background || ev.terminating) {
+             // The OS may kill a backgrounded app without further notice:
+@@ -4767,7 +4795,7 @@
+             runtime_shutdown();
+             return 1;
+         }
+-    } else if (opts.resume_suspend_state_on_launch) {
++    } else if (opts.resume_suspend_state_on_launch && !opts.bof1r_language) {
+         // The previous session was suspended by the OS and never came back
+         // (killed in the background, or swiped away): resume it.
+         std::error_code ec;
+--- a/src/runtime/host_window.h
++++ b/src/runtime/host_window.h
+@@ -201,6 +201,7 @@
+     void service_events();
+ 
+     struct Events {
++        int bof1r_language = 0;
+         bool     quit = false;
+         // GBA KEYINPUT layout. Active-low: 1 = released, 0 = pressed.
+         // Bits: 0=A 1=B 2=Sel 3=Sta 4=Right 5=Left 6=Up 7=Down 8=R 9=L.
+@@ -253,7 +254,8 @@
+     };
+     Events pump();
+ 
+-    void configure_bof1r_menu(const std::uint8_t* rom, std::size_t size);
++    void configure_bof1r_menu(const std::uint8_t* rom, std::size_t size, int region, bool can_switch);
++    void set_bof1r_language(int language);
+     bool bof1r_menu_open() const;
+     bool bof1r_menu_fast_forward() const;
+ 
+--- a/src/runtime/host_window.cpp
++++ b/src/runtime/host_window.cpp
+@@ -3278,14 +3278,25 @@
+     SDL_PumpEvents();
+ }
+ 
+-void HostWindow::configure_bof1r_menu(const std::uint8_t* rom, std::size_t size) {
+-    if (!open_ || !impl_ || size < Bof1rRecompMenu::minimum_rom_size) return;
++void HostWindow::configure_bof1r_menu(const std::uint8_t* rom, std::size_t size,
++                                       int region, bool can_switch) {
++    if (!impl_ || !rom || size != 0x400000 || region < 0 || region > 2) return;
+     auto* b = static_cast<Backend*>(impl_);
+-    b->bof_menu.rom = rom;
++    auto& menu = b->bof_menu;
++    menu.rom = rom;
++    menu.region = region;
++    menu.row = region == 0 ? 0 : 1;
++    menu.can_switch = can_switch;
++    menu.language = region == 0 ? 1 : region == 2 ? 4 : 0;
++    if (region != 0) return; // USA cue offsets do not apply to regional ROMs.
+     if (!b->audio_dev) return;
+     for (int cue = 0; cue < 2; ++cue)
+         b->bof_menu_cues[cue] = bof1r_menu_cue(rom, cue, b->bof_menu_audio_rate);
+ }
++void HostWindow::set_bof1r_language(int language) {
++    if (impl_) static_cast<Backend*>(impl_)->bof_menu.language =
++        language >= 1 && language <= 3 ? language : 0;
++}
+ bool HostWindow::bof1r_menu_open() const {
+     return open_ && impl_ && static_cast<const Backend*>(impl_)->bof_menu.open;
+ }
+@@ -3341,6 +3352,7 @@
+                     menu.l2 = true;
+                     if (menu.focused && (SDL_GetWindowFlags(b->window) & SDL_WINDOW_SHOWN)) {
+                         menu.open = !menu.open;
++                        menu.language_page = false;
+                         bof_menu_engaged = true;
+                     }
+                 }
+@@ -3354,6 +3366,7 @@
+                 if (menu.focused && e.type == SDL_KEYDOWN && !e.key.repeat &&
+                     (SDL_GetWindowFlags(b->window) & SDL_WINDOW_SHOWN)) {
+                     menu.open = !menu.open;
++                    menu.language_page = false;
+                     bof_menu_engaged = true;
+                 }
+                 continue;
+@@ -3363,12 +3376,32 @@
+                 const auto key = keyboard ? e.key.keysym.scancode : SDL_SCANCODE_UNKNOWN;
+                 const int pad = controller ? int(e.cbutton.button) : int(SDL_CONTROLLER_BUTTON_INVALID);
+                 if ((e.type == SDL_KEYDOWN && !e.key.repeat) || e.type == SDL_CONTROLLERBUTTONDOWN) {
+-                    if (key == SDL_SCANCODE_ESCAPE || pad == SDL_CONTROLLER_BUTTON_B ||
+-                        pad == SDL_CONTROLLER_BUTTON_START) menu.open = false;
++                    if (menu.language_page) {
++                        const bool confirm = key == SDL_SCANCODE_RETURN || key == SDL_SCANCODE_SPACE ||
++                                             pad == SDL_CONTROLLER_BUTTON_A;
++                        if (key == SDL_SCANCODE_ESCAPE || pad == SDL_CONTROLLER_BUTTON_B ||
++                            pad == SDL_CONTROLLER_BUTTON_START) menu.language_page = false;
++                        else if (key == SDL_SCANCODE_LEFT || pad == SDL_CONTROLLER_BUTTON_DPAD_LEFT)
++                            menu.pending_language = (menu.pending_language + 2) % 4 + 1;
++                        else if (key == SDL_SCANCODE_RIGHT || pad == SDL_CONTROLLER_BUTTON_DPAD_RIGHT)
++                            menu.pending_language = menu.pending_language % 4 + 1;
++                        else if (confirm) {
++                            if (menu.pending_language != menu.language) {
++                                ev.bof1r_language = menu.pending_language;
++                                menu.open = false;
++                            }
++                            menu.language_page = false;
++                        }
++                    }
++                    else if (key == SDL_SCANCODE_ESCAPE || pad == SDL_CONTROLLER_BUTTON_B ||
++                             pad == SDL_CONTROLLER_BUTTON_START) menu.open = false;
+                     else if (key == SDL_SCANCODE_UP || key == SDL_SCANCODE_DOWN ||
+                              pad == SDL_CONTROLLER_BUTTON_DPAD_UP ||
+                              pad == SDL_CONTROLLER_BUTTON_DPAD_DOWN) {
+-                        menu.row ^= 1;
++                        const bool up = key == SDL_SCANCODE_UP || pad == SDL_CONTROLLER_BUTTON_DPAD_UP;
++                        const int first = menu.region == 0 ? 0 : 1;
++                        const int rows = (menu.can_switch ? 3 : 2) - first;
++                        menu.row = first + (menu.row - first + (up ? rows-1 : 1)) % rows;
+                         play_bof1r_menu_cue(b, 0);
+                     }
+                     else {
+@@ -3376,6 +3409,14 @@
+                                             pad == SDL_CONTROLLER_BUTTON_A;
+                         const bool left = key == SDL_SCANCODE_LEFT || pad == SDL_CONTROLLER_BUTTON_DPAD_LEFT;
+                         const bool right = key == SDL_SCANCODE_RIGHT || pad == SDL_CONTROLLER_BUTTON_DPAD_RIGHT;
++                        if (menu.row == 2) {
++                            if (accept) {
++                                menu.language_page = true;
++                                menu.pending_language = menu.language ? menu.language : 1;
++                                play_bof1r_menu_cue(b, 0);
++                            }
++                            continue;
++                        }
+                         if (accept || left || right) {
+                             const bool current = menu.row ? menu.fast : b->expanded_view != ev.toggle_widescreen;
+                             const bool next = accept ? !current : right;
+@@ -3835,7 +3876,8 @@
+ #if defined(GBARECOMP_RUNTIME_UI)
+ void HostWindow::set_runtime_ui(RecompRuntimeUi* /*ui*/) {}
+ #endif
+-void HostWindow::configure_bof1r_menu(const std::uint8_t*, std::size_t) {}
++void HostWindow::configure_bof1r_menu(const std::uint8_t*, std::size_t, int, bool) {}
++void HostWindow::set_bof1r_language(int) {}
+ bool HostWindow::bof1r_menu_open() const { return false; }
+ bool HostWindow::bof1r_menu_fast_forward() const { return false; }
+ void HostWindow::configure_touch(bool /*policy*/, std::uint32_t /*claims*/,
+--- a/src/runtime/bof1r_recomp_menu.h
++++ b/src/runtime/bof1r_recomp_menu.h
+@@ -7,8 +7,18 @@
+ #include <cstdint>
+ 
+ struct Bof1rRecompMenu {
+-    static constexpr int width = 144, height = 64;
+-    static constexpr std::size_t minimum_rom_size = 0x23F688 + 9 * 32;
++    static constexpr int width = 160, height = 80;
++    struct Art {
++        std::size_t frame, cursor, bgpal, objpal, font, fontpal;
++    };
++    static constexpr Art assets[] = {
++        {0x23F688, 0x14B9B0, 0x14BA34, 0x14BAF4, 0x231668, 0x14B9D4},
++        {0x3056C0, 0x20B134, 0x20B1B8, 0x20B278, 0x2F76A0, 0x20B158},
++        {0x23D76C, 0x149ECC, 0x149F50, 0x14A010, 0x22F74C, 0x149EF0},
++    };
++    static constexpr const char* languages[] = {"Auto", "English", "Francais", "Deutsch", "Japanese"};
++    int region = 0, language = 0, pending_language = 0;
++    bool can_switch = false, language_page = false;
+     const std::uint8_t* rom = nullptr; // Owned by run_game for the window lifetime.
+     SDL_Texture* panel = nullptr;
+     SDL_Texture* foreground = nullptr;
+@@ -35,7 +45,9 @@
+             return texture != nullptr;
+         };
+         if (!ensure_texture(panel) || !ensure_texture(foreground)) return;
+-        const int state = row | (static_cast<int>(wide) << 1) | (static_cast<int>(fast) << 2);
++        const auto& art = assets[region];
++        const int state = row | (int(wide) << 2) | (int(fast) << 3) |
++                          (language << 4) | (pending_language << 7) | (int(language_page) << 10);
+         if (drawn_state != state) {
+             std::array<std::uint32_t, width * height> pixels{};
+             auto tile = [&](int tx, int ty, std::size_t source, std::size_t palette) {
+@@ -57,33 +69,50 @@
+                 for (int ix = 0; ix < width / 8; ++ix) {
+                     const int sx = ix == 0 ? 0 : ix == width / 8 - 1 ? 2 : 1;
+                     const int sy = iy == 0 ? 0 : iy == height / 8 - 1 ? 2 : 1;
+-                    tile(ix * 8, iy * 8, 0x23F688 + (sy * 3 + sx) * 32, 0x14BA34);
++                    tile(ix * 8, iy * 8, art.frame + (sy * 3 + sx) * 32, art.bgpal);
+                 }
+             if (drawn_state < 0 && SDL_UpdateTexture(panel, nullptr, pixels.data(), width * 4) != 0)
+                 return;
+             pixels.fill(0);
++            const int highlight = language_page ? 24 : 24 + row * 16;
+             for (int ix = 8; ix < width - 8; ix += 8) {
+-                tile(ix, 24 + row * 16, 0x14B9B0, 0x14BAF4);
+-                tile(ix, 32 + row * 16, 0x14B9B4, 0x14BAF4);
++                tile(ix, highlight, art.cursor, art.objpal);
++                tile(ix, highlight + 8, art.cursor + 4, art.objpal);
+             }
+             auto text = [&](int tx, int ty, const char* label) {
+                 for (; *label; ++label, tx += 8) {
+-                    const char c = *label;
++                    char c = *label;
++                    if (region == 2 && c >= 'a' && c <= 'z') c -= 'a' - 'A';
+                     int glyph = c >= 'A' && c <= 'Z' ? 0x0A + c - 'A' :
+                                 c >= 'a' && c <= 'z' ? 0x28 + c - 'a' : -1;
+                     if (glyph < 0) continue;
+                     // Each 32-tile top row is followed by its lower halves.
+                     glyph = (glyph & 31) + (glyph / 32) * 64;
+-                    const auto at = 0x231668u + glyph * 32;
+-                    tile(tx, ty, at, 0x14B9D4);
+-                    tile(tx, ty + 8, at + 0x400, 0x14B9D4);
++                    const auto at = art.font + glyph * 32;
++                    tile(tx, ty, at, art.fontpal);
++                    tile(tx, ty + 8, at + 0x400, art.fontpal);
+                 }
+             };
+-            text(24, 8, "Recomp Menu");
+-            text(8, 24, "Widescreen");
+-            text(8, 40, "Fast forward");
+-            text(112, 24, wide ? "On" : "Off");
+-            text(112, 40, fast ? "On" : "Off");
++            if (language_page) {
++                text(24, 8, "Game Language");
++                text(16, 24, languages[pending_language]);
++                text(8, 40, "Save in game first");
++                text(8, 56, "Confirm to restart");
++            } else {
++                text(24, 8, "Recomp Menu");
++                if (region == 0) {
++                    text(8, 24, "Widescreen");
++                    text(112, 24, wide ? "On" : "Off");
++                } else {
++                    text(8, 24, "Regional Preview");
++                }
++                text(8, 40, "Fast forward");
++                text(112, 40, fast ? "On" : "Off");
++                if (can_switch) {
++                    text(8, 56, "Language");
++                    text(80, 56, languages[language]);
++                }
++            }
+             if (SDL_UpdateTexture(foreground, nullptr, pixels.data(), width * 4) != 0) return;
+             drawn_state = state;
+         }

@@ -866,3 +866,7 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
 - Verified Linux real-ROM pause, controller and keyboard, two settings,
   stock panel blend, and both audio paths. The Windows x64 executable
   cross-links; native Windows controller/audio QA remains outstanding.
+
+### Three-region Omni preview
+
+See [Omni QA](OMNI_QA.md) for routing, save boundaries, and the test matrix. Cross-region switches restart into the corresponding game, not a translation of the current ROM. Preserve per-region saves and leave the original game files untouched. Do not claim full Improved parity for Europe or Japan.

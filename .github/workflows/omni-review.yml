@@ -1,0 +1,53 @@
+name: Omni preview packages
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/omni-review.yml'
+      - 'BOF1R.cpp'
+      - 'CMakeLists.txt'
+      - 'patches/**'
+      - 'profiles/**'
+      - 'scripts/**'
+      - 'src/**'
+      - 'start_bof1r_recomp.ps1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [windows, linux, macos]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Windows cross compiler
+        if: matrix.platform == 'windows'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends g++-mingw-w64-x86-64-posix
+      - name: Assemble and verify asset-free preview
+        env:
+          PORT: ${{ matrix.platform }}
+        run: |
+          args=()
+          if [[ "$PORT" == windows ]]; then args+=(--cxx x86_64-w64-mingw32-g++-posix); fi
+          python3 scripts/package-release.py "$PORT" "${args[@]}" --version v0.0-omni-preview \
+            --output "$RUNNER_TEMP/dist" --cache "$RUNNER_TEMP/cache"
+          python3 scripts/check-release.py "$RUNNER_TEMP"/dist/*.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Omni-preview-${{ matrix.platform }}
+          path: ${{ runner.temp }}/dist/*.zip
+          if-no-files-found: error
+          retention-days: 14

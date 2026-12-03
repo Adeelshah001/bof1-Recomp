@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the player ZIP layout, its manifest, and the Linux setup failure path."""
+"""Check player ZIP contents and exercise the current host’s Omni routes."""
 import hashlib
 import os
 import pathlib
@@ -13,6 +13,7 @@ for supplied in sys.argv[1:]:
     asset = pathlib.Path(supplied)
     windows = "-windows-" in asset.name
     with zipfile.ZipFile(asset) as archive:
+        macos = "-macos-" in asset.name
         listing = set(archive.namelist())
         manifest_path = root + "SHA256SUMS.txt"
         manifest = dict(
@@ -35,54 +36,66 @@ for supplied in sys.argv[1:]:
             assert path.name != "gba_bios.bin" and "game-data" not in path.parts
             with archive.open(root + name) as stream:
                 assert hashlib.file_digest(stream, "sha256").hexdigest() == digest, name
-        boot = root + "BOF1R.exe"
+        boot = root + ("BOF1R.command" if macos else "BOF1R.exe")
         with archive.open(boot) as stream:
-            assert stream.read(4).startswith(b"MZ" if windows else b"\x7fELF")
-        assert [name for name in listing if name == boot] == [boot]
+            magic = b"MZ" if windows else b"#!" if macos else b"\x7fELF"
+            assert stream.read(4).startswith(magic)
+        required = {
+            "scripts/prepare-region.py", "scripts/prepare-assets.py", "scripts/omni-catalog.py",
+            "profiles/eu.toml", "profiles/jp.toml", "preparation/open-gba-bios.bin",
+            "preparation/open_bios.reference.toml",
+        }
+        if windows:
+            required.add("preparation/python/python.exe")
+        else:
+            required.add("scripts/setup-linux.sh")
+            assert archive.getinfo(boot).external_attr >> 16 & 0o111
+        assert required <= manifest.keys(), required - manifest.keys()
 
-        if not windows:
+        matching_host = (not windows and not macos and sys.platform.startswith("linux") or
+                         macos and sys.platform == "darwin")
+        if matching_host:
             with tempfile.TemporaryDirectory() as temp:
-                archive.extractall(temp)
-                directory = pathlib.Path(temp) / root
-                executable = directory / "BOF1R.exe"
-                mode = archive.getinfo(boot).external_attr >> 16
-                assert mode & 0o111
-                executable.chmod(mode & 0o777)
+                for name in [boot] + [root + name for name in required if name.startswith("scripts/")]:
+                    archive.extract(name, temp)
+                executable = pathlib.Path(temp) / boot
+                executable.chmod(0o755)
                 before = executable.read_bytes()
-                for name in ("Breath of Fire (USA).gba", "Breath of Fire Improved 2.2.ips", "gba_bios.bin"):
-                    (directory / name).write_bytes(b"Invalid fixture")
-                environment = {key: value for key, value in os.environ.items()
-                               if key not in {"DISPLAY", "WAYLAND_DISPLAY"}}
-                failure = subprocess.run([executable], cwd=temp, env=environment, capture_output=True, text=True)
-                assert failure.returncode != 0 and "setup.log" in failure.stderr, failure
-                log = (directory / "LocalBuild/setup.log").read_text()
-                assert "Unexpected SHA-1" in log
-                assert executable.read_bytes() == before
+                directory = executable.parent
+                invalid = directory / "not a ROM.gba"
+                invalid.write_bytes(b"Invalid fixture")
+                environment = {**os.environ, "BOF1R_OMNI_HEADLESS": "1"}
 
-                # Stand-ins exercise the launcher handoff without private game data.
-                tools = pathlib.Path(temp) / "tools"
-                tools.mkdir()
-                for name, script in {
-                    "python3": "exit 0\n",
-                    "cmake": '''case "$1:$2" in
---build:*/recompiler)
-    mkdir -p "$2"
-    printf '#!/bin/sh\\nexit 0\\n' > "$2/gba_recompile"
-    chmod +x "$2/gba_recompile"
-    ;;
---build:*/build)
-    stage="${2%/build}/bootstrap-staging/BOF1R.exe"
-    printf '#!/bin/sh\\nprintf success > mock-game-started\\n' > "$stage"
-    chmod +x "$stage"
-    ;;
-esac
-''',
-                }.items():
-                    tool = tools / name
-                    tool.write_text("#!/bin/sh\nset -eu\n" + script)
-                    tool.chmod(0o755)
-                environment["PATH"] = f"{tools}:{environment['PATH']}"
-                subprocess.run([executable], cwd=temp, env=environment, check=True, capture_output=True)
-                assert (directory / "mock-game-started").read_text() == "success"
-                assert executable.read_bytes() != before
+                def run(*args):
+                    return subprocess.run([executable, *args], cwd=temp, env=environment,
+                                          capture_output=True, text=True, timeout=20)
+
+                failed = run("--rom", str(invalid))
+                assert failed.returncode == 1 and "Not a verified clean" in failed.stderr, failed
+                assert not (directory / "LocalBuild").exists(), "Invalid ROM started a build"
+
+                for region in ("usa", "eu", "jp"):
+                    profile = directory / "LocalBuild/profiles" / region
+                    profile.mkdir(parents=True)
+                    (profile / "game.toml").touch()
+                    child = profile / "BOF1R-game"
+                    child.write_text(
+                        '#!/bin/sh\n'
+                        'printf "%s:%s:%s" "$BOF1R_OMNI_REGION" "$BOF1R_OMNI_LANGUAGE" "$BOF1R_OMNI_LAUNCHER"\n',
+                        encoding="utf-8",
+                    )
+                    child.chmod(0o755)
+
+                for flags, result in (
+                    (("--language", "en"), "usa:en"),
+                    (("--region", "eu", "--language", "en"), "eu:en"),
+                    (("--language", "fr"), "eu:fr"),
+                    (("--language", "de"), "eu:de"),
+                    (("--language", "ja"), "jp:ja"),
+                ):
+                    selected = run(*flags)
+                    assert selected.returncode == 0 and selected.stdout == f"{result}:{executable}", selected
+                invalid_locale = run("--region", "jp", "--language", "fr")
+                assert invalid_locale.returncode != 0 and "does not contain that language" in invalid_locale.stderr
+                assert executable.read_bytes() == before, "Omni replaced its launcher"
     print(f"{asset.name}: format, contents, and checksums verified")

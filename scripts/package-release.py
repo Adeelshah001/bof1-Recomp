@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble both platform ZIPs from pinned source and verified tools."""
+"""Assemble player ZIPs from pinned source and verified tools."""
 import argparse
 import hashlib
 import http.client
@@ -21,6 +21,7 @@ TOML = "30172438cee64926dc41fdd9c11fb3ba5b2ba9de"
 PATCHES = (
     "stage2-overlay-76936bd", "hidden-title-startup", "wide-blank-margins",
     "live-widescreen-toggle", "bof1r-fixes", "bof1r-wide-perf", "bof1r-recomp-menu", "bof1r-improved-xp",
+    "bof1r-omni-language",
 )
 WIN_TOOLS = (
     ("mstan/gbarecomp/v0.4.1/gbarecomp-cli-windows-x86_64.zip",
@@ -220,14 +221,13 @@ def prepare_sources(prep, cache, platform):
     export(arm, ARM_CORE, destination / "external/arm-recomp-core")
     for patch in PATCHES:
         run("git", "apply", "--ignore-whitespace", ROOT / f"patches/gbarecomp-{patch}.patch", cwd=destination)
-    if platform == "linux":
+    if platform != "windows":
         toml = cache / "tomlplusplus"
         git_cache(toml, "marzer/tomlplusplus", TOML)
         export(toml, TOML, prep / "tomlplusplus", "LICENSE", "toml.hpp")
 
 
-def stage_private_rom_only(package, prep, improved_ips):
-    # Review builds only: the public workflow never passes a patch input.
+def stage_open_bios(prep):
     pin = "a30e9a96df083628b650724b7d4d7112b4070b98"
     upstream = f"https://raw.githubusercontent.com/Cult-of-GBA/BIOS/{pin}/"
     for filename, target, digest, limit in (
@@ -241,8 +241,30 @@ def stage_private_rom_only(package, prep, improved_ips):
         if len(data) > limit or hashlib.sha256(data).hexdigest() != digest:
             raise ValueError(f"Unexpected SHA-256 for Cult of GBA {filename}")
         (prep / target).write_bytes(data)
-    (prep / "Breath of Fire Improved 2.2.ips").write_bytes(improved_ips)
     shutil.copy2(ROOT / "scripts/open_bios.reference.toml", prep)
+
+
+def stage_python(prep, cache):
+    # Python.org's published SHA-256 for the Windows x64 embeddable package.
+    archive = cache / "python-3.13.17-embed-amd64.zip"
+    digest = "9e35319bffedab8b36ad44d8f377cb4f1733bcec257a0b6d04d94f01486ddb38"
+    if not archive.exists():
+        url = f"https://www.python.org/ftp/python/3.13.17/{archive.name}"
+        with urllib.request.urlopen(url, timeout=60) as response:
+            data = response.read(12 * 1024 * 1024)
+        if hashlib.sha256(data).hexdigest() != digest:
+            raise ValueError("Unexpected SHA-256 for the Windows Python runtime")
+        with archive.open("xb") as target:
+            target.write(data)
+    if sha256(archive) != digest:
+        raise ValueError("Unexpected SHA-256 for the cached Windows Python runtime")
+    with zipfile.ZipFile(archive) as obj:
+        obj.extractall(prep / "python")
+
+
+def stage_private_rom_only(package, prep, improved_ips):
+    # Review builds only: the public workflow never passes a patch input.
+    (prep / "Breath of Fire Improved 2.2.ips").write_bytes(improved_ips)
     (prep / "private-rom-only").write_text("Private ROM-only test. Public auto-updates disabled.\n", encoding="utf-8")
     game_config = package / "game.toml"
     retail = 'path = "game-data/gba_bios.bin"\nsha1 = "300c20df6731a33952ded8c436f7f186d25d3492"'
@@ -255,60 +277,70 @@ def stage_private_rom_only(package, prep, improved_ips):
 
 
 def assemble(platform, version, out, cache, cxx, improved_ips=None):
-    with tempfile.TemporaryDirectory(prefix="bof1r-", dir=out) as folder:
-        package = pathlib.Path(folder) / "Breath of Fire Recomp"
-        prep = package / "preparation"
-        prepare_sources(prep, cache, platform)
-        for name in ("CMakeLists.txt", "game.toml", "config.ini"):
+    # Keep the staging tree outside dist for inspecting a failed build.
+    folder = tempfile.mkdtemp(prefix="bof1r-stage-")
+    package = pathlib.Path(folder) / "Breath of Fire Recomp"
+    prep = package / "preparation"
+    prepare_sources(prep, cache, platform)
+    for name in ("CMakeLists.txt", "game.toml", "config.ini"):
+        shutil.copy2(ROOT / name, package)
+    # The self-updater (src/update_check.h) reads its own version
+    # from this stamp; it is part of the checksummed listing below.
+    (package / "VERSION").write_text(version + "\n", encoding="utf-8")
+    shutil.copytree(ROOT / "src", package / "src")
+    shutil.copytree(ROOT / "profiles", package / "profiles")
+    (package / "scripts").mkdir()
+    for name in ("prepare-region.py", "omni-catalog.py"):
+        shutil.copy2(ROOT / "scripts" / name, package / "scripts" / name)
+    stage_open_bios(prep)
+    # The setup text carries a {version} token in its header; stamp
+    # the release being built so the README never goes stale.
+    setup_text = (ROOT / "docs/player-setup.txt").read_text(encoding="utf-8")
+    (package / "README.txt").write_text(setup_text.replace("{version}", version),
+                                        encoding="utf-8")
+    if improved_ips is not None:
+        stage_private_rom_only(package, prep, improved_ips)
+    if platform == "windows":
+        for name in ("start_bof1r_recomp.ps1", "resources.rc"):
             shutil.copy2(ROOT / name, package)
-        # The self-updater (src/update_check.h) reads its own version
-        # from this stamp; it is part of the checksummed listing below.
-        (package / "VERSION").write_text(version + "\n", encoding="utf-8")
-        shutil.copytree(ROOT / "src", package / "src")
-        # The setup text carries a {version} token in its header; stamp
-        # the release being built so the README never goes stale.
-        setup_text = (ROOT / "docs/player-setup.txt").read_text(encoding="utf-8")
-        (package / "README.txt").write_text(setup_text.replace("{version}", version),
-                                            encoding="utf-8")
-        if improved_ips is not None:
-            stage_private_rom_only(package, prep, improved_ips)
-        if platform == "windows":
-            for name in ("start_bof1r_recomp.ps1", "resources.rc"):
-                shutil.copy2(ROOT / name, package)
-            # The player build never reads the framework's docs or CI
-            # config; every path its CMake configure names (src/,
-            # tools/, cmake/, bios/, external/, third_party/) stays.
-            shutil.rmtree(prep / "gbarecomp/docs", ignore_errors=True)
-            shutil.rmtree(prep / "gbarecomp/.github", ignore_errors=True)
-            for doc in (prep / "gbarecomp").glob("*.md"):
-                doc.unlink()
-            stage_tools(cache, prep)
-            run(cxx, "-std=c++20", "-O2", "-municode", "-mwindows", "-static",
-                ROOT / "BOF1R.cpp", "-o", package / "BOF1R.exe", "-lcomdlg32", "-lgdi32", "-luser32")
+        stage_tools(cache, prep)
+        stage_python(prep, cache)
+        run(cxx, "-std=c++20", "-O2", "-municode", "-mwindows", "-static",
+            ROOT / "BOF1R.cpp", "-o", package / "BOF1R.exe", "-lcomdlg32", "-lgdi32", "-luser32", "-lshell32")
+    else:
+        for name in ("setup-linux.sh", "prepare-assets.py"):
+            shutil.copy2(ROOT / "scripts" / name, package / "scripts" / name)
+        if platform == "macos":
+            launcher = package / "BOF1R.command"
+            launcher.write_text(
+                '#!/bin/bash\n'
+                'unset BASH_ENV\n'
+                'exec /bin/bash "$(dirname "$0")/scripts/setup-linux.sh" "$@"\n',
+                encoding="utf-8",
+            )
+            launcher.chmod(0o755)
         else:
-            (package / "scripts").mkdir()
-            for name in ("setup-linux.sh", "prepare-assets.py"):
-                shutil.copy2(ROOT / "scripts" / name, package / "scripts" / name)
             run(cxx, "-std=c++20", "-O2", "-static", ROOT / "scripts/BOF1R-linux.cpp",
                 "-o", package / "BOF1R.exe")
-        listing = sorted(path for path in package.rglob("*") if path.is_file())
-        (package / "SHA256SUMS.txt").write_text(
-            "".join(f"{sha256(path)}  {path.relative_to(package).as_posix()}\n" for path in listing),
-            encoding="utf-8",
-        )
-        suffix = "-private-rom-only" if improved_ips is not None else ""
-        asset = out / f"BOF1R-{version}-{platform}-x86_64{suffix}.zip"
-        with zipfile.ZipFile(asset, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-            archive.mkdir(f"{package.name}/game/")
-            for path in sorted(package.rglob("*")):
-                if path.is_file():
-                    archive.write(path, path.relative_to(folder))
-        print(f"{sha256(asset)}  {asset.name}", flush=True)
+    listing = sorted(path for path in package.rglob("*") if path.is_file())
+    (package / "SHA256SUMS.txt").write_text(
+        "".join(f"{sha256(path)}  {path.relative_to(package).as_posix()}\n" for path in listing),
+        encoding="utf-8",
+    )
+    suffix = "-private-rom-only" if improved_ips is not None else ""
+    arch = "universal" if platform == "macos" else "x86_64"
+    asset = out / f"BOF1R-{version}-{platform}-{arch}{suffix}.zip"
+    with zipfile.ZipFile(asset, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.mkdir(f"{package.name}/game/")
+        for path in sorted(package.rglob("*")):
+            if path.is_file():
+                archive.write(path, path.relative_to(folder))
+    print(f"{sha256(asset)}  {asset.name}", flush=True)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("platform", choices=("windows", "linux"))
+    parser.add_argument("platform", choices=("windows", "linux", "macos"))
     parser.add_argument("--version", default="v0.1")
     parser.add_argument("--output", type=pathlib.Path, required=True)
     parser.add_argument("--cache", type=pathlib.Path, required=True)

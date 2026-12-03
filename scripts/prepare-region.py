@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""Identify original game dumps and prepare a verified regional preview."""
+import argparse
+import hashlib
+import json
+import pathlib
+import sys
+import zipfile
+
+SIZE = 0x400000
+ORIGINAL = {
+    'b30533f68037b47d5439bab0182169e4a643a38d': 'usa',
+    'fdc7e7b6ab680229dcd159eb4dd7d1967b9e88ee': 'eu',
+    'b09dc97ab42f5e32dc6254d09b0b195295b24932': 'jp',
+}
+# Panel/cursor colors, item stats, two growth tables, both XP consumers, physical cap.
+TABLES = {
+    'eu': ([0x20B1B8, 0x20B278], [0x2E56B4, 0x2E6B34], [0x2F1028, 0x39A354],
+           [0x2A9F0C, 0x399A24], 0xE8594),
+    'jp': ([0x149F50, 0x14A010], [0x21D760, 0x21EBE0], [0x2290D4, 0x2B5C40],
+           [0x1E1FB8, 0x2B5310], 0x84020),
+}
+EXPECTED = {
+    'eu': '86367c431adb97948396b4ef998bdcf94a70f343',
+    'jp': '8063529d787dad57d1557206577136b64ac72fb6',
+}
+
+
+def identify(path):
+    wanted = {}
+    if path.suffix.lower() == '.zip':
+        if path.stat().st_size > 32 * 1024 * 1024:
+            raise ValueError('Select a ZIP containing one original Breath of Fire ROM.')
+        with zipfile.ZipFile(path) as archive:
+            entries = [entry for entry in archive.infolist()
+                       if entry.file_size == SIZE and not entry.is_dir()]
+            if len(entries) > 8:
+                raise ValueError('Select a ZIP containing one original Breath of Fire ROM.')
+            for entry in entries:
+                with archive.open(entry) as stream:
+                    data = stream.read(SIZE + 1)
+                digest = hashlib.sha1(data).hexdigest()
+                if digest in ORIGINAL:
+                    wanted[ORIGINAL[digest]] = data
+    elif path.stat().st_size == SIZE:
+        data = path.read_bytes()
+        digest = hashlib.sha1(data).hexdigest()
+        if digest in ORIGINAL:
+            wanted[ORIGINAL[digest]] = data
+    if len(wanted) != 1:
+        raise ValueError('Select one clean USA, Europe, or Japan Breath of Fire GBA ROM.')
+    return next(iter(wanted.items()))
+
+
+def regional_preview(stock, region):
+    palette, equipment, growth, experience, cap = TABLES[region]
+    parameters = json.loads((pathlib.Path(__file__).resolve().parents[1]
+                             / 'profiles/improved-balance.json').read_text(encoding='utf-8'))
+    out = bytearray(stock)
+
+    def adjust(tables, rows, stride, field=0):
+        for table, edits in zip(tables, rows, strict=True):
+            for row, *delta in edits:
+                start = table + row * stride + field
+                for i, change in enumerate(delta):
+                    out[start + i] += change
+
+    adjust(palette, parameters['palette'], 2)
+    adjust(equipment, parameters['equipment'], 16, 14)
+    adjust(growth, parameters['growth'], 7)
+
+    xp = bytearray()
+    exceptions = {(actor, level): difference
+                  for actor, level, difference in parameters['xp_adjustments']}
+    for actor in range(8):
+        previous = 0
+        for level in range(2, 100):
+            start = experience[1] + (actor * 98 + level - 2) * 3
+            stock_xp = int.from_bytes(stock[start:start + 3], 'little')
+            value = stock_xp if level <= 10 else stock_xp * 10 // level if level <= 80 else stock_xp // 8
+            value += exceptions.get((actor, level), 0)
+            if value <= previous:
+                raise ValueError('Invalid regional experience curve.')
+            previous = value
+            xp.extend(value.to_bytes(3, 'little'))
+    for table in experience:
+        out[table:table + len(xp)] = xp
+
+    if int.from_bytes(stock[cap:cap + 4], 'little') != 999:
+        raise ValueError('Unexpected regional damage cap.')
+    out[cap:cap + 4] = (65535).to_bytes(4, 'little')
+    return out
+
+
+
+def fix_jp_level_99(rom):
+    # Guard the table lookup before formatting the native seven-digit maximum.
+    # The second word was a color literal; this branch reuses its identical copy.
+    edits = (
+        (0x6A618, '021cf2323c30017862204843013812788018410009180b4a88180378481c801800780002034302318918087800040343054a',
+         '021cf2321278632a11d23c3001786220484301388018410009180a4841180b7848780002034388780004034300e0064b154a'),
+        (0x6A660, 'c0450003', '7f969800'),
+    )
+    for offset, before, after in edits:
+        old = bytes.fromhex(before)
+        if rom[offset:offset + len(old)] != old:
+            raise ValueError('Unexpected Japanese XP status routine.')
+        rom[offset:offset + len(old)] = bytes.fromhex(after)
+
+
+def write_verified(target, output):
+    target.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with target.open('xb') as stream:
+            stream.write(output)
+    except FileExistsError:
+        if target.is_symlink() or target.stat().st_size != SIZE or target.read_bytes() != output:
+            raise ValueError(f'Existing {target.name} does not match this build. It was not changed.')
+
+
+def prepare(region, stock, target):
+    if region not in TABLES:
+        raise ValueError('Use the USA Improved setup for a USA ROM.')
+    output = regional_preview(stock, region)
+    if region == 'jp':
+        fix_jp_level_99(output)
+    if hashlib.sha1(output).hexdigest() != EXPECTED[region]:
+        raise ValueError('Unexpected regional patch result.')
+    write_verified(target, output)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    modes = parser.add_subparsers(dest='mode', required=True)
+    modes.add_parser('identify').add_argument('input', type=pathlib.Path)
+    prep = modes.add_parser('prepare')
+    prep.add_argument('input', type=pathlib.Path)
+    prep.add_argument('output', type=pathlib.Path)
+    extract = modes.add_parser('extract-usa')
+    extract.add_argument('input', type=pathlib.Path)
+    extract.add_argument('output', type=pathlib.Path)
+    args = parser.parse_args()
+    region, stock = identify(args.input)
+    if args.mode == 'identify':
+        print(region)
+    elif args.mode == 'extract-usa':
+        if region != 'usa':
+            raise ValueError('Select a clean USA ROM.')
+        write_verified(args.output, stock)
+    else:
+        prepare(region, stock, args.output)
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (OSError, ValueError, RuntimeError, zipfile.BadZipFile) as error:
+        sys.exit(str(error))

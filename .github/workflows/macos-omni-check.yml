@@ -1,0 +1,46 @@
+name: macOS Omni verification
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/macos-omni-check.yml'
+      - 'CMakeLists.txt'
+      - 'patches/**'
+      - 'profiles/**'
+      - 'scripts/**'
+      - 'src/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install SDL2
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+        run: brew list --versions sdl2 || brew install sdl2
+      - name: Compile and check Omni without player files
+        env:
+          NATIVE_ARCH: ${{ matrix.arch }}
+        run: |
+          python3 scripts/check-host-build.py "${RUNNER_TEMP}/bof1r-fixture" \
+            --cache "${RUNNER_TEMP}/bof1r-cache" \
+            --sdl-prefix "$(brew --prefix sdl2)" --expected-arch "$NATIVE_ARCH"

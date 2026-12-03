@@ -1,5 +1,7 @@
 [CmdletBinding()]
-param([switch]$FastBuild, [switch]$BuildBootstrap, [switch]$StageBootstrap, [string]$RomPath)
+param([switch]$FastBuild, [switch]$BuildBootstrap, [switch]$StageBootstrap, [string]$RomPath,
+      [switch]$OmniLaunch, [switch]$OmniBuild, [ValidateSet('usa','eu','jp')][string]$Region,
+      [ValidateSet('en','fr','de','ja')][string]$Language)
 
 $ErrorActionPreference = 'Stop'
 # The patch loop below probes git with commands that are EXPECTED to fail
@@ -28,19 +30,33 @@ $private = Test-Path -LiteralPath (Join-Path $preparation 'private-rom-only') -P
 $bios = Join-Path $root 'gba_bios.bin'
 $biosHash = '300c20df6731a33952ded8c436f7f186d25d3492'
 $biosConfig = Join-Path $framework 'bios/gba_bios.toml'
+$profile = $null
+if ($OmniBuild) {
+    if (-not $Region -or -not $RomPath -or $FastBuild -or $StageBootstrap) { throw 'Omni build requires one verified ROM and region.' }
+    $profile = Join-Path $local "profiles/$Region"
+    $output = Join-Path $profile 'recompiled'
+    $build = Join-Path $profile 'build'
+    $buildOutput = Join-Path $profile 'stage'
+    $roms = Join-Path $profile 'inputs'
+    $dataDirectory = Join-Path $profile 'game-data'
+}
 $biosOutput = Join-Path $output 'bios'
-if ($private) {
+$useOpenBios = $private -or ($OmniBuild -and ($Region -ne 'usa' -or
+    (Test-Path -LiteralPath (Join-Path $preparation 'open-gba-bios.bin') -PathType Leaf)))
+if ($useOpenBios) {
     $bios = Join-Path $preparation 'open-gba-bios.bin'
     $biosHash = '2e41f9d30ecdf1c4540edf89ac16f49bf327edb7'
     $biosConfig = Join-Path $preparation 'open_bios.reference.toml'
     $privatePatch = Join-Path $preparation 'Breath of Fire Improved 2.2.ips'
-    foreach ($inputFile in $bios, $biosConfig, $privatePatch) {
+    $required = @($bios, $biosConfig)
+    if ($private -and (-not $OmniBuild -or $Region -eq 'usa')) { $required += $privatePatch }
+    foreach ($inputFile in $required) {
         if (-not (Test-Path -LiteralPath $inputFile -PathType Leaf)) { throw "Incomplete private ROM-only package: $inputFile" }
     }
     $configHash = (Get-FileHash -LiteralPath $biosConfig -Algorithm SHA256).Hash.ToLowerInvariant()
     $flavor = "open-$biosHash-$($configHash.Substring(0, 12))"
     $biosOutput = Join-Path $output "bios-$flavor"
-    $build = Join-Path $local "build-$flavor"
+    if (-not $OmniBuild) { $build = Join-Path $local "build-$flavor" }
 }
 
 function Invoke-Checked($Program, [string[]]$Arguments) {
@@ -76,10 +92,146 @@ if ($BuildBootstrap) {
     $candidate = Join-Path $local 'BOF1R.bootstrap.exe'
     Invoke-Checked cl.exe @('/nologo', '/std:c++20', '/EHsc', '/O2', '/MT', '/W3',
         (Join-Path $root 'BOF1R.cpp'), ('/Fo:' + (Join-Path $local 'BOF1R.bootstrap.obj')), ('/Fe:' + $candidate),
-        '/link', '/SUBSYSTEM:WINDOWS', 'user32.lib', 'gdi32.lib', 'comdlg32.lib')
+        '/link', '/SUBSYSTEM:WINDOWS', 'user32.lib', 'gdi32.lib', 'comdlg32.lib', 'shell32.lib')
     [IO.File]::Move($candidate, $target)
     Write-Host "Setup executable at $target"
     return
+}
+
+function Get-OmniPython {
+    $bundled = Join-Path $preparation 'python/python.exe'
+    if (Test-Path -LiteralPath $bundled -PathType Leaf) { return $bundled }
+    $installed = Get-Command python.exe -ErrorAction SilentlyContinue
+    if ($installed) { return $installed.Source }
+    throw 'Omni needs Python 3. Extract the complete package or install Python 3.'
+}
+
+function Get-VerifiedRegion($Python, $Path) {
+    $value = & $Python (Join-Path $root 'scripts/prepare-region.py') identify $Path
+    if ($LASTEXITCODE -ne 0 -or $value -notin 'usa', 'eu', 'jp') {
+        throw 'Not a verified clean USA, European, or Japanese ROM.'
+    }
+    return $value
+}
+
+function Choose-OmniFile($Prompt, $Filter) {
+    $picker = New-Object Windows.Forms.OpenFileDialog
+    $picker.Title = $Prompt
+    $picker.Filter = $Filter
+    $picker.InitialDirectory = Join-Path $root 'game'
+    try {
+        if ($picker.ShowDialog() -eq [Windows.Forms.DialogResult]::OK) { return $picker.FileName }
+    } finally { $picker.Dispose() }
+}
+
+if ($OmniLaunch) {
+    Add-Type -AssemblyName System.Windows.Forms
+    try {
+        $python = Get-OmniPython
+        $profiles = Join-Path $local 'profiles'
+        New-Item -ItemType Directory -Force -Path (Join-Path $root 'game') | Out-Null
+        if (-not $Region) {
+            if ($Language -in 'fr', 'de') { $Region = 'eu' }
+            if ($Language -eq 'ja') { $Region = 'jp' }
+        }
+        if ($RomPath) {
+            $actual = Get-VerifiedRegion $python $RomPath
+            if ($Region -and $actual -ne $Region) { throw "Selected ROM is $actual, not $Region." }
+            $Region = $actual
+        } else {
+            $entries = @()
+            $ready = @{}
+            $labels = @{ usa='USA'; eu='Europe (Regional Preview)'; jp='Japan (Regional Preview)' }
+            foreach ($code in 'usa', 'eu', 'jp') {
+                if ($Region -and $Region -ne $code) { continue }
+                if ((Test-Path -LiteralPath (Join-Path $profiles "$code/BOF1R-game.exe") -PathType Leaf) -and
+                    (Test-Path -LiteralPath (Join-Path $profiles "$code/game.toml") -PathType Leaf)) {
+                    $ready[$code] = $true
+                    $entries += @{ Region=$code; Path=''; Label=$labels[$code] }
+                }
+            }
+            $catalog = & $python (Join-Path $root 'scripts/omni-catalog.py') $root --json
+            if ($LASTEXITCODE -ne 0) { throw 'Could not check the game folder.' }
+            foreach ($line in $catalog) {
+                $candidate = ConvertFrom-Json -InputObject $line
+                $code = $candidate.region
+                $file = $candidate.path
+                if (($Region -and $Region -ne $code) -or $ready[$code]) { continue }
+                $entries += @{ Region=$code; Path=$file; Label="$($labels[$code]): $([IO.Path]::GetFileName($file))" }
+            }
+            if ($Language -eq 'en' -and -not $Region) {
+                $english = @($entries | Where-Object { $_.Region -eq 'usa' })
+                if ($english.Count -eq 0) { $english = @($entries | Where-Object { $_.Region -eq 'eu' }) }
+                $entries = $english
+            }
+            if ($entries.Count -gt 1) {
+                $form = New-Object Windows.Forms.Form
+                $form.Text = 'Breath of Fire Recomp'
+                $form.StartPosition = 'CenterScreen'
+                $form.ClientSize = [Drawing.Size]::new(440, 140)
+                $combo = New-Object Windows.Forms.ComboBox
+                $combo.DropDownStyle = 'DropDownList'
+                $combo.SetBounds(20, 20, 400, 28)
+                foreach ($entry in $entries) { [void]$combo.Items.Add($entry.Label) }
+                $combo.SelectedIndex = 0
+                $play = New-Object Windows.Forms.Button
+                $play.Text = 'Play'
+                $play.DialogResult = 'OK'
+                $play.SetBounds(20, 68, 100, 32)
+                $form.Controls.AddRange(@($combo, $play))
+                $form.AcceptButton = $play
+                try {
+                    if ($form.ShowDialog() -ne [Windows.Forms.DialogResult]::OK) { return }
+                    $entries = @($entries[$combo.SelectedIndex])
+                } finally { $form.Dispose() }
+            }
+            if ($entries.Count -eq 1) {
+                $Region = $entries[0].Region
+                $RomPath = $entries[0].Path
+            } else {
+                $RomPath = Choose-OmniFile 'Select a clean USA, European, or Japanese ROM' 'GBA ROM or ZIP|*.gba;*.zip;*.bin'
+                if (-not $RomPath) { return }
+                $actual = Get-VerifiedRegion $python $RomPath
+                if ($Region -and $actual -ne $Region) { throw "Selected ROM is $actual, not $Region." }
+                $Region = $actual
+            }
+        }
+        if ($Language -and ("$Region/$Language" -notin 'usa/en', 'eu/en', 'eu/fr', 'eu/de', 'jp/ja')) {
+            throw 'The selected ROM does not contain that language.'
+        }
+        $selectedProfile = Join-Path $profiles $Region
+        $game = Join-Path $selectedProfile 'BOF1R-game.exe'
+        if (-not (Test-Path -LiteralPath $game -PathType Leaf) -or
+            -not (Test-Path -LiteralPath (Join-Path $selectedProfile 'game.toml') -PathType Leaf)) {
+            if ($Region -eq 'usa' -and -not $private) {
+                $patchName = Join-Path $root 'Breath of Fire Improved 2.2.ips'
+                $archiveName = Join-Path $root 'Breath of Fire Improved (GBA) - RHDN 3214.7z'
+                if (-not (Test-Path -LiteralPath $patchName) -and -not (Test-Path -LiteralPath $archiveName)) {
+                    $chosen = Choose-OmniFile 'Select the Improved patch' 'Improved patch|*.ips;*.7z'
+                    if (-not $chosen) { return }
+                    $target = if ([IO.Path]::GetExtension($chosen) -eq '.ips') { $patchName } else { $archiveName }
+                    [IO.File]::Copy($chosen, $target, $false)
+                }
+                $packagedOpenBios = Test-Path -LiteralPath (Join-Path $preparation 'open-gba-bios.bin') -PathType Leaf
+                if (-not $packagedOpenBios -and -not (Test-Path -LiteralPath $bios)) {
+                    $chosen = Choose-OmniFile 'Select your GBA BIOS' 'BIOS dump|*.bin'
+                    if (-not $chosen) { return }
+                    Assert-Hash $chosen $biosHash
+                    [IO.File]::Copy($chosen, $bios, $false)
+                }
+            }
+            & $PSCommandPath -OmniBuild -Region $Region -RomPath $RomPath
+        }
+        $env:BOF1R_OMNI_ROOT = $root
+        $env:BOF1R_OMNI_LAUNCHER = Join-Path $root 'BOF1R.exe'
+        $env:BOF1R_OMNI_REGION = $Region
+        $env:BOF1R_OMNI_LANGUAGE = $Language
+        Start-Process -FilePath $game -WorkingDirectory $selectedProfile
+        return
+    } catch {
+        [void][Windows.Forms.MessageBox]::Show($_.Exception.Message, 'Breath of Fire Recomp')
+        throw
+    }
 }
 
 function Apply-ImprovedPatch([byte[]]$Rom, [byte[]]$Patch) {
@@ -129,6 +281,39 @@ Write-Output '##PHASE 2 Starting'
 # valid only when a full build already exists. The launcher uses it for
 # updates that only touch the game's own src/ files.
 if (-not $FastBuild) {
+if ($OmniBuild) {
+    $python = Get-OmniPython
+    $actual = Get-VerifiedRegion $python $RomPath
+    if ($actual -ne $Region) { throw "Selected ROM is $actual, not $Region." }
+    Assert-Hash $bios $biosHash
+    if ($Region -eq 'usa') {
+        $patchName = 'Breath of Fire Improved 2.2.ips'
+        $patch = Join-Path $root $patchName
+        if ($private) { $patch = $privatePatch }
+        elseif (-not (Test-Path -LiteralPath $patch -PathType Leaf)) {
+            Invoke-Checked tar.exe @('-xf', (Join-Path $root 'Breath of Fire Improved (GBA) - RHDN 3214.7z'), '-C', $roms, $patchName)
+            $patch = Join-Path $roms $patchName
+        }
+        Invoke-Checked $python @((Join-Path $root 'scripts/prepare-assets.py'), $root, $dataDirectory, $patch, $RomPath)
+        $patched = Join-Path $dataDirectory 'bof1_improved_usa.gba'
+        $configText = (Get-Content -Raw -LiteralPath (Join-Path $root 'game.toml')).Replace('Saves/bof1_improved_usa.sav', '../../../Saves/bof1_improved_usa.sav')
+        if ($useOpenBios) {
+            $configText = $configText.Replace('game-data/gba_bios.bin', 'game-data/open-gba-bios.bin').Replace('300c20df6731a33952ded8c436f7f186d25d3492', $biosHash)
+        }
+        [IO.File]::WriteAllText((Join-Path $profile 'game.toml'), $configText)
+        New-Item -ItemType Directory -Force -Path (Join-Path $root 'Saves') | Out-Null
+    } else {
+        $patched = Join-Path $dataDirectory "omni-$Region.gba"
+        Invoke-Checked $python @((Join-Path $root 'scripts/prepare-region.py'), 'prepare', $RomPath, $patched)
+        $destinationBIOS = Join-Path $dataDirectory 'open-gba-bios.bin'
+        if (-not (Test-Path -LiteralPath $destinationBIOS)) { [IO.File]::Copy($bios, $destinationBIOS, $false) }
+        Assert-Hash $destinationBIOS $biosHash
+        Copy-Item -LiteralPath (Join-Path $root "profiles/$Region.toml") -Destination (Join-Path $profile 'game.toml')
+        New-Item -ItemType Directory -Force -Path (Join-Path $profile 'Saves') | Out-Null
+    }
+    Copy-Item -LiteralPath (Join-Path $root 'config.ini') -Destination (Join-Path $profile 'config.ini')
+    Write-Output '##PHASE 8 ROM verified'
+} else {
 # Extract and patch ROM
 $stockName = 'Breath of Fire (USA).gba'
 $patchName = 'Breath of Fire Improved 2.2.ips'
@@ -174,6 +359,8 @@ foreach ($asset in $patched, $bios) {
     Assert-Hash $destination (Get-FileHash -Algorithm SHA1 -LiteralPath $asset).Hash
 }
 
+} # legacy root build
+
 # The exe lives in the root now, so it reads the root game.toml and
 # config.ini directly - no adjusted copies in a subfolder anymore.
 
@@ -195,7 +382,7 @@ Invoke-Checked git @('-C', $framework, 'config', 'core.autocrlf', 'false')
 Invoke-Checked git @('-C', $framework, 'reset', '--hard', 'HEAD')
 foreach ($patchName in 'gbarecomp-stage2-overlay-76936bd.patch', 'gbarecomp-hidden-title-startup.patch',
     'gbarecomp-wide-blank-margins.patch', 'gbarecomp-live-widescreen-toggle.patch', 'gbarecomp-bof1r-fixes.patch',
-    'gbarecomp-bof1r-wide-perf.patch', 'gbarecomp-bof1r-recomp-menu.patch', 'gbarecomp-bof1r-improved-xp.patch') {
+    'gbarecomp-bof1r-wide-perf.patch', 'gbarecomp-bof1r-recomp-menu.patch', 'gbarecomp-bof1r-improved-xp.patch', 'gbarecomp-bof1r-omni-language.patch') {
     $frameworkPatch = Join-Path $root "patches/$patchName"
     # Probe with the error level downgraded just for this call: "not applied
     # yet" makes git exit nonzero, which must not kill the script.
@@ -246,7 +433,8 @@ Assert-Hash $cliZip '35e0d204026c5d3b13af77e5c02a869b9367f7865e9822c8f8233c6a45a
 Invoke-Checked tar.exe @('-xf', $cliZip, '-C', $cli)
 $core = Join-Path $cli '_internal/gba_recompile-core.exe'
 Write-Output '##PHASE 30-52 Recompiling game code'
-Invoke-Checked $core @('--rom', $patched, '--config', (Join-Path $root 'game.toml'), '--out', (Join-Path $output 'generated'))
+$gameConfig = if ($OmniBuild) { Join-Path $profile 'game.toml' } else { Join-Path $root 'game.toml' }
+Invoke-Checked $core @('--rom', $patched, '--config', $gameConfig, '--out', (Join-Path $output 'generated'))
 Write-Output '##PHASE 52 Game code recompiled'
 Invoke-Checked $core @('--bios', $bios, '--config', $biosConfig, '--out', $biosOutput)
 Write-Output '##PHASE 58 BIOS recompiled'
@@ -281,7 +469,8 @@ if (-not (Test-Path -LiteralPath (Join-Path $overlay 'mingw64/bin/g++.exe'))) {
 }
 }
 $configureOptions = @("-DGBARECOMP_ROOT=$framework")
-if ($private) { $configureOptions += "-DGBARECOMP_GENERATED_BIOS_DIR=$biosOutput" }
+if ($OmniBuild) { $configureOptions += @("-DBOF1R_OMNI_REGION=$Region", "-DBOF1R_RECOMP_OUTPUT=$output") }
+if ($private -or $OmniBuild) { $configureOptions += "-DGBARECOMP_GENERATED_BIOS_DIR=$biosOutput" }
 if ($portable) {
     $cmake = Join-Path $preparation 'cmake/bin/cmake.exe'
     $ninja = Join-Path $preparation 'ninja.exe'
@@ -299,14 +488,13 @@ if ($FastBuild) { Write-Output '##PHASE 25 Build tools ready' } else { Write-Out
 
 # A CMake cache remembers absolute paths from the run that created it. If
 # this one points at a different project or framework location, it is stale:
-# delete the build folder and let configure start clean.
+# stop and let the player use a separate folder.
 $cacheFile = Join-Path $build 'CMakeCache.txt'
 if (Test-Path -LiteralPath $cacheFile) {
     $cacheText = Get-Content -LiteralPath $cacheFile -Raw
     if (-not $cacheText.Contains(($root -replace '\\', '/')) -or
         -not $cacheText.Contains(($framework -replace '\\', '/'))) {
-        if ($private) { throw 'Private build cache belongs to another install. Use a new folder.' }
-        Remove-Item -Recurse -Force -LiteralPath $build
+        throw "Build cache belongs to another install. Use a new folder."
     }
 }
 
@@ -326,6 +514,11 @@ foreach ($header in 'overlay_abi.h', 'overlay_runtime_arm.h') {
     Copy-Item -LiteralPath (Join-Path $framework "src/runtime/$header") -Destination (Join-Path $overlay "include/$header") -Force
 }
 Write-Output '##PHASE 98 Toolchain ready'
+
+if ($OmniBuild) {
+    Copy-Item -LiteralPath (Join-Path $buildOutput 'SDL2.dll') -Destination $profile
+    [IO.File]::Copy((Join-Path $buildOutput 'BOF1R.exe'), (Join-Path $profile 'BOF1R-game.exe'), $false)
+}
 
 if ($StageBootstrap) {
     # The running setup window owns the root executable until it exits.

@@ -1,0 +1,29 @@
+[game]
+name = "Breath of Fire (Europe) · Improved Preview"
+short_name = "bof1r-eu"
+
+[program]
+name = "Breath of Fire (Europe)"
+id = "ABFX"
+load_address = 0x08000000
+size = 0x00400000
+entry_pc = 0x08000000
+codegen_shards = 96
+
+[identity]
+sha1 = "86367c431adb97948396b4ef998bdcf94a70f343"
+
+[rom]
+path = "game-data/omni-eu.gba"
+sha1 = "86367c431adb97948396b4ef998bdcf94a70f343"
+
+[bios]
+path = "game-data/open-gba-bios.bin"
+sha1 = "2e41f9d30ecdf1c4540edf89ac16f49bf327edb7"
+hle = false
+skip_intro = true
+
+[save]
+type = "sram"
+size = 32768
+path = "Saves/bof1_eu.sav"

@@ -1,0 +1,29 @@
+[game]
+name = "Breath of Fire (Japan) · Improved Preview"
+short_name = "bof1r-jp"
+
+[program]
+name = "Breath of Fire (Japan)"
+id = "ABFJ"
+load_address = 0x08000000
+size = 0x00400000
+entry_pc = 0x08000000
+codegen_shards = 96
+
+[identity]
+sha1 = "8063529d787dad57d1557206577136b64ac72fb6"
+
+[rom]
+path = "game-data/omni-jp.gba"
+sha1 = "8063529d787dad57d1557206577136b64ac72fb6"
+
+[bios]
+path = "game-data/open-gba-bios.bin"
+sha1 = "2e41f9d30ecdf1c4540edf89ac16f49bf327edb7"
+hle = false
+skip_intro = true
+
+[save]
+type = "sram"
+size = 32768
+path = "Saves/bof1_jp.sav"

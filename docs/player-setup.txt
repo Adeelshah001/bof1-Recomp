@@ -1,33 +1,28 @@
 Breath of Fire Recomp {version}
 
-Extract the entire ZIP into a writable folder. Put your clean USA Breath of Fire
-GBA ROM (.gba or a ZIP containing Breath of Fire (USA).gba) in the game/ folder
-next to BOF1R.exe, or select it when setup asks. You still need the Improved
-patch archive containing ThegreatBen's Breath of Fire Improved 2.2.ips and your
-own gba_bios.bin dump. Linux can also use the extracted IPS. Setup validates the
-inputs and compiles the game on this machine. No ROM or BIOS is included.
+Extract the entire ZIP into a writable folder. Drop your clean USA, European,
+or Japanese Breath of Fire GBA ROM (.gba or a ZIP containing the ROM) into
+game/, or pick it at launch. With multiple ROMs, choose the game you want.
+Each verified game compiles on this machine the first time you open it.
 
-Windows x64: Windows 10/11 with its standard PowerShell and tar.exe. Keep
-preparation/ next to the launcher. It includes the build tools.
+Windows x64: open BOF1R.exe. Keep preparation/ and scripts/ next to it.
+Linux x86-64: open BOF1R.exe. Install Bash, Python 3.10+, CMake 3.20+,
+Ninja, a C++20 compiler, and SDL2 development files. Zenity provides GUI setup.
+macOS (Apple Silicon or Intel): open BOF1R.command. Install Xcode Command
+Line Tools and the Python, CMake, Ninja and SDL2 packages from Homebrew.
 
-Linux x86-64: BOF1R.exe is a native launcher, and setup needs Bash, Python 3,
-CMake 3.20+, Ninja, a C++20 compiler, SDL2 development files, and flock.
-For Debian/Ubuntu install python3 cmake ninja-build build-essential libsdl2-dev
-and util-linux. Install zenity for graphical setup and 7zip (or p7zip-full)
-if you are using the 7z archive. Otherwise run ./BOF1R.exe in a terminal.
-If your ZIP extractor drops permissions, run chmod +x BOF1R.exe first.
+The original USA version needs ThegreatBen's exact Breath of Fire Improved
+2.2 IPS. You can place the IPS beside the launcher or select it when asked.
+On Linux/macOS, 7-Zip is needed if using the 7z archive instead of the IPS.
+Europe and Japan need just the matching ROM; both are regional previews
+with only some Improved changes. The package includes the MIT-licensed
+Cult-of-GBA BIOS, not a Nintendo BIOS or any game ROM.
 
-When setup succeeds, BOF1R.exe becomes the game and keeps the same name.
-On failure, check LocalBuild/setup.log, correct the issue, and open setup again.
-Keep your local game data and saves when updating.
+Open the Recomp Menu with F1 or the left trigger and select Language.
+English, Français, Deutsch and Japanese are the official options. Save
+in-game before confirming: the game restarts to change language. Europe
+supports English, French and German on the same save. Crossing regions
+uses a separate save. Switch back to pick up the previous playthrough.
 
-Third-party licenses are in preparation/gbarecomp and beside the staged tools in preparation/.
-Tool source references:
-  https://github.com/mstan/gbarecomp/tree/v0.4.1
-  https://github.com/libsdl-org/SDL/tree/release-2.32.10
-  https://github.com/brechtsanders/winlibs_mingw
-  https://gcc.gnu.org/releases.html
-  https://sourceware.org/binutils/
-  https://www.mingw-w64.org/
-  https://github.com/Kitware/CMake/tree/v3.31.10
-  https://github.com/ninja-build/ninja/tree/v1.13.2
+If setup fails, see LocalBuild/profiles/<region>/setup.log. Keep your
+original games and saves when updating.

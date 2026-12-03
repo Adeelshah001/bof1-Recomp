@@ -2,6 +2,7 @@
 #define NOMINMAX
 #include <windows.h>
 #include <commdlg.h>
+#include <shellapi.h>
 
 #include <algorithm>
 #include <cstdint>
@@ -56,7 +57,8 @@ struct Window {
     HBRUSH background{};
     fs::path root, dropped_rom;
     int dpi = 96, progress = 0;
-    bool building = false, ready = false;
+    bool building = false, ready = false, omni = false;
+    std::wstring omni_arguments;
 };
 
 Window ui;
@@ -220,8 +222,9 @@ void Build(const fs::path& root, const fs::path& rom) {
     fs::path shell = fs::path(system) / L"WindowsPowerShell/v1.0/powershell.exe";
     bool started = pipeReady && input != INVALID_HANDLE_VALUE && systemLength && systemLength < MAX_PATH &&
         Spawn(shell, Quote(shell) + L" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File " +
-              Quote(root / L"start_bof1r_recomp.ps1") + L" -StageBootstrap" +
-              (rom.empty() ? std::wstring{} : L" -RomPath " + Quote(rom)),
+              Quote(root / L"start_bof1r_recomp.ps1") +
+              (ui.omni ? L" -OmniLaunch" + ui.omni_arguments :
+                         L" -StageBootstrap" + (rom.empty() ? std::wstring{} : L" -RomPath " + Quote(rom))),
               root, startup, process, true);
     CloseHandle(write);
     if (input != INVALID_HANDLE_VALUE) CloseHandle(input);
@@ -271,8 +274,8 @@ void Build(const fs::path& root, const fs::path& rom) {
     WaitForSingleObject(process.hProcess, INFINITE);
     GetExitCodeProcess(process.hProcess, &code);
     CloseHandle(process.hProcess);
-    bool success = code == 0 && FileExists(Stage(root) / L"BOF1R.exe") &&
-                   FileExists(root / L"SDL2.dll");
+    bool success = code == 0 && (ui.omni || (FileExists(Stage(root) / L"BOF1R.exe") &&
+                   FileExists(root / L"SDL2.dll")));
     Post(kFinished, success, success ? L"The game is ready to install." :
          L"Setup failed. See LocalBuild\\setup.log, then retry.");
 }
@@ -342,7 +345,7 @@ void OnAction() {
         else Error(L"Could not start the installer. The setup executable is still available.");
         return;
     }
-    for (int i = 0; i < kAssetCount; ++i) {
+    for (int i = 0; !ui.omni && i < kAssetCount; ++i) {
         if (!HasAsset(i)) {
             PickMissingFiles();
             RefreshInputs();
@@ -366,7 +369,7 @@ void OnAction() {
     ShowWindow(ui.action, SW_HIDE);
     SetProgress(0);
     ui.building = true;
-    std::thread(Build, ui.root, HasLegacyRom() ? fs::path{} : ui.dropped_rom).detach();
+    std::thread(Build, ui.root, ui.omni || HasLegacyRom() ? fs::path{} : ui.dropped_rom).detach();
 }
 
 void Fill(HDC dc, const RECT& area, COLORREF color) {
@@ -425,6 +428,10 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wp, LPARAM lp) {
             std::unique_ptr<std::wstring> status(reinterpret_cast<std::wstring*>(lp));
             ui.building = false;
             ui.ready = wp != 0;
+            if (ui.omni && ui.ready) {
+                DestroyWindow(window);
+                return 0;
+            }
             if (ui.ready) SetProgress(100);
             SetWindowTextW(ui.caption, ui.ready ? L"Setup complete" : L"Setup interrupted");
             SetWindowTextW(ui.status, status->c_str());
@@ -465,7 +472,43 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR arguments, int show) {
         return 1;
     }
     ui.root = executable.parent_path();
-    if (PrivateRomOnly()) {
+    ui.omni = FileExists(ui.root / L"scripts/omni-catalog.py");
+    if (ui.omni) {
+        int count = 0;
+        LPWSTR* items = CommandLineToArgvW(GetCommandLineW(), &count);
+        if (!items) return 1;
+        for (int i = 1; i < count; ++i) {
+            const std::wstring item = items[i];
+            const wchar_t* key = item == L"--region" ? L" -Region " : item == L"--language" ?
+                L" -Language " : item == L"--rom" ? L" -RomPath " : nullptr;
+            if (!key || i + 1 == count || std::wcschr(items[i + 1], L'"')) {
+                LocalFree(items);
+                Error(L"Use --region usa|eu|jp, --language en|fr|de|ja, or --rom PATH.");
+                return 1;
+            }
+            ++i;
+            const std::wstring token = items[i];
+            if ((item == L"--region" && token != L"usa" && token != L"eu" && token != L"jp") ||
+                (item == L"--language" && token != L"en" && token != L"fr" && token != L"de" && token != L"ja")) {
+                LocalFree(items);
+                Error(L"Use --region usa|eu|jp or --language en|fr|de|ja.");
+                return 1;
+            }
+            auto value = fs::path(items[i]);
+            if (item == L"--rom") {
+                std::error_code error;
+                value = fs::absolute(value, error);
+                if (error || !FileExists(value)) {
+                    LocalFree(items);
+                    Error(L"Selected ROM file is missing.");
+                    return 1;
+                }
+            }
+            ui.omni_arguments += key + Quote(value);
+        }
+        LocalFree(items);
+    }
+    if (!ui.omni && PrivateRomOnly()) {
         for (const wchar_t* asset : {L"open-gba-bios.bin", L"open_bios.reference.toml",
                                      L"Breath of Fire Improved 2.2.ips",
                                      L"gbarecomp-cli-windows-x86_64.zip"}) {
@@ -532,17 +575,17 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR arguments, int show) {
     ui.action = control(L"BUTTON", L"", BS_OWNERDRAW | WS_TABSTOP, ui.normal, 450, 163, 140, 34, kAction);
     std::error_code game_folder_error;
     fs::create_directory(ui.root / L"game", game_folder_error);
-    if (!HasLegacyRom()) ui.dropped_rom = FindDroppedRom();
+    if (!ui.omni && !HasLegacyRom()) ui.dropped_rom = FindDroppedRom();
     RefreshInputs();
     ShowWindow(ui.handle, show);
     SetFocus(ui.action);
     // Post-update relaunch: every input is already in place, so start
     // the rebuild immediately instead of waiting for the Build click.
     const bool pending = UpdatePending();
-    if (PrivateRomOnly() || pending || !ui.dropped_rom.empty()) {
+    if (ui.omni || PrivateRomOnly() || pending || !ui.dropped_rom.empty()) {
         bool all = true;
         for (int i = 0; i < kAssetCount; ++i) all = all && HasAsset(i);
-        if (all || PrivateRomOnly()) {
+        if (ui.omni || all || PrivateRomOnly()) {
             PostMessageW(ui.handle, WM_COMMAND, MAKEWPARAM(kAction, BN_CLICKED), 0);
         } else if (pending) {
             ClearUpdatePending();

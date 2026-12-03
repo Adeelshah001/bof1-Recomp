@@ -1,21 +1,28 @@
+#include <cstdint>
 #include <cstdlib>
 #include <filesystem>
 #include <iostream>
 #include <unistd.h>
+#ifdef __APPLE__
+#include <mach-o/dyld.h>
+#include <string>
+#endif
 #include <vector>
 
 int main(int argc, char** argv) {
     unsetenv("BASH_ENV");
     std::error_code error;
+#ifdef __APPLE__
+    uint32_t size = 0;
+    _NSGetExecutablePath(nullptr, &size);
+    std::string path(size, '\0');
+    if (_NSGetExecutablePath(path.data(), &size) != 0) return 1;
+    auto executable = std::filesystem::canonical(path.c_str(), error);
+#else
     auto executable = std::filesystem::read_symlink("/proc/self/exe", error);
-    if (!error && chdir(executable.parent_path().c_str()) == 0) {
-        const auto game = executable.parent_path() / "BOF1R-game";
-        if (std::filesystem::is_regular_file(executable.parent_path() / "preparation/private-rom-only", error) &&
-            std::filesystem::is_regular_file(game, error)) {
-            execv(game.c_str(), argv);
-            std::cerr << "Could not start the installed game.\n";
-            return 1;
-        }
+#endif
+    if (!error) {
+        setenv("BOF1R_OMNI_LAUNCHER", executable.c_str(), 1);
         const auto setup =
             (executable.parent_path() / "scripts/setup-linux.sh").string();
         // execvp does the same PATH search for "bash" as execlp while
