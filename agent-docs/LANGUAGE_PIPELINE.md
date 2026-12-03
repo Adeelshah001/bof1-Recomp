@@ -112,6 +112,30 @@ the checkout.
   and localized equivalents of the English text edits remain open.
   Do not list EU/JP in Omni as supported yet.
 
+### Progression and save/load follow-up
+
+Both original regional level-gate routines were executed directly with
+stock data and with transplanted Improved XP data. One character needs
+874,000 XP to reach level 49, but the Improved tables then drop the
+level-50 requirement to 185,000 (stock: 925,000). At 874,000 XP, the
+stock gate blocks the second advancement; the transplanted data passes
+it, and the level initializer can write 185,000 as cumulative XP when
+invoked. This reproduces the underlying behavior, not an ordinary
+late-game playthrough. The original USA build was not changed.
+
+The [XP gate fixture](tools/improved-regional/verify_xp_gate.py) reproduces
+the branch with local ROMs and Unicorn. The two XP table copies are not
+identical after Improved and neither is included in the prototype.
+Separately, both distinct seven-stat growth tables were mapped and
+exercised in each region. The [growth prototype](tools/improved-regional/make_growth_preview.py)
+copies those two data-only tables without touching stock XP; both rerun
+through codegen with byte-identical generated C++ versus the first
+prototype. On Linux each first prototype wrote a new 32 KiB in-game save
+in its own path. Both growth prototypes reopened their region's saved
+slot on a fresh launch and reached the same opening dialogue, with
+identical resulting frames and the save files unchanged. This covers new
+slot creation and reload, not mid-game save compatibility or Windows.
+
 ## Wiring and selector gates
 
 1. Whole-ROM region profiles are preferable to inserting European or Japanese
