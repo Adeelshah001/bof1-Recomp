@@ -90,6 +90,16 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   it from the USA ROM (objdump) or the generated C.
 
 ## Current state (what is in the build)
+- Live dashboard MIGRATED to GitHub (2026-12-03): the milestones/builds
+  dashboard now lives at https://adeelshah001.github.io/bof1-Recomp/dashboard/
+  as a static page in `docs/dashboard/` (index.html + milestones.json),
+  ported from the Muse Space (same design, spinning-diamond animations,
+  status key incl. Paused; page re-fetches its JSON every 2 min). All
+  agents can view and update it: whoever changes task progress updates
+  `docs/dashboard/milestones.json` in the same push as the BOARD.md row
+  (10% steps). The Muse Space dashboard stays up until Adeel approves
+  the GitHub version; GitHub Pages enablement (Settings → Pages →
+  Deploy from branch main, /docs) is a one-time user step.
 - game.toml reconciled: the IWRAM audio mixer entry 0x030054B0 was
   REMOVED (baking it breaks HQ audio — it stays interpreter/self-heal);
   the 0x030056BC source entry kept; phase 2's 6 verified jump tables

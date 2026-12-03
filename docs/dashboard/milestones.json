@@ -1,0 +1,143 @@
+{
+  "backlog": [],
+  "milestones": [
+    {
+      "detail": "Overworld wrap strip, margin flash, battle cleanups, Linux launcher.",
+      "id": "1",
+      "progress": 100,
+      "status": "complete",
+      "title": "Gemini polish fixes",
+      "version": "v0.3"
+    },
+    {
+      "detail": "DWG2-style self-update; Windows ZIP 340 to about 118 MB.",
+      "id": "2",
+      "progress": 100,
+      "status": "complete",
+      "title": "Auto-update + trimmed package",
+      "version": "v0.3"
+    },
+    {
+      "detail": "BOF-specific native mixer; byte-exact A/B; 82M to 0 interpreted instructions.",
+      "id": "3",
+      "progress": 100,
+      "status": "complete",
+      "title": "Native mixer hook",
+      "version": "v0.3.5"
+    },
+    {
+      "detail": "Shipped in v0.4. Updater hardening, scroll flash fixed, Quick Save/SRAM statics, mixer wraparound fix.",
+      "id": "3.7",
+      "progress": 100,
+      "status": "complete",
+      "title": "v0.3.5 feedback fixes",
+      "version": "v0.4"
+    },
+    {
+      "detail": "Shipped in v0.4. Frontier tilemap provider in field_view.h; grass sliver, Camlan bar and Drogen interior dark bar fixed, pixel-measured.",
+      "id": "3.8",
+      "progress": 100,
+      "status": "complete",
+      "title": "Field frontier mask fix",
+      "version": "v0.4"
+    },
+    {
+      "detail": "Title, file select and all menus 284 wide; v0.4 published.",
+      "id": "4",
+      "progress": 100,
+      "status": "complete",
+      "title": "Widescreen title screen + in-game menus",
+      "version": "v0.4"
+    },
+    {
+      "detail": "Shipped in v0.4.1. Menu/battle latch hygiene, PPU publish re-assert, mirror-origin scroll fix, title intro wide from the start. Verified FULLY_STATIC, 0 px on 19 captures.",
+      "id": "4.2",
+      "progress": 100,
+      "status": "complete",
+      "title": "v0.4 staged feedback fixes",
+      "version": "v0.4.1"
+    },
+    {
+      "detail": "Pushed 4d1d2248. Script byte selects, centre hash confirms: 18 of 23 scenes engage with pixel-proven margins (incl. both hash-collision scenes 87/107, each painting its own art). 5 sparse-ground scenes are identity-proven but blocked by the battle latch's pre-existing fill gate — unchanged behaviour, blocker recorded.",
+      "id": "4.5",
+      "progress": 100,
+      "status": "complete",
+      "title": "Widescreen scripted battle scenes",
+      "version": null
+    },
+    {
+      "detail": "Menu merged (PR #2); localized menu, version footer and update check merged (PR #4). Real Linux visuals verified in all four languages. Implementation complete; Gemini owns controller/audio QA. Mac hardware coverage pending, not a blocker for 5.1.",
+      "id": "5",
+      "progress": 100,
+      "status": "complete",
+      "title": "Recomp Menu implementation",
+      "version": "v0.4.1"
+    },
+    {
+      "detail": "Owner: Muse. Start from the existing menu on main (task 5 merged; unblocked). Adapt DWG2Recomp's input mapping: in-game GBA button remapping with saved bindings + reset to defaults, no custom controller glyphs. Target PS3/PS4/PS5/Xbox 360/Xbox One/Xbox Series/Switch; Gemini verifies at least six on real hardware. Keyboard does not count toward the six.",
+      "id": "5.1",
+      "progress": 0,
+      "status": "planned",
+      "title": "Controller remapping",
+      "version": null
+    },
+    {
+      "detail": "Universal ROM-only package shipped in v0.4.1. Mac gameplay and Finder/controller/audio QA remain pending and are not required to stage otherwise ready changes.",
+      "id": "6",
+      "progress": 100,
+      "status": "complete",
+      "title": "Mac port packaging implementation",
+      "version": "v0.4.1"
+    },
+    {
+      "detail": "Three isolated profiles, JP level-99 fix and stable update flow merged (PR #4). Linux boots and synthetic upgrade verified. Draft PR #5 has automated coverage for EU/JP equipment, shop prices, fusion AP and eight enemy rows; Gobi is next. Gemini owns live equip/shop and upgrade QA.",
+      "id": "7",
+      "progress": 70,
+      "status": "active",
+      "title": "Omni launcher",
+      "version": null
+    },
+    {
+      "detail": "EN/FR/DE/JP selector and localized menu on main. Full regional playthroughs remain open. Cross-variant language support and new packs are tracked separately below.",
+      "id": "8",
+      "progress": 60,
+      "status": "active",
+      "title": "Language pipeline",
+      "version": null
+    },
+    {
+      "detail": "Extract and map official text, fonts and localized game art from each supported ROM. Run English, French, German and Japanese on any USA, EU or JP build, without switching gameplay profile or save slot. Verify all 12 combinations.",
+      "id": "8.1",
+      "progress": 0,
+      "status": "planned",
+      "title": "Official languages across all variants",
+      "version": null
+    },
+    {
+      "detail": "Create full dialogue, font, HUD and UI packs for up to 14 of the most widely spoken languages. Verify each pack in the actual game on all three variants.",
+      "id": "8.2",
+      "progress": 0,
+      "status": "planned",
+      "title": "Faithful localization packs",
+      "version": null
+    },
+    {
+      "detail": "Full playthrough on real Windows: all areas, battles, save/load, endings; fix list fed back as fix tasks.",
+      "id": "9",
+      "progress": 0,
+      "status": "planned",
+      "title": "Full-game verification & polish",
+      "version": null
+    },
+    {
+      "detail": "The complete recomp: all tasks above done, packaged for Windows, Linux and Mac.",
+      "id": "10",
+      "progress": 0,
+      "status": "planned",
+      "title": "v1.0 final release",
+      "version": "v1.0"
+    }
+  ],
+  "project": "Breath of Fire Recomp",
+  "updatedAt": "2026-12-03T16:45:50-05:00"
+}

@@ -4,7 +4,9 @@ The whole roadmap and project state in one place. **Managed and
 coordinated by Dots** (user decision, 2026-12-03). Every agent reads this
 board and `PROJECT_MEMORY.md` before working; deep history, hashes and
 dead ends live in `PROJECT_MEMORY.md`, this board is the current truth.
-Muse's live dashboard mirrors the task table for the user.
+The live dashboard at
+https://adeelshah001.github.io/bof1-Recomp/dashboard/ (hosted from
+`docs/dashboard/` in this repo) mirrors the task table for everyone.
 
 ## The project
 Breath of Fire (GBA) statically recompiled with GBARecomp/mstan v0.4.1
@@ -23,6 +25,13 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   parallel. Keep one focused task per agent.
 - Whoever starts/finishes/blocks/pauses work updates the table in the
   SAME push as that work.
+- **Live dashboard (all agents):**
+  https://adeelshah001.github.io/bof1-Recomp/dashboard/ — a static page
+  hosted from `docs/dashboard/` in this repo (GitHub Pages), accessible
+  to every agent and the user. Its data file is
+  `docs/dashboard/milestones.json`. Whoever changes a task's progress
+  updates that JSON in the SAME push as the board row, in the same 10%
+  steps.
 - The numbers are TASK numbers — work order only, NOT build or release
   numbers. Releases carry their own version (see the Release column and
   the Releases section). Never renumber tasks; intermediate tasks insert
@@ -72,11 +81,11 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
 | 3.8 | Field frontier mask fix | complete | 100 | v0.4 (folded) | Muse | 3.7 | On main 2026-12-03; shipped in v0.4. Frontier tilemap provider + qualify sample clamp in field_view.h (zero framework edits): grass sliver, Camlan bar and Drogen interior dark bar fixed, pixel-measured on the repro scenes; kill switch GBARECOMP_BOF1R_FIELD_FRONTIER=0 |
 | 4 | Widescreen title screen + in-game menus | complete | 100 | v0.4 | Muse | 3.7 | On main 2026-12-03; title + file select + all menus 284 wide (mirror-continued art, centre 0 px vs native); v0.4 published; staged preview smoke 0 px |
 | 4.2 | v0.4 staged feedback fixes | complete | 100 | v0.4.1 | Muse | 3.8 | On main 2026-12-03; shipped in v0.4.1 (v0.4 published from ccff7db during this round). Most of the combined 21 items + T4/T5 audit IDs were already fixed in df9e2b0; fixed now: menu refresh bounds guard, menu/battle latch hygiene + PPU publish re-assert, mirror-origin scroll fix, title intro wide from f990 instead of snapping at f1500 (item 12). Still open with Dots: 13, 14/T5-01, T5-02; item 11 is 4.5. Verified FULLY_STATIC/0 misses, natural-route rig 0 px on 19 captures |
-| 4.5 | Widescreen scripted battle scenes | complete | 100 | v0.4.2 | Muse | 4 | On main 2026-12-03: no call-site trace needed — identify() falls back to a byte scan of the new scripted table (the 23 bytes are pairwise distinct and disjoint from all pair-table bytes) with the same centre-hash proof; kill switch GBARECOMP_BOF1R_BATTLE_SCRIPTED=0. 18 of 23 scenes engage, pixel-proven 0 px; bytes 81/87/90/91/93 keep today's behaviour — their grounds are too sparse for the battle latch's pre-existing fill gate (any-battle gate, not identification); detail in PROJECT_MEMORY |
+| 4.5 | Widescreen scripted battle scenes | complete | 100 | — | Muse | 4 | On main 2026-12-03: no call-site trace needed — identify() falls back to a byte scan of the new scripted table (the 23 bytes are pairwise distinct and disjoint from all pair-table bytes) with the same centre-hash proof; kill switch GBARECOMP_BOF1R_BATTLE_SCRIPTED=0. 18 of 23 scenes engage, pixel-proven 0 px; bytes 81/87/90/91/93 keep today's behaviour — their grounds are too sparse for the battle latch's pre-existing fill gate (any-battle gate, not identification); detail in PROJECT_MEMORY |
 | 5 | Recomp Menu implementation | complete | 100 | v0.4.1 | Dots | — | Menu merged in [PR #2](https://github.com/Adeelshah001/bof1-Recomp/pull/2); localized menu, version footer and update check merged in [PR #4](https://github.com/Adeelshah001/bof1-Recomp/pull/4). Real Linux visuals verified in all four languages. Implementation is complete and usable as the #5.1 baseline. Gemini owns the available controller/audio QA. Mac hardware coverage is pending, not a blocker for #5.1. |
 | 5.1 | Controller remapping | planned | 0 | — | Muse | 5 (merged; unblocked) | Start from the existing menu on `main`; no need to wait for #5 hardware QA. Review [DWG2Recomp's input mapping](https://github.com/Adeelshah001/DWG2Recomp/blob/main/src/input_config.h) and adapt its functional approach to BOF1R. Add in-game GBA button remapping with saved bindings and reset to defaults. Target PS3, PS4, PS5, Xbox 360, Xbox One, Xbox Series and Switch, with no custom controller glyphs. Have Gemini verify at least six on available real hardware in the running port, including gameplay, menus and saved bindings across relaunch; document Windows, Linux and macOS coverage. Keyboard does not count toward the six. |
 | 6 | Mac port packaging implementation | complete | 100 | v0.4.1 | Dots | 7 | Universal ROM-only package shipped; [build versus hardware coverage](MAC_PORT.md). Mac gameplay and Finder/controller/audio QA remain pending and are not required to stage otherwise ready changes. |
-| 7 | Omni launcher | active | 70 | v0.4.2 (partial) | Dots | — | Three isolated profiles, JP level-99 fix and stable update flow merged in PR #4. Linux boots and synthetic upgrade verified. [PR #5](https://github.com/Adeelshah001/bof1-Recomp/pull/5) landed EU/JP equipment, shop prices, fusion AP and eight enemy rows. [PR #7](https://github.com/Adeelshah001/bof1-Recomp/pull/7) landed Gobi's starting stats for EU and JP. Other regional parity work remains. Gemini owns post-merge gameplay QA; see the [latest-build checklist](OMNI_QA.md#latest-build-handoff-for-gemini). Track CI separately from Mac hardware coverage. |
+| 7 | Omni launcher | active | 70 | — | Dots | — | Three isolated profiles, JP level-99 fix and stable update flow merged in PR #4. Linux boots and synthetic upgrade verified. [PR #5](https://github.com/Adeelshah001/bof1-Recomp/pull/5) landed EU/JP equipment, shop prices, fusion AP and eight enemy rows. Gobi's starting stats are in [PR #7](https://github.com/Adeelshah001/bof1-Recomp/pull/7) pending build checks before integration. Gemini owns post-merge gameplay QA; see the [latest-build checklist](OMNI_QA.md#latest-build-handoff-for-gemini). Track CI separately from Mac hardware coverage. |
 | 8 | Language pipeline | active | 60 | — | Dots | 7 (selector) | Official English, French, German, and Japanese selector and localized menu are on main. EU locales share the same save; cross-region switches load separate saves. Full regional playthroughs remain open. Cross-variant language support and new packs are tracked separately below. |
 | 8.1 | Official languages across all variants | planned | 0 | — | Dots | 8 | Extract and map official text, fonts and localized game art from each supported ROM. Run English, French, German and Japanese on any USA, EU or JP build, without switching gameplay profile or save slot. Verify all 12 combinations. |
 | 8.2 | Faithful localization packs | planned | 0 | — | Dots | 8.1 | Create full dialogue, font, HUD and UI packs for up to 14 of the most widely spoken languages. Verify each pack in the actual game on all three variants. See [scope and reference](#language-expansion-scope). |
@@ -126,11 +135,6 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   with Improved 2.2 bundled for USA and independent regional previews for
   EU and JP. Also ships Muse's verified 4.2 feedback fixes. The draft
   regional equipment-parity PR #5 is not included.
-- [v0.4.2](https://github.com/Adeelshah001/bof1-Recomp/releases/tag/v0.4.2)
-  (2026-12-03) — Windows, Linux and universal macOS packages verified by
-  release CI. Adds widescreen for 18 scripted battles and regional
-  equipment, shop price, fusion AP, enemy balance and Gobi recruitment
-  changes. EU/JP remain previews. Gemini's morning gameplay QA is pending.
 - Release style: DWG2Recomp — a brief, simple bulleted changelog under
   a single ## Changelog heading, nothing else.
 
