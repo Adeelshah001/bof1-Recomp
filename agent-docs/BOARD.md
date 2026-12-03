@@ -41,20 +41,23 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   changelog for the next release.
 - Before every push or pull, check the current remote ref, local changes,
   and overlapping work on this board or in open PRs. Preserve parallel work.
-- Gemini playtests daily and drops feedback packages in the shared BOF1R
-  Drive. Every new feedback package goes to Muse for triage, reproduction,
-  and fixes. Dots and Muse check Drive and the repo hourly; Gemini also has
-  an hourly check-in. Dots records ownership here and assigns Muse other
-  self-contained work that does not overlap active implementation.
+- Gemini owns routine QA and playtesting. It checks Drive and the repo on its
+  hourly chime and posts feedback packages to the BOF1R Drive. Muse checks
+  Drive and the board for new feedback, owns the associated fixes, and
+  implements other scoped tasks. Muse does not own or run QA.
+  Dots checks Drive and GitHub hourly and coordinates the handoffs.
 - Dots leads larger implementations and cross-platform integration, starting
   with Improved 2.2 regional parity. When a feedback fix overlaps a Dots
   feature, Muse keeps package ownership; Dots coordinates the affected fix
   so only one agent edits that area.
 - Bulk pushes and pulls are the norm (user-set 2026-12-03).
-- Validation standard: code check AND pixel-measured visual check;
-  Windows parity checked from Linux as far as possible; builds are
-  tested by the builder before handoff. Gemini playtests releases on
-  real Windows.
+- Dots runs tests only when Adeel explicitly approves and directs them.
+  Gemini owns QA sign-off and platform coverage wherever it has access.
+  Automatic GitHub build checks do not substitute for live hardware QA.
+- No Mac is available in the team. Do not hold otherwise ready merges or
+  releases solely for Mac playtesting. Keep Mac packages in the release
+  workflow, report GitHub build results accurately, and label native
+  gameplay/controller/audio coverage pending until someone tests it.
 
 ## Roadmap / tasks — 2026-12-03 00:29 EST
 
@@ -68,15 +71,15 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
 | 4 | Widescreen title screen + in-game menus | complete | 100 | v0.4 | Muse | 3.7 | On main 2026-12-03; title + file select + all menus 284 wide (mirror-continued art, centre 0 px vs native); v0.4 published; staged preview smoke 0 px |
 | 4.2 | v0.4 staged feedback fixes | complete | 100 | v0.4.1 | Muse | 3.8 | On main 2026-12-03; shipped in v0.4.1 (v0.4 published from ccff7db during this round). Most of the combined 21 items + T4/T5 audit IDs were already fixed in df9e2b0; fixed now: menu refresh bounds guard, menu/battle latch hygiene + PPU publish re-assert, mirror-origin scroll fix, title intro wide from f990 instead of snapping at f1500 (item 12). Still open with Dots: 13, 14/T5-01, T5-02; item 11 is 4.5. Verified FULLY_STATIC/0 misses, natural-route rig 0 px on 19 captures |
 | 4.5 | Widescreen scripted battle scenes | complete | 100 | — | Muse | 4 | On main 2026-12-03: no call-site trace needed — identify() falls back to a byte scan of the new scripted table (the 23 bytes are pairwise distinct and disjoint from all pair-table bytes) with the same centre-hash proof; kill switch GBARECOMP_BOF1R_BATTLE_SCRIPTED=0. 18 of 23 scenes engage, pixel-proven 0 px; bytes 81/87/90/91/93 keep today's behaviour — their grounds are too sparse for the battle latch's pre-existing fill gate (any-battle gate, not identification); detail in PROJECT_MEMORY |
-| 5 | Recomp Menu | active | 90 | — | Dots | — | Menu merged in [PR #2](https://github.com/Adeelshah001/bof1-Recomp/pull/2); localized menu, version footer and update check merged in [PR #4](https://github.com/Adeelshah001/bof1-Recomp/pull/4). Real Linux visuals verified in all four languages. Implementation is complete and usable as the #5.1 baseline. Native Windows/macOS controller and menu-audio smoke tests remain for QA sign-off; run them in parallel with #5.1. |
-| 5.1 | Controller remapping | planned | 0 | — | Muse | 5 (merged; unblocked) | Start from the existing menu on `main`; no need to wait for #5 hardware QA. Review [DWG2Recomp's input mapping](https://github.com/Adeelshah001/DWG2Recomp/blob/main/src/input_config.h) and adapt its functional approach to BOF1R. Add in-game GBA button remapping with saved bindings and reset to defaults. Target PS3, PS4, PS5, Xbox 360, Xbox One, Xbox Series and Switch, with no custom controller glyphs. Verify at least six on real hardware in the running port, including gameplay, menus and saved bindings across relaunch; document Windows, Linux and macOS coverage. Keyboard does not count toward the six. |
-| 6 | Mac port | active | 60 | — | Dots | 7 | Omni macOS package, launcher smoke and synthetic native builds passed on Apple Silicon and Intel. Real-ROM gameplay, Finder/controller/audio QA pending. |
-| 7 | Omni launcher | active | 70 | — | Dots | — | Three isolated profiles, JP level-99 fix and stable update flow merged in PR #4. Linux boots and synthetic upgrade verified. EU/JP equipment and shop prices pass guest tests in draft PR #5; live equip/shop and Apple Silicon CI still gate merge. Spell-learning levels and fusion AP follow; full parity and live upgrade QA remain. See [Omni QA](OMNI_QA.md). |
+| 5 | Recomp Menu | active | 90 | — | Dots | — | Menu merged in [PR #2](https://github.com/Adeelshah001/bof1-Recomp/pull/2); localized menu, version footer and update check merged in [PR #4](https://github.com/Adeelshah001/bof1-Recomp/pull/4). Real Linux visuals verified in all four languages. Implementation is complete and usable as the #5.1 baseline. Gemini owns the available controller/audio QA. Mac hardware coverage is pending, not a blocker for #5.1. |
+| 5.1 | Controller remapping | planned | 0 | — | Muse | 5 (merged; unblocked) | Start from the existing menu on `main`; no need to wait for #5 hardware QA. Review [DWG2Recomp's input mapping](https://github.com/Adeelshah001/DWG2Recomp/blob/main/src/input_config.h) and adapt its functional approach to BOF1R. Add in-game GBA button remapping with saved bindings and reset to defaults. Target PS3, PS4, PS5, Xbox 360, Xbox One, Xbox Series and Switch, with no custom controller glyphs. Have Gemini verify at least six on available real hardware in the running port, including gameplay, menus and saved bindings across relaunch; document Windows, Linux and macOS coverage. Keyboard does not count toward the six. |
+| 6 | Mac port | active | 60 | — | Dots | 7 | Omni macOS package, launcher smoke and synthetic native builds passed on Apple Silicon and Intel. Real-ROM gameplay and Finder/controller/audio QA await a Mac tester; this is tracked separately from merging and releasing. |
+| 7 | Omni launcher | active | 70 | — | Dots | — | Three isolated profiles, JP level-99 fix and stable update flow merged in PR #4. Linux boots and synthetic upgrade verified. Draft PR #5 has automated coverage for EU/JP equipment, shop prices, fusion AP and eight enemy rows. Gobi is next. Gemini owns live equip/shop and upgrade QA; track CI separately from Mac hardware coverage. See [Omni QA](OMNI_QA.md). |
 | 8 | Language pipeline | active | 60 | — | Dots | 7 (selector) | Official English, French, German, and Japanese selector and localized menu are on main. EU locales share the same save; cross-region switches load separate saves. Full regional playthroughs remain open. Cross-variant language support and new packs are tracked separately below. |
 | 8.1 | Official languages across all variants | planned | 0 | — | Dots | 8 | Extract and map official text, fonts and localized game art from each supported ROM. Run English, French, German and Japanese on any USA, EU or JP build, without switching gameplay profile or save slot. Verify all 12 combinations. |
 | 8.2 | Faithful localization packs | planned | 0 | — | Dots | 8.1 | Create full dialogue, font, HUD and UI packs for up to 14 of the most widely spoken languages. Verify each pack in the actual game on all three variants. See [scope and reference](#language-expansion-scope). |
 | 9 | Full-game verification & polish | planned | 0 | — | Gemini | 8 | Full playthrough on real Windows: all areas, battles, save/load, endings; fix list fed back as fix tasks |
-| 10 | v1.0 final release | planned | 0 | v1.0 | Muse | 9 | The complete recomp: all tasks above done, packaged for Windows/Linux/Mac |
+| 10 | v1.0 final release | planned | 0 | v1.0 | Dots | 9 | The complete recomp: all tasks above done, packaged for Windows/Linux/Mac |
 
 ## Language expansion scope
 
@@ -166,8 +169,8 @@ Every milestone has a named owner (see the table). Owners keep their
 own rows current; Dots coordinates across owners.
 - Dots — repo management + coordination of this board; launcher rework
   (PR #1 "dot/rom-only-launcher" merged 2026-12-03); Recomp Menu build.
-- Muse — builds, verification, release support; live dashboard upkeep
-  (mirrors this board).
-- Gemini — real-Windows playtesting; its feedback packages become fix
-  builds (3.7 was the first).
+- Muse — fixes and smaller implementations; watches Drive and the board;
+  maintains the dashboard. No QA ownership.
+- Gemini — QA and playtesting; checks Drive and the repo and posts feedback
+  packages for Muse.
 - Codex — framework + launcher groundwork (historical).

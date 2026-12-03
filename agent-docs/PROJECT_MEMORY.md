@@ -6,8 +6,8 @@ it with every change.** It is the single shared memory for the project
 same problems are never solved — or repeated — twice.
 
 Update rules:
-- Work on ONE specific task at a time — no parallel agents on
-  different fronts (user-set 2026-11-30).
+- Follow the current [board coordination rules](BOARD.md#coordination-rules):
+  give each agent one focused task and parallelize only independent work.
 - Update this file right after every major finding, not just at the
   end of a session.
 - When you change something, add it under "Current state" with the date
@@ -28,7 +28,9 @@ Update rules:
 - [Board](BOARD.md): Dots leads major implementation and integration, including
   regional Improved 2.2 parity. Muse owns every Gemini feedback package and
   scoped independent tasks such as 4.5. Route overlap through the board to
-  avoid duplicate edits. Gemini owns playtesting, not fixes.
+  avoid duplicate edits. Gemini owns routine QA and feedback; Muse fixes
+  and implements but does not run QA. Dots tests only when Adeel explicitly
+  approves and directs it.
 - Mac port feasibility and next native test: [MAC_PORT.md](MAC_PORT.md).
 - Local USA text/font proof and next region: [LANGUAGE_PIPELINE.md](LANGUAGE_PIPELINE.md).
 - These tracks begin independently. They are not v0.3.7 release work.
@@ -59,10 +61,10 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   stale file contents and was the root cause of repeated patch failures;
   the Drive folder now keeps masters only (saves, ROM zip, patch 7z,
   BIOS, icon).
-- Validation: every change gets BOTH a code check and a visual check,
-  and visual claims must be pixel-measured, not eyeballed. Changes must
-  work on Windows, not just Linux (cross-compiler syntax checks, no
-  Linux-only APIs in repo files, patch-apply checks on a fresh clone).
+- Validation ownership is defined on the [board](BOARD.md#coordination-rules).
+  Distinguish automated build results, live QA, and untested platforms.
+  Lack of a team Mac is not a reason to hold otherwise ready Mac merges or
+  releases. Do not claim native Mac playtesting until someone has done it.
 - Priorities (2026-11-30): 1) optimization — DONE. 2) widescreen battle
   maps — IN PROGRESS. Everything else is parked until he raises it.
 - Save states: allowed in test rigs only. The SHIPPED game has its
