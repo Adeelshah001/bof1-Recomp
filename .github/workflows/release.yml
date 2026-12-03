@@ -35,29 +35,31 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends g++-mingw-w64-x86-64-posix ninja-build
+      - name: Fetch and verify Improved 2.2 for the release ZIPs
+        run: python3 packaging/scripts/prepare-assets.py --fetch-for-packaging "$RUNNER_TEMP/Improved-2.2.ips"
       - name: Assemble Linux ZIP
         env:
           VERSION: ${{ steps.release.outputs.version }}
         run: |
           python3 packaging/scripts/package-release.py linux --source player --version "$VERSION" --output "$RUNNER_TEMP/dist" \
-            --cache "$RUNNER_TEMP/release-cache" 2>&1 | tee "$RUNNER_TEMP/package-linux.log"
+            --cache "$RUNNER_TEMP/release-cache" --bundle-improved-ips "$RUNNER_TEMP/Improved-2.2.ips" 2>&1 | tee "$RUNNER_TEMP/package-linux.log"
       - name: Assemble Windows ZIP
         env:
           VERSION: ${{ steps.release.outputs.version }}
         run: |
           python3 packaging/scripts/package-release.py windows --source player --version "$VERSION" --output "$RUNNER_TEMP/dist" \
-            --cache "$RUNNER_TEMP/release-cache" --cxx x86_64-w64-mingw32-g++-posix 2>&1 | tee "$RUNNER_TEMP/package-windows.log"
+            --cache "$RUNNER_TEMP/release-cache" --bundle-improved-ips "$RUNNER_TEMP/Improved-2.2.ips" --cxx x86_64-w64-mingw32-g++-posix 2>&1 | tee "$RUNNER_TEMP/package-windows.log"
       - name: Assemble macOS ZIP
         env:
           VERSION: ${{ steps.release.outputs.version }}
         run: |
           python3 packaging/scripts/package-release.py macos --source player --version "$VERSION" --output "$RUNNER_TEMP/dist" \
-            --cache "$RUNNER_TEMP/release-cache" 2>&1 | tee "$RUNNER_TEMP/package-macos.log"
+            --cache "$RUNNER_TEMP/release-cache" --bundle-improved-ips "$RUNNER_TEMP/Improved-2.2.ips" 2>&1 | tee "$RUNNER_TEMP/package-macos.log"
       - name: Verify platform ZIPs
         env:
           VERSION: ${{ steps.release.outputs.version }}
         run: |
-          python3 packaging/scripts/check-release.py "$RUNNER_TEMP/dist/BOF1R-$VERSION-linux-x86_64.zip" \
+          python3 packaging/scripts/check-release.py --require-bundled-improved "$RUNNER_TEMP/dist/BOF1R-$VERSION-linux-x86_64.zip" \
             "$RUNNER_TEMP/dist/BOF1R-$VERSION-windows-x86_64.zip" "$RUNNER_TEMP/dist/BOF1R-$VERSION-macos-universal.zip" 2>&1 | tee "$RUNNER_TEMP/package-check.log"
           (cd "$RUNNER_TEMP/dist" && sha256sum ./*.zip > SHA256SUMS.txt)
       - name: Include packaging errors in the run summary

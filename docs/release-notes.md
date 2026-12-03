@@ -1,4 +1,5 @@
 ## Changelog
+- Fixed USA setup asking for a separate patch. Omni now includes Improved 2.2 by ThegreatBen in all three platform downloads. Bring only your clean GBA ROM.
 - The title screen and all in-game menus are now widescreen
 - Fixed the black margin flash when scrolling on the overworld
 - Fixed the glitched strip at the screen edge when exploring — grass smearing over water, black bars in Camlan and inside Drogen

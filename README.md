@@ -19,15 +19,14 @@ Features are still being tested and may change.
 
 ## Requirements
 
-- Windows x64 or Linux x86-64. The Linux package uses a host C++20 toolchain and SDL2 development files.
-- Your own legally obtained USA GBA ROM and GBA BIOS.
-- The Breath of Fire Improved 2.2 patch.
+- Windows x64, Linux x86-64, or macOS (Apple Silicon or Intel). See the [player setup instructions](docs/player-setup.txt) for toolchain requirements.
+- Your own clean USA, European, or Japanese Breath of Fire GBA ROM. Omni handles regional preparation. The USA patch is included in v0.4.1 and newer.
 
-No ROM or BIOS files are included.
+No game ROM or Nintendo BIOS is included. The package supplies an open-source BIOS.
 
 ## Quick start
 
-Choose the ZIP for your platform from [Releases](https://github.com/Adeelshah001/bof1-Recomp/releases) when available. Extract the whole ZIP and open `BOF1R.exe`. Setup compiles the game from your local files and installs it at the same path. See the [player setup instructions](docs/player-setup.txt) for platform requirements.
+Choose the ZIP for your platform from [Releases](https://github.com/Adeelshah001/bof1-Recomp/releases) when available. Extract the whole ZIP and open `BOF1R.exe` (Windows/Linux) or `BOF1R.command` (macOS). Setup compiles the game from your local files and installs it at the same path. See the [player setup instructions](docs/player-setup.txt) for platform requirements.
 
 ## Building from source
 

@@ -3,11 +3,9 @@ set -eo pipefail
 caller=$PWD
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 root=$PWD
-input_root=${BOF1R_OMNI_INPUT_ROOT:-$root}
 local_build="$root/LocalBuild"
 framework="$root/preparation/gbarecomp"
 patch='Breath of Fire Improved 2.2.ips'
-patch_archive='Breath of Fire Improved (GBA) - RHDN 3214.7z'
 gui=tty
 if [[ "$(uname -s)" == Darwin ]] && command -v osascript >/dev/null; then gui=mac
 elif [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] && command -v zenity >/dev/null; then gui=zenity; fi
@@ -190,40 +188,19 @@ mkdir -p "$profile/Saves" "$root/Saves"
 generated="$profile/recompiled"
 stage="$profile/stage"
 build_dir="$profile/build"
-local_patch="$input_root/$patch"
-bios_config="$framework/bios/gba_bios.toml"
-bios_name=gba_bios.bin
-if [[ -f "$root/preparation/open-gba-bios.bin" || -f "$root/preparation/private-rom-only" || "$region" != usa ]]; then
-    bios_name=open-gba-bios.bin
-    bios_config="$root/preparation/open_bios.reference.toml"
-    if [[ ! -f "$root/preparation/$bios_name" || ! -f "$bios_config" ]]; then
-        message 'The packaged open GBA BIOS is missing.'
-        exit 1
-    fi
+local_patch="$root/preparation/improved-2.2.bofpatch"
+if [[ -f "$root/preparation/private-rom-only" ]]; then
+    local_patch="$root/preparation/$patch"
 fi
-if [[ "$region" == usa ]]; then
-    if [[ -f "$root/preparation/private-rom-only" ]]; then
-        local_patch="$root/preparation/$patch"
-        [[ -f "$local_patch" ]] || { message 'The private package is missing Improved 2.2.'; exit 1; }
-    else
-        if [[ ! -f "$local_patch" && ! -f "$input_root/$patch_archive" ]]; then
-            local_patch=$(pick 'Select the Improved patch (.ips or .7z)') || exit 0
-        elif [[ ! -f "$local_patch" ]]; then
-            local_patch="$input_root/$patch_archive"
-        fi
-        if [[ "$local_patch" == *.[7][zZ] ]]; then
-            if command -v 7zz >/dev/null; then zip_tool=7zz; elif command -v 7z >/dev/null; then zip_tool=7z
-            else message 'Install 7-Zip or provide the extracted IPS patch.'; exit 1; fi
-            # A unique staging path never overwrites a previous input.
-            patch_tmp=$(mktemp "$profile/improved-XXXXXX")
-            "$zip_tool" x -so "$local_patch" "$patch" >"$patch_tmp"
-            local_patch=$patch_tmp
-        fi
-        if [[ "$bios_name" == gba_bios.bin && ! -f "$root/$bios_name" ]]; then
-            bios=$(pick 'Select your GBA BIOS (.bin)') || exit 0
-            (set -o noclobber; cat "$bios" >"$root/$bios_name") || { message 'Could not import the BIOS.'; exit 1; }
-        fi
-    fi
+bios_name=open-gba-bios.bin
+bios_config="$root/preparation/open_bios.reference.toml"
+if [[ ! -f "$root/preparation/$bios_name" || ! -f "$bios_config" ]]; then
+    message 'The packaged open GBA BIOS is missing. Extract the complete release ZIP.'
+    exit 1
+fi
+if [[ "$region" == usa && ! -f "$local_patch" ]]; then
+    message 'The bundled USA patch is missing. Extract the complete release ZIP.'
+    exit 1
 fi
 
 for cache_dir in "$local_build/recompiler" "$build_dir"; do

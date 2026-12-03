@@ -11,12 +11,12 @@ Ninja, a C++20 compiler, and SDL2 development files. Zenity provides GUI setup.
 macOS (Apple Silicon or Intel): open BOF1R.command. Install Xcode Command
 Line Tools and the Python, CMake, Ninja and SDL2 packages from Homebrew.
 
-The original USA version needs ThegreatBen's exact Breath of Fire Improved
-2.2 IPS. You can place the IPS beside the launcher or select it when asked.
-On Linux/macOS, 7-Zip is needed if using the 7z archive instead of the IPS.
-Europe and Japan need just the matching ROM; both are regional previews
-with only some Improved changes. The package includes the MIT-licensed
-Cult-of-GBA BIOS, not a Nintendo BIOS or any game ROM.
+Your clean ROM is the only game file you need. Omni applies the bundled
+Breath of Fire Improved 2.2 patch by ThegreatBen to the USA ROM. Credits
+also go to FlamePurge (text cleanup), Asaki (color restoration), and
+Bregalad (music restoration). Europe and Japan use their own built-in
+regional preparation and remain partial Improved previews. The package
+includes the MIT-licensed Cult-of-GBA BIOS, not a Nintendo BIOS or any ROM.
 
 Open the Recomp Menu with F1 or the left trigger and select Language.
 English, Français, Deutsch and Japanese are the official options. Save
