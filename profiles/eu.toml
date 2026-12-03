@@ -11,11 +11,11 @@ entry_pc = 0x08000000
 codegen_shards = 96
 
 [identity]
-sha1 = "86367c431adb97948396b4ef998bdcf94a70f343"
+sha1 = "c18f926deac9b34f6e89146edbcc967c26397663"
 
 [rom]
 path = "game-data/omni-eu.gba"
-sha1 = "86367c431adb97948396b4ef998bdcf94a70f343"
+sha1 = "c18f926deac9b34f6e89146edbcc967c26397663"
 
 [bios]
 path = "game-data/open-gba-bios.bin"

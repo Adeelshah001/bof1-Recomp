@@ -50,7 +50,11 @@ past an actor's XP table (4,000 guest routine cases verified).
    the choice, and A/Enter confirms. Verify audio resumes normally afterward.
 4. Smoke Japan's Status screen both below and at Lv99; progression should
    stay capped and the status screen show 9999999.
-5. Test Windows on real hardware and macOS on a Mac if available. CI builds
+5. For equipment parity, test Bo with a Bronze Bow and HuntGL in both
+   equip orders on Europe and Japan. Compare to the USA Improved build,
+   and check that Gauntlet is rejected for Bo while qualifying gear is
+   still accepted. Use a separate candidate install.
+6. Test Windows on real hardware and macOS on a Mac if available. CI builds
    both Mac architectures with a synthetic game and BIOS, not player data.
    CI alone does not verify the actual game, picker, audio, or controllers.
 

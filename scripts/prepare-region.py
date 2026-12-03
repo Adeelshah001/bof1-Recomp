@@ -21,9 +21,30 @@ TABLES = {
            [0x1E1FB8, 0x2B5310], 0x84020),
 }
 EXPECTED = {
-    'eu': '86367c431adb97948396b4ef998bdcf94a70f343',
-    'jp': '8063529d787dad57d1557206577136b64ac72fb6',
+    'eu': 'c18f926deac9b34f6e89146edbcc967c26397663',
+    'jp': '47b16ce22e7258eeb5a638edfc6232d664dc84cc',
 }
+
+
+# Verified item classes and actor-deny fields, not item effects or text.
+ARMOR_DENY_MASKS = {
+    29: (0x7F, 0x37), 48: (0x3B, 0x7B), 49: (0x00, 0x40),
+    50: (0x00, 0x40), 51: (0x01, 0x61), 53: (0x21, 0x61),
+    54: (0x21, 0x61), 55: (0x21, 0x61), 58: (0x00, 0x40),
+    62: (0x00, 0x40), 63: (0x00, 0x40), 64: (0x21, 0x61),
+    83: (0x00, 0x40),
+}
+BOW_CLASS_ROWS = (*range(78, 83), *range(84, 89), 91)
+
+
+def adjust_equipment_class(rom, armor, weapons):
+    edits = [(armor + row * 16 + 12, stock, improved)
+             for row, (stock, improved) in ARMOR_DENY_MASKS.items()]
+    edits += [(weapons + row * 16 + 8, 0x60, 0x40) for row in BOW_CLASS_ROWS]
+    if any(rom[offset] != stock for offset, stock, _ in edits):
+        raise ValueError('Unexpected regional equipment classes.')
+    for offset, _, improved in edits:
+        rom[offset] = improved
 
 
 def identify(path):
@@ -67,6 +88,7 @@ def regional_preview(stock, region):
 
     adjust(palette, parameters['palette'], 2)
     adjust(equipment, parameters['equipment'], 16, 14)
+    adjust_equipment_class(out, *equipment)
     adjust(growth, parameters['growth'], 7)
 
     xp = bytearray()
