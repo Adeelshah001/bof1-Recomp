@@ -81,6 +81,37 @@ compatible ROM automatically, offer a chooser if more than one matches,
 and prompt for a file when none match. Keep compiled outputs and saves
 separate per region. The same flow is the contract for macOS later.
 
+## Improved regional prototype (not a release profile)
+
+The [source-only tools](tools/improved-regional/) reproduce a 94-byte
+behavioral subset on each exact retail ROM from local USA stock and
+Improved 2.2 references. No ROM, original IPS, regional patch, generated
+code, or assets are tracked here. `build_preview.py eu|jp STOCK_USA
+IMPROVED_USA STOCK_REGION OUTPUT` rejects wrong inputs, verifies the
+expected output digest, and never overwrites a file. Keep output outside
+the checkout.
+
+- Shared features: equipment weight and attack/defense fields, the
+  original Improved menu frame/cursor colors, and the physical-damage
+  clamp raised from 999 to the unsigned 16-bit limit (65,535).
+- The [EU disassembly](https://github.com/Normmatt/bof) identifies original
+  item records and their consumers. The matching JP consumers and the
+  relocated clamp were checked against the verified Japanese ROM. The
+  isolated clamp ran against clean and Improved USA, European, and
+  Japanese images: nine boundary inputs each, including 1,200, which is
+  999 unmodified and 1,200 with the change.
+- Native Linux probes reached European English, French, and German New
+  Game menus and the Japanese start-file menu. They are not complete
+  recomp builds and can use interpreter fallback. Save/reload and native
+  Windows gameplay remain unverified.
+- XP and stat progression are outside this first prototype. The USA
+  patch has equal or decreasing XP thresholds in both table copies for
+  six of eight characters. Map both level-table consumers and test
+  progression before deciding whether to carry or correct those values.
+  Equipment eligibility, other balance/event changes, palette coverage,
+  and localized equivalents of the English text edits remain open.
+  Do not list EU/JP in Omni as supported yet.
+
 ## Wiring and selector gates
 
 1. Whole-ROM region profiles are preferable to inserting European or Japanese
