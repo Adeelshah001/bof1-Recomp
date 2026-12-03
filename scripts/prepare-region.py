@@ -21,8 +21,8 @@ TABLES = {
            [0x1E1FB8, 0x2B5310], 0x84020),
 }
 EXPECTED = {
-    'eu': 'd9bb52ebb9786f8abde340ab6b75a6064da921a0',
-    'jp': 'a00e4d8843cc9adfd87dce9925a448921d576ea2',
+    'eu': 'f852def81c47dcea8621b5e315dc07ff5a81dea7',
+    'jp': 'b30e879e0cd22f1d9c7ab22d357c4e7e3e459e29',
 }
 
 
@@ -56,6 +56,18 @@ def adjust_equipment_prices(rom, equipment):
             if int.from_bytes(rom[start:start + 2], 'little') != 108:
                 raise ValueError('Unexpected stock equipment price.')
             rom[start:start + 2] = price.to_bytes(2, 'little')
+
+
+# The localized fusion tables store AP at the same position in each row.
+FUSION_AP = {'eu': (0x2161C2, 0x2162C2, 0x2163C2), 'jp': (0x14EE4E,)}
+
+
+def adjust_fusion_ap(rom, tables):
+    for first in tables:
+        if tuple(rom[first + row * 16] for row in range(4)) != (10, 15, 25, 40):
+            raise ValueError('Unexpected regional fusion AP costs.')
+        for row, cost in enumerate((20, 10, 30)):
+            rom[first + row * 16] = cost
 
 
 def identify(path):
@@ -101,6 +113,7 @@ def regional_preview(stock, region):
     adjust(equipment, parameters['equipment'], 16, 14)
     adjust_equipment_class(out, *equipment)
     adjust_equipment_prices(out, equipment)
+    adjust_fusion_ap(out, FUSION_AP[region])
     adjust(growth, parameters['growth'], 7)
 
     xp = bytearray()

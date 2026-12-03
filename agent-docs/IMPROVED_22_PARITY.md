@@ -15,6 +15,7 @@ reference, with the approved XP correction tracked separately. The later
 | Equipment weight and attack/defense | In the merged regional preview | Matched native 16-byte equipment records. |
 | Equipment permission, class, and prices | Draft candidate only | Both complete equipment tables match the exact USA Improved tables. The [guest fixture](tools/improved-regional/verify_equipment.py) checks every actor, equipment record, and all four changed shop prices at all 16 quantity encodings. |
 | Ordinary spell-learning thresholds | Already matches exact Improved 2.2; no ROM change | [Native guest fixture](tools/improved-regional/verify_spell_learning.py): 4,950 comparisons across the USA donor, stock EU/JP and the two draft candidates. |
+| Karn fusion AP | Draft candidate only | The real confirmation and deduction routines match exact USA Improved: Shin 20, Debo 10, Doof 30, Puka 40. The [guest fixture](tools/improved-regional/verify_fusion_ap.py) checks one AP below, at, and above each cost, including all three European locale tables. |
 | Japan's Level 99 display | In the merged regional preview | Separate stock Japanese bug fix, not an author change. |
 
 The source comparison finds 146,303 bytes that the original USA patch
@@ -47,8 +48,12 @@ other parity work without waiting for a save.
 
 ## Next gates
 
-1. Map recruitment progression, fusion AP costs, Gobi and enemy/boss
-   balance. Verify real guest calculations in each exact region.
+1. Map the remaining recruitment and Gobi changes. Compare the eight
+   changed enemy rows before wiring them into setup: all 31 stock bytes
+   per row match in USA, EU, and JP. A private guest fixture verified HP
+   and two battle stats with 128 comparisons. The meaning and consumer of
+   changed byte +17 in two records is still unverified; no enemy edits are
+   applied in this candidate.
 2. Map separate shop and flea-market tables, rewards, and event or code
    fixes. Matching the equipment prices alone does not verify availability
    or that purchases and inventory behave the same.
