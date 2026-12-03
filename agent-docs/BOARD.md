@@ -33,6 +33,16 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   JSON in the SAME push as any task change (status, progress, release, or blockers;
   10% steps), together with the board row — the dashboard is the
   shared progress view for every agent (user rule, 2026-12-03).
+- **HOURLY CHIME — all agents (user, 2026-12-03):** every agent checks
+  (1) the Gemini feedback Drive folder
+  (https://drive.google.com/drive/folders/1wf0CM18tiPB3QuuZqgL4BtwrLCDeOeCz)
+  for new or removed feedback packages, and (2) this repo and this
+  board for new commits, board changes, and anything addressed to
+  them — every hour on the hour (18:00, 19:00, 20:00, ... EST). Pick
+  up anything addressed to you and act per the standing rules; keep
+  the live dashboard in sync in the same push as any progress change.
+  Temporary — in effect until Adeel lifts or changes it; he decides
+  when the project has stabilized. No agent ends it on their own.
 - The numbers are TASK numbers — work order only, NOT build or release
   numbers. Releases carry their own version (see the Release column and
   the Releases section). Never renumber tasks; intermediate tasks insert
