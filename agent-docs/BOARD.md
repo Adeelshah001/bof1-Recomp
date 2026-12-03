@@ -62,32 +62,53 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   changelog for the next release.
 - Before every push or pull, check the current remote ref, local changes,
   and overlapping work on this board or in open PRs. Preserve parallel work.
-- Gemini owns routine QA and playtesting. It checks Drive and the repo on its
-  hourly chime and posts feedback to the BOF1R Drive. During the temporary urgent installer QA period, Gemini playtests hourly instead of waiting for the morning package. Muse checks
-  Drive and the board for new feedback, owns the associated fixes, and
-  implements other scoped tasks. **Muse's first priority is pending Drive
-  feedback packages and their fixes; assigned board features come after
-  that queue.** Muse does not own or run QA.
+- Gemini runs routine playtests and posts separate feedback packages to the
+  shared Drive so Dots and Muse can verify and fix them independently.
+  During stabilization Gemini playtests on the temporary hourly cadence.
+  For Muse, available feedback packages take priority over assigned
+  features unless Adeel explicitly changes the priority.
   **All agents' check-in:** Check the shared BOF1R Drive folder and GitHub
   repo/board at the top of every hour (Toronto time), starting December 3
   at 6:00 p.m., then 7:00 p.m., 8:00 p.m., and hourly thereafter. This is a
   temporary stabilization cadence. Only Adeel decides when to change it
   or restore the default; do not change it automatically. Dots coordinates
-  handoffs; Muse owns fixes, and Gemini owns QA. Refer to the shared Drive
+  handoffs; Gemini produces the feedback, and the claimant owns package QA
+  and follow-through. Refer to the shared Drive
   by name only. Do not put its link or folder ID in the repository,
   dashboard data, release notes, or public GitHub posts.
 - Dots leads larger implementations and cross-platform integration, starting
-  with Improved 2.2 regional parity. When a feedback fix overlaps a Dots
-  feature, Muse keeps package ownership; Dots coordinates the affected fix
-  so only one agent edits that area.
+  with Improved 2.2 regional parity. If a package fix overlaps another
+  agent's feature or fix, coordinate on the board before editing so only
+  one agent changes the area.
 - Bulk pushes and pulls are the norm (user-set 2026-12-03).
-- Dots runs tests only when Adeel explicitly approves and directs them.
-  Gemini owns QA sign-off and platform coverage wherever it has access.
+- Dots and Muse may run QA scoped to the confirmed packages they claim.
+  Standalone testing by Dots outside an assigned package still requires
+  Adeel's explicit direction. Gemini owns routine playtests and records
+  platform coverage wherever it has access.
   Automatic GitHub build checks do not substitute for live hardware QA.
 - No Mac is available in the team. Do not hold otherwise ready merges or
   releases solely for Mac playtesting. Keep Mac packages in the release
   workflow, report GitHub build results accurately, and label native
   gameplay/controller/audio coverage pending until someone tests it.
+
+## Gemini feedback queue
+
+1. During each hourly check, inspect Drive and the board for unclaimed
+   packages. Dots or Muse normally takes one available package and can
+   claim the next after finishing. If Adeel prioritizes one agent's
+   feature or other work, the other can claim both. Do not take a
+   package already claimed by another agent.
+2. Claim the package yourself **before** starting. Add or update its row
+   below and commit the claim to the board. Record a public-safe package
+   label (build, date, part or scope), owner, and status. Recheck the
+   current remote board before committing; if it changed, reread it and
+   check ownership again. Do not work on a claim until it is on `main`.
+3. Update the row when done, blocked, or released back to the queue. If
+   work overlaps, coordinate before editing. No Drive links, raw
+   filenames, private package contents, or folder IDs in the repo.
+
+| Package (public-safe label) | Owner | Status | Notes |
+| --- | --- | --- | --- |
 
 ## Roadmap / tasks — 2026-12-03 00:29 EST
 
@@ -203,7 +224,7 @@ own rows current; Dots coordinates across owners.
 - Dots — repo management + coordination of this board; launcher rework
   (PR #1 "dot/rom-only-launcher" merged 2026-12-03); Recomp Menu build.
 - Muse — fixes and smaller implementations; watches Drive and the board;
-  maintains the dashboard. No QA ownership.
-- Gemini — QA and playtesting; checks Drive and the repo and posts feedback
-  packages for Muse.
+  maintains the dashboard and verifies/fixes packages it claims.
+- Gemini — routine QA and playtesting; checks Drive and the repo and posts
+  separate packages for Dots and Muse to claim.
 - Codex — framework + launcher groundwork (historical).

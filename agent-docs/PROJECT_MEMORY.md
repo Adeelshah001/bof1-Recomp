@@ -26,11 +26,11 @@ Update rules:
 
 ## Current handoffs (2026-12-03)
 - [Board](BOARD.md): Dots leads major implementation and integration, including
-  regional Improved 2.2 parity. Muse owns every Gemini feedback package and
-  scoped independent tasks such as 4.5. Route overlap through the board to
-  avoid duplicate edits. Gemini owns routine QA and feedback; Muse fixes
-  and implements but does not run QA. Dots tests only when Adeel explicitly
-  approves and directs it.
+  regional Improved 2.2 parity. Gemini produces split feedback packages.
+  Dots and Muse use the shared board queue: claim before starting, verify
+  and fix the claimed scope, and pick the next available package once free.
+  Muse handles available feedback first unless Adeel changes priorities.
+  Only one agent owns each package or area; see the board for the policy.
 - Mac port feasibility and next native test: [MAC_PORT.md](MAC_PORT.md).
 - Local USA text/font proof and next region: [LANGUAGE_PIPELINE.md](LANGUAGE_PIPELINE.md).
 - These tracks begin independently. They are not v0.3.7 release work.
