@@ -1,4 +1,4 @@
-Breath of Fire Recomp v0.1
+Breath of Fire Recomp {version}
 
 Extract the entire ZIP into a writable folder. Put your clean USA Breath of Fire
 GBA ROM (.gba or a ZIP containing Breath of Fire (USA).gba) in the game/ folder

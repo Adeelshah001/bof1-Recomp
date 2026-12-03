@@ -23,10 +23,15 @@ for supplied in sys.argv[1:]:
         if game_folder in listing:
             assert archive.getinfo(game_folder).is_dir()
         assert listing - {game_folder} == {root + name for name in manifest} | {manifest_path}
+        private_rom_only = "-private-rom-only" in asset.name
         for name, digest in manifest.items():
             path = pathlib.PurePosixPath(name)
             assert not path.is_absolute() and ".." not in path.parts
-            assert path.suffix.lower() not in {".gba", ".sav", ".7z", ".ips"}
+            # The private ROM-only package deliberately bundles the
+            # Improved patch inside preparation/; it is the one .ips
+            # a manifest may ever list.
+            bundled_patch = private_rom_only and name == "preparation/Breath of Fire Improved 2.2.ips"
+            assert path.suffix.lower() not in {".gba", ".sav", ".7z", ".ips"} or bundled_patch
             assert path.name != "gba_bios.bin" and "game-data" not in path.parts
             with archive.open(root + name) as stream:
                 assert hashlib.file_digest(stream, "sha256").hexdigest() == digest, name

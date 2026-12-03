@@ -1,5 +1,6 @@
 #include <cstdlib>
 #include <cstring>
+#include <cwchar>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -59,6 +60,17 @@ std::string Narrow(const wchar_t* text) {
 }
 #endif
 
+// fs::path::string() on Windows encodes with the ANSI code page and
+// throws on characters outside it; go through the wide form instead
+// so non-ASCII install paths survive as UTF-8.
+std::string PathString(const std::filesystem::path& path) {
+#ifdef _WIN32
+    return Narrow(path.c_str());
+#else
+    return path.string();
+#endif
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -72,10 +84,22 @@ int main(int argc, char** argv) {
         int wargc = 0;
         LPWSTR* wargv = CommandLineToArgvW(GetCommandLineW(), &wargc);
         if (wargv) {
+            // --apply-update takes two install paths: dispatch from
+            // the wide argv so they reach ApplyUpdate as native wide
+            // paths. Narrowing to UTF-8 first and letting fs::path
+            // decode it as ANSI would double-mangle non-ASCII names.
+            if (wargc >= 5 && std::wcscmp(wargv[1], L"--apply-update") == 0) {
+                const int rc = bof1r::update::ApplyUpdate(
+                    std::filesystem::path(wargv[2]), std::filesystem::path(wargv[3]),
+                    std::wcstoll(wargv[4], nullptr, 10));
+                LocalFree(wargv);
+                return rc;
+            }
             for (int i = 0; i < wargc; ++i) utf8_args.push_back(Narrow(wargv[i]));
             LocalFree(wargv);
             for (auto& arg : utf8_args) wide_argv.push_back(arg.data());
-            argc = static_cast<int>(wide_argv.size());
+            wide_argv.push_back(nullptr);  // argv is null-terminated by contract
+            argc = static_cast<int>(utf8_args.size());
             argv = wide_argv.data();
         }
     }
@@ -88,7 +112,7 @@ int main(int argc, char** argv) {
         return bof1r::update::ApplyUpdate(argv[2], argv[3], std::atoll(argv[4]));
     }
     const auto exe_file = exe_path(argv[0]);
-    std::string executable = exe_file.string();
+    std::string executable = PathString(exe_file);
     const auto install = exe_file.parent_path();
     const auto logs = install / "logs";
     // A read-only install dir must not abort startup: log creation is
@@ -97,7 +121,7 @@ int main(int argc, char** argv) {
     // own directory, as they expect).
     std::error_code ec;
     std::filesystem::create_directories(logs, ec);
-    SetDefaultEnv("GBARECOMP_HEAL_CACHE", (install / "cache").string());
+    SetDefaultEnv("GBARECOMP_HEAL_CACHE", PathString(install / "cache"));
     SetDefaultEnv("GBARECOMP_HEAL_BACKEND", "gcc");
     // The runtime's self-heal coverage / miss-proposal logs honour
     // these env paths; left unset they land in the caller's working
@@ -105,12 +129,12 @@ int main(int argc, char** argv) {
     // itself picks for this game's code, ABFE); a caller's own
     // setting still wins.
     SetDefaultEnv("GBARECOMP_COVERAGE_JSON",
-                  (logs / "recomp_coverage_ABFE.json").string());
+                  PathString(logs / "recomp_coverage_ABFE.json"));
     SetDefaultEnv("GBARECOMP_MISS_FRAG",
-                  (logs / "recomp_master_misses_ABFE.toml.frag").string());
+                  PathString(logs / "recomp_master_misses_ABFE.toml.frag"));
 #ifdef _WIN32
     SetDefaultEnv("GBARECOMP_HEAL_CXX",
-                  (install / "overlay_toolchain" / "mingw64" / "bin" / "g++.exe").string());
+                  PathString(install / "overlay_toolchain" / "mingw64" / "bin" / "g++.exe"));
 #else
     // The compiler setup-linux.sh checks for and the framework's
     // default on this platform.
@@ -132,7 +156,7 @@ int main(int argc, char** argv) {
     options.extended_view_init = bof1r::install_battle_view;
     options.extended_view_frame = bof1r::update_field_view;
 
-    std::string config = (install / "game.toml").string();
+    std::string config = PathString(install / "game.toml");
     char config_option[] = "--config";
     std::vector<char*> args{executable.data(), config_option, config.data()};
     args.insert(args.end(), argv + 1, argv + argc);

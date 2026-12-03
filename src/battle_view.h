@@ -177,8 +177,9 @@ inline void identify(gba::GbaBus* bus) {
 }
 
 inline void refresh(gba::GbaBus* bus, const gbarecomp::ExtendedViewFrameInfo& frame) {
-    std::memcpy(latch.map, bus->vram_read_view().data() + kBg2MapOffset,
-                sizeof(latch.map));
+    const auto vram = bus->vram_read_view();
+    if (vram.size() < kBg2MapOffset + sizeof(latch.map)) return;
+    std::memcpy(latch.map, vram.data() + kBg2MapOffset, sizeof(latch.map));
     latch.scroll_x = read16(frame.io, 0x18) & 0x1FF;
     latch.scroll_y = read16(frame.io, 0x1A) & 0x1FF;
 }

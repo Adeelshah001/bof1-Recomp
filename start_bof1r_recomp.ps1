@@ -218,8 +218,12 @@ Write-Output '##PHASE 18 Framework ready'
 # the portable path needs no per-archive hash. A bare checkout keeps
 # the download-and-verify flow below.
 $sdlStaged = Join-Path $preparation 'SDL2-2.32.10'
+# After a self-update, the updater has refreshed preparation/ and left
+# LocalBuild/update/pending.txt: the staged tool copies below must be
+# refreshed from it too, not skipped just because they already exist.
+$updatePending = Test-Path -LiteralPath (Join-Path $local 'update/pending.txt')
 if ($portable -and (Test-Path -LiteralPath (Join-Path $sdlStaged 'include/SDL.h'))) {
-    if (-not (Test-Path -LiteralPath (Join-Path $local 'SDL2-2.32.10/include/SDL.h'))) {
+    if ($updatePending -or -not (Test-Path -LiteralPath (Join-Path $local 'SDL2-2.32.10/include/SDL.h'))) {
         Copy-Item -Recurse -Force -LiteralPath $sdlStaged -Destination (Join-Path $local 'SDL2-2.32.10')
     }
 } else {
@@ -257,7 +261,7 @@ Write-Output '##PHASE 58 BIOS recompiled'
 $overlay = Join-Path $root 'overlay_toolchain'
 $gccStaged = Join-Path $preparation 'mingw64'
 if ($portable -and (Test-Path -LiteralPath (Join-Path $gccStaged 'bin/g++.exe'))) {
-    if (-not (Test-Path -LiteralPath (Join-Path $overlay 'mingw64/bin/g++.exe'))) {
+    if ($updatePending -or -not (Test-Path -LiteralPath (Join-Path $overlay 'mingw64/bin/g++.exe'))) {
         New-Item -ItemType Directory -Force $overlay | Out-Null
         Copy-Item -Recurse -Force -LiteralPath $gccStaged -Destination (Join-Path $overlay 'mingw64')
     }

@@ -50,6 +50,10 @@ inline unsigned band_filled_percent(const std::uint8_t* vram,
                                     unsigned screenbase, int first,
                                     unsigned scroll_y, unsigned width,
                                     bool tall = false) {
+    // width 0 would underflow the column count below into a
+    // billions-wide scan. qualify() never passes it today; keep it
+    // that way by construction.
+    if (width == 0) return 0;
     unsigned filled = 0, total = 0;
     // A sub-tile scroll shows parts of 21 tile rows, not 20. Columns are
     // sampled one tile per 8px step — the strip decision is per tile,

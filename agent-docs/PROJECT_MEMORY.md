@@ -369,6 +369,71 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   longer wall-clock stretches on a slow machine are pacing,
   addressed only by the mixer hook.
 
+- v0.3.7 unified feedback round (Gemini's second package; it tested
+  the staged 2500a42/7d2f7ac build over 62 cold-cache sessions) —
+  triaged and fixed 2026-12-03 (Muse); lands on main BEFORE the
+  v0.4 tag, so v0.4 carries these too. All 19 items were verified
+  against main; the package's "already fixed since v0.3.5" list
+  needed no action. FIXED: (1) Windows install/update from a folder
+  with non-ASCII characters — --apply-update dispatches from the
+  wide argv before it is freed, the wide argv is null-terminated,
+  and path logging uses a throwing-safe helper; (2) the Windows
+  build script refreshes its staged SDL2/MinGW copies when an
+  update is pending instead of keeping stale tools forever;
+  (3) setup-linux.sh installs the game binary with mv -f (cp -n
+  could keep a stale binary); (4) check-release.py accepts the one
+  bundled patch file inside private packages; (5) updater manifest
+  paths are sanitized — no .., backslash, drive-letter or absolute
+  escapes from the install root; (6) six more Field Menu functions
+  pre-compiled in game.toml: 0x08062400, 0x0806246C, 0x08068C30,
+  0x08068D78, 0x08068D94, 0x08068DA6 (the last two are the save-menu
+  siblings from the #4 audit); (10) RunProcess: an interrupted
+  waitpid no longer reports false success or leaves a zombie, and
+  a child that overflows the capture cap is killed instead of
+  hanging the wait; (11) VERSION is stamped last in an update, so
+  a failed copy leaves the old version and the update retries;
+  (12) the download-URL host check also rejects @, : and
+  backslash; (13) release-JSON string parsing honors backslash
+  escapes; (14) WaitForProcess can no longer signal the whole
+  process group (pid <= 0) or wait out a recycled pid, and a failed
+  zip extraction removes the zip and staging folder; (15) silent
+  update checks use a 30/30/20/20 per-phase timeout split;
+  (16) the field band scan guards a zero width; (18) the setup
+  guide is version-stamped at package time ({version} token) and
+  setup-linux.sh drops stale build caches like the Windows script;
+  (19) null/size guards in title_boot.h and battle_view.h.
+  REJECTED with reasons: preserving a "game" folder in the updater
+  (no manifest path lives there; the guard would freeze future
+  files), per-side field flash state + a win-density cache (no
+  repro; measurement-tuned code), the mixer bus-call refactor
+  (byte-exact gate; the package itself reports the mixer clean),
+  and the JSON depth walk (the parse is already bounded to the
+  assets array). MILESTONES verified but NOT implemented (user
+  go/no-go): (7) battle perf — the framework's Ordered fast path
+  IS forfeited whenever a tilemap provider is installed, and
+  neither battle_view nor menu_view ever calls
+  publish_read_only_wide_bg_providers; a fix needs the publish
+  call + an invariance audit + a perf measurement. (8) Task 3.8 —
+  the root cause stands as recorded in field_view.h (the game
+  streams only ~16px past the viewport); Gemini's clamp +
+  mirror-provider design is the 3.8 work item. (9) Task 4.5 —
+  centre-hash claim checked against the shipped table: ZERO
+  collisions between the scripted set (looks 85–107) and the
+  mapped set (0–84), BUT looks 87 and 107 share one centre hash
+  with DIFFERENT margin art, so a first-match scan would paint
+  look-107 battles with look 87's margins; 21 of 23 unlock
+  cleanly, the 87/107 pair needs a tiebreak or stays on the
+  mirror fallback. VERIFIED: full rehearsal build; coverage walk
+  (title, file select, Quick Save, Item→Use, Item→Rare, full
+  menu-sub walk, battle, Drogen) FULLY_STATIC / 0 misses /
+  0 interpreted on the patched build, vs exactly the 3
+  Rare-cluster misses (0x08068D78/D94/DA6, 27,440 interpreted
+  insns) on unpatched main; 15 captures 0 px vs the main build;
+  MinGW syntax pass clean; offline blackhole update check still
+  fails soft in ~5.5 s; updater unit tests pass; check-release
+  proven against a synthetic private package (old checker fails
+  the .ips assert, new one passes the manifest loop).
+
 ## Parked
 - Native audio hook (mp2k): the framework detects this game's sound
   driver and an uncalled native mixer exists, but the per-game adapter

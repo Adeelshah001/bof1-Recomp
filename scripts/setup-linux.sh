@@ -106,6 +106,21 @@ fi
 game_exe="$root/BOF1R.exe"
 if "$private"; then game_exe="$root/BOF1R-game"; fi
 
+# A CMake cache remembers absolute paths from the run that created
+# it. If this install folder moved, the cache points at the old
+# location: drop the build folder and configure clean (the Windows
+# setup does the same; for the private layout a foreign cache means
+# a mixed-up folder, so stop instead).
+for cache_dir in "$local_build/recompiler" "$build_dir"; do
+    if [[ -f "$cache_dir/CMakeCache.txt" ]] && ! grep -qF "$root" "$cache_dir/CMakeCache.txt"; then
+        if [[ "$cache_dir" == "$build_dir" && "$private" == true ]]; then
+            message 'Private build cache belongs to another install. Use a new folder.'
+            exit 1
+        fi
+        rm -rf "$cache_dir"
+    fi
+done
+
 build() (
     set -e
     exec 3>&1 >"$local_build/setup.log" 2>&1
@@ -129,11 +144,10 @@ build() (
         -DGBARECOMP_GENERATED_BIOS_DIR="$generated/bios" -DCMAKE_RUNTIME_OUTPUT_DIRECTORY="$stage"
     cmake --build "$build_dir" --target BOF1R --parallel "$(nproc)"
     test -x "$stage/BOF1R.exe"
-    if "$private"; then
-        cp --no-clobber -- "$stage/BOF1R.exe" "$game_exe"
-    else
-        mv -f -- "$stage/BOF1R.exe" "$game_exe"
-    fi
+    # Always replace: --no-clobber silently kept the stale binary on
+    # rebuilds (and its exit status differs between coreutils
+    # versions, which under set -e could also fail the build).
+    mv -f -- "$stage/BOF1R.exe" "$game_exe"
     printf '100\n#Setup complete\n' >&3
 )
 

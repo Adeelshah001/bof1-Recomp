@@ -6,3 +6,4 @@
 - Fixed the updater keeping the old checksum file after an update, and tool files under preparation/ not updating
 - Quick Save and SRAM saves are now fully pre-compiled, with no first-use hitches
 - Sound mixer safety fix (no audible change)
+- Fixed installing and updating on Windows when the game folder's name has accented or other non-English characters

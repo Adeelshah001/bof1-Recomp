@@ -39,6 +39,7 @@
 #include <windows.h>
 #include <winhttp.h>
 #else
+#include <cerrno>
 #include <csignal>
 #include <poll.h>
 #include <sys/types.h>
@@ -225,6 +226,10 @@ inline bool AllowedDownloadUrl(const std::string& url) {
     if (!EnvValue("BOF1R_UPDATE_API_URL").empty()) return true;  // test hook
     if (url.rfind("https://", 0) != 0) return false;
     std::string host = url.substr(8, url.find_first_of("/?#", 8) - 8);
+    // No userinfo, port or backslash tricks: the host must be exactly
+    // one of the names below, and different URL parsers disagree on
+    // how those characters split a URL.
+    if (host.find_first_of("@:\\") != std::string::npos) return false;
     if (host == "github.com" || host == "api.github.com") return true;
     const std::string suffix = ".githubusercontent.com";
     return host.size() > suffix.size() &&
@@ -264,7 +269,17 @@ inline bool HttpGet(const std::string& url, int timeout_ms, std::string& body,
     HINTERNET session = WinHttpOpen(L"BOF1R-Updater", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
                                     WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
     if (!session) return false;
-    WinHttpSetTimeouts(session, timeout_ms, timeout_ms, timeout_ms, timeout_ms);
+    // timeout_ms is the caller's TOTAL budget for the silent metadata
+    // calls (the 5s startup check, the sums fetch): split it across
+    // the resolve/connect/send/receive phases instead of granting it
+    // to each phase (4x the budget). Confirmed downloads keep the
+    // full per-phase timeout.
+    if (timeout_ms <= 10000) {
+        WinHttpSetTimeouts(session, timeout_ms * 3 / 10, timeout_ms * 3 / 10,
+                           timeout_ms / 5, timeout_ms / 5);
+    } else {
+        WinHttpSetTimeouts(session, timeout_ms, timeout_ms, timeout_ms, timeout_ms);
+    }
     HINTERNET connection = WinHttpConnect(session, Widen(hostname).c_str(), port, 0);
     HINTERNET request = connection ? WinHttpOpenRequest(
         connection, L"GET", Widen(tail).c_str(), nullptr, WINHTTP_NO_REFERER,
@@ -350,17 +365,27 @@ inline bool RunProcess(const std::vector<std::string>& argv, std::string* captur
             pollfd pfd{pipefd[0], POLLIN, 0};
             int ready = poll(&pfd, 1, wait_ms);
             if (ready == 0) { expired = true; break; }
-            if (ready < 0) break;
+            if (ready < 0) {
+                if (errno == EINTR) continue;
+                break;
+            }
             ssize_t got = read(pipefd[0], buffer, sizeof(buffer));
+            if (got < 0 && errno == EINTR) continue;
             if (got <= 0) break;
             capture->append(buffer, static_cast<std::size_t>(got));
-            if (capture->size() > 1024 * 1024) break;
+            // Past the capture cap the child is no longer wanted:
+            // expire it so it is killed below instead of blocking
+            // the waitpid until it decides to finish.
+            if (capture->size() > 1024 * 1024) { expired = true; break; }
         }
         close(pipefd[0]);
         if (expired) kill(pid, SIGKILL);
     }
     int status = 0;
-    waitpid(pid, &status, 0);
+    // An interrupted waitpid leaves status untouched (reads as exit
+    // code 0) and the child unreaped; retry through EINTR.
+    while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {
+    }
     if (expired) return false;
     return WIFEXITED(status) && WEXITSTATUS(status) == 0;
 }
@@ -410,9 +435,25 @@ inline bool JsonString(const std::string& json, const std::string& key, std::siz
     if (at == std::string::npos) return false;
     at = json.find('"', at + 1);
     if (at == std::string::npos) return false;
-    std::size_t end = json.find('"', at + 1);
-    if (end == std::string::npos || end >= limit) return false;
-    value = json.substr(at + 1, end - at - 1);
+    // Scan for the closing quote, honouring backslash escapes: an
+    // escaped quote inside the value must not end it early.
+    std::string out;
+    std::size_t end = at + 1;
+    for (;;) {
+        if (end >= json.size() || end >= limit) return false;
+        char c = json[end];
+        if (c == '"') break;
+        if (c == '\\') {
+            if (end + 1 >= json.size()) return false;
+            char esc = json[end + 1];
+            out += esc == 'n' ? '\n' : esc == 't' ? '\t' : esc == 'r' ? '\r' : esc;
+            end += 2;
+        } else {
+            out += c;
+            ++end;
+        }
+    }
+    value = out;
     if (after) *after = end + 1;
     return true;
 }
@@ -628,6 +669,29 @@ inline bool Preserved(const std::string& relative) {
     return false;
 }
 
+// A manifest name is only ever a plain relative path inside the
+// package. Anything else (.., backslashes, a drive colon, an absolute
+// path) would let the copy/orphan-removal in ApplyUpdate escape the
+// install root — or slip past Preserved()'s forward-slash matching —
+// so such entries are dropped here, at the single point every
+// manifest flows through.
+inline bool SafeRelativePath(std::string& name) {
+    while (name.rfind("./", 0) == 0) name.erase(0, 2);
+    if (name.empty() || name.front() == '/' ||
+        name.find('\\') != std::string::npos ||
+        name.find(':') != std::string::npos) {
+        return false;
+    }
+    for (std::size_t at = 0;;) {
+        std::size_t slash = name.find('/', at);
+        std::string part = name.substr(at, slash == std::string::npos
+                                              ? std::string::npos : slash - at);
+        if (part.empty() || part == "..") return false;
+        if (slash == std::string::npos) return true;
+        at = slash + 1;
+    }
+}
+
 inline std::vector<std::string> ManifestFiles(const fs::path& package) {
     std::vector<std::string> files;
     std::istringstream lines(ReadTextFile(package / "SHA256SUMS.txt"));
@@ -635,12 +699,17 @@ inline std::vector<std::string> ManifestFiles(const fs::path& package) {
     while (std::getline(lines, line)) {
         std::size_t split = line.find("  ");
         if (split == std::string::npos) continue;
-        files.push_back(Trim(line.substr(split + 2)));
+        std::string name = Trim(line.substr(split + 2));
+        if (SafeRelativePath(name)) files.push_back(name);
     }
     return files;
 }
 
 inline bool WaitForProcess(long long pid) {
+    // A non-positive pid is a broken invocation, not a dead process:
+    // on Linux kill(0, 0) probes our own process group and would
+    // report "alive" for the full timeout.
+    if (pid <= 0) return false;
 #ifdef _WIN32
     HANDLE process = OpenProcess(SYNCHRONIZE, FALSE, static_cast<DWORD>(pid));
     if (!process) return true;  // already gone
@@ -649,6 +718,10 @@ inline bool WaitForProcess(long long pid) {
     return result == WAIT_OBJECT_0;
 #else
     for (int i = 0; i < 1200; ++i) {
+        // The only caller waits on its own parent (the game). If we
+        // were reparented, the game is gone even if its pid has been
+        // recycled by an unrelated process.
+        if (getppid() != static_cast<pid_t>(pid)) return true;
         if (kill(static_cast<pid_t>(pid), 0) != 0) return true;
         usleep(100000);
     }
@@ -695,11 +768,15 @@ inline int ApplyUpdate(const fs::path& root, const fs::path& stage, long long ga
     std::error_code ec;
     // Copy the new package over the install, user data excluded. The
     // executable goes last so a half-copied tree never has a new
-    // BOF1R.exe pointing at old support files.
+    // BOF1R.exe pointing at old support files. VERSION is held back
+    // entirely and stamped at the very end (below): it is the
+    // install's version of record, so an interrupted copy must leave
+    // the old version standing and the next launch retries.
     std::vector<std::string> order = new_files;
     std::stable_partition(order.begin(), order.end(),
                           [](const std::string& name) { return name != "BOF1R.exe"; });
     for (const std::string& name : order) {
+        if (name == "VERSION") continue;
         if (Preserved(name)) continue;
         fs::path from = stage / fs::path(name);
         fs::path to = root / fs::path(name);
@@ -718,6 +795,15 @@ inline int ApplyUpdate(const fs::path& root, const fs::path& stage, long long ga
                   fs::copy_options::overwrite_existing, ec);
     if (ec) {
         Log(root, "apply-update: copy failed for SHA256SUMS.txt: " + ec.message());
+        return 1;
+    }
+    // Last write of the swap: the version stamp. Only now does the
+    // install claim the new release.
+    ec.clear();
+    fs::copy_file(stage / "VERSION", root / "VERSION",
+                  fs::copy_options::overwrite_existing, ec);
+    if (ec) {
+        Log(root, "apply-update: copy failed for VERSION: " + ec.message());
         return 1;
     }
     // Remove files the old package owned that the new one dropped.
@@ -863,6 +949,8 @@ inline bool RunStartupCheck(const fs::path& install, const fs::path& exe_file) {
         PromptInfo("Breath of Fire Recomp — Update",
                    "The update package could not be prepared. Your current "
                    "installation is unchanged and the game will start normally.");
+        fs::remove(zip, ec);
+        fs::remove_all(stage_root, ec);
         return false;
     }
 #ifndef _WIN32

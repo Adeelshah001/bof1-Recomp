@@ -28,6 +28,7 @@ inline bool title_ready() {
     }
 
     const auto* iwram = bus->iwram_ptr();
+    if (!iwram) return false;
     std::uint32_t scene = 0;
     std::uint32_t input = 0;
     std::memcpy(&scene, iwram + 0x16F0, sizeof(scene));
@@ -49,6 +50,7 @@ inline bool title_ready() {
     // The animation also uses the title callbacks. Require the opaque logo
     // and copyright sprites in hardware OAM before revealing the window.
     const auto* oam = bus->oam_ptr();
+    if (!oam) return false;
     unsigned seen = 0;
     for (unsigned slot = 0; slot < 128; ++slot) {
         std::uint16_t attrs[3];

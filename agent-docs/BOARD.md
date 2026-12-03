@@ -71,7 +71,8 @@ players supply their own legally obtained copies.
 - v0.3 (2026-12-02) — auto-update, trimmed ~118 MB package, Gemini
   polish fixes.
 - v0.3.5 (2026-12-02) — native mixer (full-speed pacing), 56D4 heal fix.
-- v0.4 — staged on main (tasks 3.7 + 4 + the title pop-in fix, folded
+- v0.4 — staged on main (tasks 3.7 + 4 + the title pop-in fix + the
+  v0.3.7-feedback round fixes, folded
   into one release per the staging policy); notes on main
   (docs/release-notes.md); tag is the user's step. There is no v0.3.7
   release — its changes ship inside v0.4. v0.3.5 installs auto-update

@@ -265,7 +265,11 @@ def assemble(platform, version, out, cache, cxx, improved_ips=None):
         # from this stamp; it is part of the checksummed listing below.
         (package / "VERSION").write_text(version + "\n", encoding="utf-8")
         shutil.copytree(ROOT / "src", package / "src")
-        shutil.copy2(ROOT / "docs/player-setup.txt", package / "README.txt")
+        # The setup text carries a {version} token in its header; stamp
+        # the release being built so the README never goes stale.
+        setup_text = (ROOT / "docs/player-setup.txt").read_text(encoding="utf-8")
+        (package / "README.txt").write_text(setup_text.replace("{version}", version),
+                                            encoding="utf-8")
         if improved_ips is not None:
             stage_private_rom_only(package, prep, improved_ips)
         if platform == "windows":

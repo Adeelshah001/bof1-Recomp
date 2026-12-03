@@ -338,3 +338,35 @@ note = "Quick Save self-heal miss (v0.3.5 playtest phase2g2, 2026-12-02): SRAM w
 addr = 0x08068A5A
 mode = "thumb"
 note = "Quick Save self-heal miss (v0.3.5 playtest phase2g2, 2026-12-02): Quick Save completion."
+
+# Field Menu self-heal misses (Gemini v0.3.7 unified playtest, 2026-12-03):
+# Item -> Use, Row and Item -> Rare routes bridged these on cold cache.
+[[extra_func]]
+addr = 0x08062400
+mode = "thumb"
+note = "Field Menu self-heal miss (Gemini v0.3.7 playtest, 2026-12-03): Item -> Use."
+
+[[extra_func]]
+addr = 0x0806246C
+mode = "thumb"
+note = "Field Menu self-heal miss (Gemini v0.3.7 playtest, 2026-12-03): Item -> Use."
+
+[[extra_func]]
+addr = 0x08068C30
+mode = "thumb"
+note = "Field Menu self-heal miss (Gemini v0.3.7 playtest, 2026-12-03): Item -> Use."
+
+[[extra_func]]
+addr = 0x08068D78
+mode = "thumb"
+note = "Field Menu self-heal miss (Gemini v0.3.7 playtest, 2026-12-03): Row / Item -> Rare jump-table cluster."
+
+[[extra_func]]
+addr = 0x08068D94
+mode = "thumb"
+note = "Field Menu self-heal miss (Gemini v0.3.7 playtest, 2026-12-03): Row / Item -> Rare jump-table cluster."
+
+[[extra_func]]
+addr = 0x08068DA6
+mode = "thumb"
+note = "Field Menu self-heal miss (Gemini v0.3.7 playtest, 2026-12-03): Row / Item -> Rare jump-table cluster."
