@@ -4,7 +4,7 @@ The whole roadmap and project state in one place. **Managed and
 coordinated by Dots** (user decision, 2026-12-03). Every agent reads this
 board and `PROJECT_MEMORY.md` before working; deep history, hashes and
 dead ends live in `PROJECT_MEMORY.md`, this board is the current truth.
-Muse's live dashboard mirrors the milestone table for the user.
+Muse's live dashboard mirrors the task table for the user.
 
 ## The project
 Breath of Fire (GBA, Improved-patched USA ROM) statically recompiled to
@@ -18,10 +18,16 @@ players supply their own legally obtained copies.
 - Dots manages this board and coordinates cross-agent work.
 - Whoever starts/finishes/blocks/pauses work updates the table in the
   SAME push as that work.
+- The numbers are TASK numbers — work order only, NOT build or release
+  numbers. Releases carry their own version (see the Release column and
+  the Releases section). Never renumber tasks; intermediate tasks insert
+  by decimal number (3.7 between 3 and 4).
+- Tasks generally run in number order: a task depends on the tasks
+  before it (see Depends on). The user may assign a task early or in
+  parallel — the board notes it when he does (e.g. Dots on task 5).
 - Progress in 10% steps (simple integers). Statuses: complete / active /
-  paused / planned / blocked. Never renumber build IDs; intermediate
-  builds insert by decimal ID (3.7 between 3 and 4).
-- A build is complete when its work is on main and verified — a release
+  paused / planned / blocked.
+- A task is complete when its work is on main and verified — a release
   tag is a separate, user-side step.
 - Bulk pushes and pulls are the norm (user-set 2026-12-03).
 - Validation standard: code check AND pixel-measured visual check;
@@ -29,23 +35,23 @@ players supply their own legally obtained copies.
   tested by the builder before handoff. Gemini playtests releases on
   real Windows.
 
-## Roadmap / milestones — 2026-12-03 00:26 EST
+## Roadmap / tasks — 2026-12-03 00:29 EST
 
-| ID | Milestone | Status | % | Version | Owner | Notes |
-|----|-----------|--------|---|---------|-------|-------|
-| 1 | Gemini polish fixes | complete | 100 | v0.3 | Muse | Overworld wrap strip, margin flash, battle cleanups, Linux launcher |
-| 2 | Auto-update + trimmed package | complete | 100 | v0.3 | Muse | DWG2-style self-update; Windows ZIP 340→~118 MB |
-| 3 | Native mixer hook | complete | 100 | v0.3.5 | Muse | BOF-specific native mixer; byte-exact A/B; 82M→0 interpreted insns |
-| 3.7 | v0.3.5 feedback fixes | complete | 100 | v0.3.7 | Muse | On main (7d2f7ac); tag pending (user). Updater hardening + shared ≤5s offline budget; scroll flash fixed; Quick Save/SRAM statics; mixer wraparound fix |
-| 3.8 | Field frontier mask fix | planned | 0 | — | Muse | Grass sliver + Camlan bar: per-column mask in the framework renderer (see Known open) |
-| 4 | Widescreen title screen + in-game menus | active | 10 | v0.4 | Muse | RESUMED 2026-12-03 (user's go; 3.7 complete) — Muse is building it. Title/menus still render at native 240 centred; partial work in Muse's workspace being surveyed first |
-| 4.5 | Widescreen scripted battle scenes | planned | 0 | — | Muse | Wire the 23 scripted-only scenes (looks 85..107) via their 54 scripted call sites; needs a call-site trace |
-| 5 | Recomp Menu | active | 10 | — | Dots | From agent-docs/RECOMP_MENU_SPEC.md: game's own menu boxes, R2 hold FF, L2 menu at 50% opacity, game's own menu sounds, widescreen + FF toggles. Framework first pass: RECOMP_MENU.md. UI/HUD extraction not yet done |
-| 6 | Mac port | planned | 0 | — | Muse | From then on: Windows/Linux/Mac release packages together |
-| 7 | Omni launcher | planned | 0 | — | Dots | DWG2-style: every official language release builds/works across all 3 ports |
-| 8 | Language pipeline | planned | 0 | — | Muse | Text/language extraction + implementation |
-| 9 | Full-game verification & polish | planned | 0 | — | Gemini | Full playthrough on real Windows: all areas, battles, save/load, endings; fix list fed back as fix builds |
-| 10 | v1.0 final release | planned | 0 | v1.0 | Muse | The complete recomp: all milestones above done, packaged for Windows/Linux/Mac |
+| Task | Work | Status | % | Release | Owner | Depends on | Notes |
+|------|------|--------|---|---------|-------|------------|-------|
+| 1 | Gemini polish fixes | complete | 100 | v0.3 | Muse | — | Overworld wrap strip, margin flash, battle cleanups, Linux launcher |
+| 2 | Auto-update + trimmed package | complete | 100 | v0.3 | Muse | 1 | DWG2-style self-update; Windows ZIP 340→~118 MB |
+| 3 | Native mixer hook | complete | 100 | v0.3.5 | Muse | 2 | BOF-specific native mixer; byte-exact A/B; 82M→0 interpreted insns |
+| 3.7 | v0.3.5 feedback fixes | complete | 100 | v0.3.7 | Muse | 3 | On main (7d2f7ac); tag pending (user). Updater hardening + shared ≤5s offline budget; scroll flash fixed; Quick Save/SRAM statics; mixer wraparound fix |
+| 3.8 | Field frontier mask fix | planned | 0 | — | Muse | 3.7 | Grass sliver + Camlan bar: per-column mask in the framework renderer (see Known open) |
+| 4 | Widescreen title screen + in-game menus | active | 10 | v0.4 | Muse | 3.7 | Resumed 2026-12-03 — Muse is building it; partial work being surveyed first |
+| 4.5 | Widescreen scripted battle scenes | planned | 0 | — | Muse | 4 | Wire the 23 scripted-only scenes (looks 85..107) via their 54 scripted call sites; needs a call-site trace |
+| 5 | Recomp Menu | active | 10 | — | Dots | 4 | User-assigned to Dots in parallel (2026-12-03). From agent-docs/RECOMP_MENU_SPEC.md; framework first pass: RECOMP_MENU.md; UI/HUD extraction not yet done |
+| 6 | Mac port | planned | 0 | — | Muse | 5 | From then on: Windows/Linux/Mac release packages together |
+| 7 | Omni launcher | planned | 0 | — | Dots | 6 | DWG2-style: every official language release builds/works across all 3 ports |
+| 8 | Language pipeline | planned | 0 | — | Muse | 7 | Text/language extraction + implementation |
+| 9 | Full-game verification & polish | planned | 0 | — | Gemini | 8 | Full playthrough on real Windows: all areas, battles, save/load, endings; fix list fed back as fix tasks |
+| 10 | v1.0 final release | planned | 0 | v1.0 | Muse | 9 | The complete recomp: all tasks above done, packaged for Windows/Linux/Mac |
 
 ## Backlog (unscheduled — no ID until the user assigns one)
 - Empty as of 2026-12-03: both former backlog items were promoted into
