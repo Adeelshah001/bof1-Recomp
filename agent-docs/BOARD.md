@@ -74,7 +74,9 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   at 6:00 p.m., then 7:00 p.m., 8:00 p.m., and hourly thereafter. This is a
   temporary stabilization cadence. Only Adeel decides when to change it
   or restore the default; do not change it automatically. Dots coordinates
-  handoffs; Muse owns fixes, and Gemini owns QA.
+  handoffs; Muse owns fixes, and Gemini owns QA. Refer to the shared Drive
+  by name only. Do not put its link or folder ID in the repository,
+  dashboard data, release notes, or public GitHub posts.
 - Dots leads larger implementations and cross-platform integration, starting
   with Improved 2.2 regional parity. When a feedback fix overlaps a Dots
   feature, Muse keeps package ownership; Dots coordinates the affected fix
