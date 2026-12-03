@@ -34,10 +34,16 @@ match stock for the same character and level. No spell data was changed.
 The donor does change Deis's recruitment record from level 19 / 31,000 XP
 to level 17 / 58,000 XP. That is separate from the requirements for an
 individual spell. The donor's starting XP already exceeds its level-18
-threshold (51,200 XP), so do not transplant the record or infer a design
-intent from the note alone. Next: trace recruitment through the first
-post-join battles and the corrected curves before proposing a change.
-Scripted unlocks, localized text, and live rendering were not tested here.
+threshold (51,200 XP). Keep the donor's explicit starting values separate
+from the XP-curve correction, and verify the regional initializer and XP
+routine before staging a change. Do not copy the full recruitment record.
+
+**Deferred playtest (non-blocking unless a regression is found):** Use a
+compatible save from before Deis joins in each region. Recruit her, win a
+battle that gives XP without crossing the level-19 threshold, and compare
+level, XP, and the level-up announcement with exact USA Improved 2.2. Leave
+this open for Adeel or Gemini when a suitable save is available. Continue
+other parity work without waiting for a save.
 
 ## Next gates
 
