@@ -56,12 +56,39 @@ dialogue entries per locale. The three story indexes are separate and contain
 base. Keep Japanese controls, kanji and mixed-script dialogue out of V1 rather
 than guessing their operand lengths. These are not full script dumps.
 
+## Stock European runtime proof
+
+A separate Linux build without USA-specific hooks booted the stock ABFX
+ROM and reached the original localized New Game menu in English, French,
+and German. This confirms the locale routes, not production support:
+interpreter fallback was active, and dialogue, save persistence, later
+gameplay, Windows, and patched EU behavior are unverified.
+
+## Improved patch compatibility
+
+The existing 2.2 IPS was verified with USA (ABFE) only. IPS checks the
+write format, not the source ROM. The 186,673 targeted bytes fit in all
+three carts, but stock Europe matches USA at only 31,250 of those bytes
+and Japan at 125,512. In Europe the writes intersect French story data
+and the English pointer table. A patcher's success message is not proof
+of compatibility. No author-supplied EU or JP port has been verified.
+Keep shipping profiles disabled until there is a region-native patch
+and a tested clean input hash, patch hash, and patched output hash.
+
+The Windows/Linux Omni launcher should reuse the existing pickers:
+inspect the adjacent game folder by content, select a single known
+compatible ROM automatically, offer a chooser if more than one matches,
+and prompt for a file when none match. Keep compiled outputs and saves
+separate per region. The same flow is the contract for macOS later.
+
 ## Wiring and selector gates
 
 1. Whole-ROM region profiles are preferable to inserting European or Japanese
    asset pointers into the USA build. Compile and boot clean ABFX with no
    USA-only mixer or widescreen hooks. Do not apply the USA Improved patch to
-   ABFX/ABFJ. Test the original ABFX locale screen before mapping a Recomp
+   ABFX/ABFJ. The Windows/Linux Omni launcher must validate a separate
+   Improved patch and exact output for each supported region before exposing
+   it; the unpatched EU proof is not a fallback player profile. Test the original ABFX locale screen before mapping a Recomp
    setting: verify each locale's title/menu, accented dialogue, save/reload,
    and persistence on relaunch. Keep region-incompatible saves isolated.
 2. Test a separate ABFJ build and script/glyph path. Until validated, Japan is
