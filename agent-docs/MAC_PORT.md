@@ -1,14 +1,29 @@
-# macOS port feasibility (#6)
+# macOS port (#6)
 
-**Apple Silicon compile/link checked; real macOS gameplay not tested.**
-The [first macOS GitHub Actions run](https://github.com/Adeelshah001/bof1-Recomp/actions/runs/47050568492)
-passed using synthetic inputs only. It ran on the isolated
-[`dot/macos-build-check` branch](https://github.com/Adeelshah001/bof1-Recomp/tree/dot/macos-build-check).
-No game files, distribution artifacts, or release were involved.
- This is a host and packaging
-port, not a new game decompilation. The ROM translation and SDL game code
-stay the same. Start with a native Apple Silicon developer build; validate
-Intel separately before promising two packages or a universal build.
+**Packaging implementation is on main and ships in [v0.4.1](https://github.com/Adeelshah001/bof1-Recomp/releases/tag/v0.4.1). Real-Mac gameplay is not yet verified.**
+
+The universal macOS ZIP supports Apple Silicon and Intel. Extract it to a
+writable folder and open `BOF1R.command`; see the
+[player setup guide](../docs/player-setup.txt) for prerequisites. The user
+provides a clean supported GBA ROM, not a separate BIOS or patch. Keep the
+complete ZIP contents together.
+
+GitHub Actions builds and validates the package without player-owned game
+files. [The first Apple Silicon check](https://github.com/Adeelshah001/bof1-Recomp/actions/runs/47050568492)
+used synthetic inputs. [Regional draft run 47204397408](https://github.com/Adeelshah001/bof1-Recomp/actions/runs/47204397408)
+passed the synthetic **Intel** job; it did not run Apple Silicon. Do not
+treat either as evidence of gameplay or hardware compatibility.
+
+## Future macOS hardware QA
+
+When a tester is available, record macOS version, CPU architecture, build
+identity, and test outcomes. Cover Finder launch and ROM import in a writable
+folder, cold and warm starts, real gameplay, controller/audio, save/reload,
+and update behavior. See [Omni QA](OMNI_QA.md). No Mac is available within the
+team. Missing hardware QA is not a reason to hold an otherwise ready build;
+leave the coverage marked pending.
+
+## Original feasibility notes
 
 ## What already works in the design
 
@@ -24,7 +39,7 @@ Intel separately before promising two packages or a universal build.
 - SDL2 supports native macOS distribution as an
   [application bundle](https://wiki.libsdl.org/SDL2/README-macos).
 
-## First implementation slice
+## Original proposed implementation sequence
 
 1. Fix executable discovery on Apple using `_NSGetExecutablePath` and
    canonicalization. Keep existing Win32 and Linux paths. Test absolute,
@@ -48,7 +63,7 @@ Intel separately before promising two packages or a universal build.
    Linux and depends on Zenity. Bypass it on Mac until architecture-specific
    assets, a native prompt and the safe update path are verified.
 
-## Risks and acceptance
+## Original risks
 
 - Verify runtime self-healing with Apple Clang and macOS dynamic libraries.
   Test a cold and warm cache and validate an interpreter fallback before

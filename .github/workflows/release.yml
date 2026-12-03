@@ -82,9 +82,9 @@ jobs:
         run: |
           cd player
           if gh release view "$VERSION" >/dev/null 2>&1; then
-            # Keep any previously published ZIP, then publish the checksums of both actual assets.
+            # Keep any previously published ZIP, then publish the checksums of the actual assets.
             mkdir -p "$RUNNER_TEMP/published"
-            gh release download "$VERSION" --pattern "BOF1R-$VERSION-*-x86_64.zip" --dir "$RUNNER_TEMP/published" || true
+            gh release download "$VERSION" --pattern "BOF1R-$VERSION-*.zip" --dir "$RUNNER_TEMP/published" || true
             for zip in "$RUNNER_TEMP"/dist/*.zip; do
               if [[ -f "$RUNNER_TEMP/published/${zip##*/}" ]]; then
                 cp "$RUNNER_TEMP/published/${zip##*/}" "$zip"
