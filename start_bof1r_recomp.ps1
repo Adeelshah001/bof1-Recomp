@@ -405,6 +405,13 @@ if (-not (Test-Path -LiteralPath (Join-Path $framework 'external/arm-recomp-core
 }
 Write-Output '##PHASE 18 Framework ready'
 
+function Copy-StagedDirectory($Source, $Destination) {
+    New-Item -ItemType Directory -Force -Path $Destination | Out-Null
+    Get-ChildItem -LiteralPath $Source -Force | ForEach-Object {
+        Copy-Item -LiteralPath $_.FullName -Destination $Destination -Recurse -Force
+    }
+}
+
 # Fetch/verify SDL2. The player package stages the SDL2 x64 development
 # files as a folder (preparation/SDL2-2.32.10) instead of the upstream
 # archive; the package SHA256SUMS manifest covers every staged file, so
@@ -417,7 +424,7 @@ $sdlStaged = Join-Path $preparation 'SDL2-2.32.10'
 $updatePending = Test-Path -LiteralPath (Join-Path $local 'update/pending.txt')
 if ($portable -and (Test-Path -LiteralPath (Join-Path $sdlStaged 'include/SDL.h'))) {
     if ($updatePending -or -not (Test-Path -LiteralPath (Join-Path $local 'SDL2-2.32.10/include/SDL.h'))) {
-        Copy-Item -Recurse -Force -LiteralPath $sdlStaged -Destination (Join-Path $local 'SDL2-2.32.10')
+        Copy-StagedDirectory $sdlStaged (Join-Path $local 'SDL2-2.32.10')
     }
 } else {
 $sdlZip = Join-Path $local 'SDL2-devel-2.32.10-VC.zip'
@@ -457,7 +464,7 @@ $gccStaged = Join-Path $preparation 'mingw64'
 if ($portable -and (Test-Path -LiteralPath (Join-Path $gccStaged 'bin/g++.exe'))) {
     if ($updatePending -or -not (Test-Path -LiteralPath (Join-Path $overlay 'mingw64/bin/g++.exe'))) {
         New-Item -ItemType Directory -Force $overlay | Out-Null
-        Copy-Item -Recurse -Force -LiteralPath $gccStaged -Destination (Join-Path $overlay 'mingw64')
+        Copy-StagedDirectory $gccStaged (Join-Path $overlay 'mingw64')
     }
 } else {
 $gccName = 'winlibs-x86_64-posix-seh-gcc-16.2.0-mingw-w64ucrt-14.0.0-r3.zip'
@@ -527,7 +534,16 @@ if ($OmniBuild) {
     if (-not (Test-Path -LiteralPath $sourceRom)) {
         [IO.File]::WriteAllText($sourceRom, $RomPath, [Text.UTF8Encoding]::new($false))
     }
-    [IO.File]::Copy((Join-Path $buildOutput 'BOF1R.exe'), (Join-Path $profile 'BOF1R-game.exe'), $false)
+    $installedGame = Join-Path $profile 'BOF1R-game.exe'
+    $builtGame = Join-Path $buildOutput 'BOF1R.exe'
+    if (Test-Path -LiteralPath $installedGame) {
+        $backup = Join-Path $profile ("BOF1R-game.previous-" + [Guid]::NewGuid().ToString('N') + '.exe')
+        $stagedGame = "$backup.staged"
+        [IO.File]::Copy($builtGame, $stagedGame, $false)
+        [IO.File]::Replace($stagedGame, $installedGame, $backup)
+    } else {
+        [IO.File]::Copy($builtGame, $installedGame, $false)
+    }
 }
 
 if ($StageBootstrap) {
