@@ -26,6 +26,9 @@ SUM = re.compile(r"([0-9a-fA-F]{64}) [ *](.+)\Z")
 MAX_ZIP = 1_250_000_000
 ROOT_NAME = "Breath of Fire Recomp"
 TITLE = "Breath of Fire Recomp Update"
+IMPROVED_PATCH = "preparation/improved-2.2.bofpatch"
+IMPROVED_SIZE = 155965
+IMPROVED_SHA256 = "12c1d3abb2fe33564dffce596ab95e62b2252223af7ec65e47ce1a7cfd3225b0"
 
 
 def version(tag):
@@ -114,6 +117,8 @@ def stage_zip(source, dest, tag, launcher):
             if key in seen:
                 raise ValueError("Duplicate ZIP member")
             seen.add(key)
+            if PurePosixPath(name).suffix.lower() == ".bofpatch" and (name != IMPROVED_PATCH or item.is_dir()):
+                raise ValueError("Unexpected bundled patch path")
             if item.is_dir():
                 continue
             if not name:
@@ -131,6 +136,11 @@ def stage_zip(source, dest, tag, launcher):
             raise ValueError("Package manifest does not cover archive")
         if entries["VERSION"].file_size != len(tag) + 1 or archive.read(entries["VERSION"]) != (tag + "\n").encode():
             raise ValueError("Update version mismatch")
+        if IMPROVED_PATCH in entries and (
+                entries[IMPROVED_PATCH].file_size != IMPROVED_SIZE
+                or manifest[IMPROVED_PATCH] != IMPROVED_SHA256
+                or hashlib.sha256(archive.read(entries[IMPROVED_PATCH])).hexdigest() != IMPROVED_SHA256):
+            raise ValueError("Unexpected bundled Improved 2.2 patch identity")
         for name, item in entries.items():
             part = PurePosixPath(name)
             if (part.suffix.lower() in {".gba", ".sav", ".ips", ".7z"} or part.parts[0].lower() in

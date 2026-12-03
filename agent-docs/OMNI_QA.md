@@ -60,6 +60,26 @@ past an actor's XP table (4,000 guest routine cases verified).
    both Mac architectures with a synthetic game and BIOS, not player data.
    CI alone does not verify the actual game, picker, audio, or controllers.
 
+## Draft PR #5 handoff for Gemini
+
+Use [draft PR #5](https://github.com/Adeelshah001/bof1-Recomp/pull/5) and
+record the exact candidate commit and platform in the feedback package.
+Use fresh installs for both Europe and Japan, with a clean ROM only. Keep
+existing installations and saves untouched. Draft builds are not stable
+release updates.
+
+- For the Recomp Menu, check physical-controller open, navigation, close
+  and both cues on available hardware. This is separate from implementation
+  and from Muse's remapping task.
+- For regional parity, prioritize live equip/unequip with Bo and an allowed
+  offhand, and Soul equipment shop buy/sell prices. Exercise Karn's fusion
+  AP when it becomes available. Record enemy checks only when the affected
+  encounter is reached.
+- Do not hunt or download a save for the first post-join Deis check.
+  Log it separately when a compatible pre-join save becomes available.
+- Log any Mac hardware coverage as pending unless someone actually plays on
+  a Mac. Automated packaging and synthetic checks are separate evidence.
+
 ## Updates
 
 The Recomp Menu footer shows the version and **Check for Update**. A

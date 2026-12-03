@@ -473,6 +473,10 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR arguments, int show) {
     }
     ui.root = executable.parent_path();
     ui.omni = FileExists(ui.root / L"scripts/omni-catalog.py");
+    if (!ui.omni && FileExists(ui.root / L"VERSION")) {
+        Error(L"Incomplete release. Extract the entire ZIP and try again.");
+        return 1;
+    }
     if (ui.omni) {
         int count = 0;
         LPWSTR* items = CommandLineToArgvW(GetCommandLineW(), &count);

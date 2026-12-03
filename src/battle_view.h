@@ -13,11 +13,15 @@
 //    state (trace #9) — the dark twins share the bright tilemap
 //    and need no separate data. Before engaging, the live centre
 //    window is hashed and must equal the look's centre hash; any
-//    mismatch keeps the mirror fallback below.
+//    mismatch keeps the mirror fallback below. Scripted battles
+//    carry no pair; identify() falls back to a byte-only scan of
+//    the scripted table (battle_looks_data.h), proven by the same
+//    centre hash, before giving up to the mirror.
 // 2. MIRROR (fallback): mirror-continue the LIVE tilemap — each
 //    margin column repeats the nearest window column with its
 //    horizontal-flip bit toggled. Used for unmapped battles
-//    (scripted fights, hash mismatches) so margins are never black.
+//    (hash mismatches, unidentified scenes) so margins are never
+//    black.
 //
 // Battle detection is generic — nothing terrain-specific: the
 // battle screen setup (Mode 0, BG2 as the 256x256 ground layer)
@@ -28,7 +32,9 @@
 // each frame, so fade-in frames at battle start latch a few frames
 // later.
 // Kill switches: GBARECOMP_BOF1R_BATTLE_WIDE=0 disables the latch;
-// GBARECOMP_BOF1R_BATTLE_AUTHORED=0 forces mirror-only (A/B tests).
+// GBARECOMP_BOF1R_BATTLE_AUTHORED=0 forces mirror-only (A/B tests);
+// GBARECOMP_BOF1R_BATTLE_SCRIPTED=0 disables the scripted-battle
+// byte scan in identify() (AUTHORED=0 disables it too).
 
 #include <cstddef>
 #include <cstdint>
@@ -61,6 +67,14 @@ inline bool enabled() {
 inline bool authored_enabled() {
     static const bool on = [] {
         const char* v = std::getenv("GBARECOMP_BOF1R_BATTLE_AUTHORED");
+        return !v || std::strcmp(v, "0") != 0;
+    }();
+    return on;
+}
+
+inline bool scripted_enabled() {
+    static const bool on = [] {
+        const char* v = std::getenv("GBARECOMP_BOF1R_BATTLE_SCRIPTED");
         return !v || std::strcmp(v, "0") != 0;
     }();
     return on;
@@ -128,6 +142,20 @@ inline int find_look(std::uint16_t mid, std::uint8_t byte) {
     return -1;
 }
 
+// Script byte -> scripted look (0-based), or -1. Scripted battles
+// are absent from the pair table (their pairs were never reachable
+// as random fights), but their script bytes are pairwise distinct,
+// so the byte alone selects the look; identify() still requires
+// the centre-hash proof before engaging.
+inline int find_scripted_look(std::uint8_t byte) {
+    for (int i = 0; i < battle_looks::kScriptedCount; ++i) {
+        if (battle_looks::kScriptedByte[i] == byte) {
+            return battle_looks::kScriptedLook[i];
+        }
+    }
+    return -1;
+}
+
 // FNV-1a-64 over the latched map's centre window entries, in window
 // order — the same hash the generator computed over the look's
 // ground tilemap (rows 0..19 x cols 1..30 at the battle scroll
@@ -166,14 +194,23 @@ inline void identify(gba::GbaBus* bus) {
     if (!authored_enabled() || latch.look >= 0) return;
     const std::uint8_t* iw = bus->iwram_ptr();
     if (!iw) return;
-    const std::uint16_t mid = read16(iw, 0x2484);
-    const int look = find_look(mid, iw[0x248B]);
-    if (look < 0) return;
-    if (centre_hash(latch.map, latch.scroll_x, latch.scroll_y) !=
-        battle_looks::kCentreHash[look]) {
+    const std::uint8_t byte = iw[0x248B];
+    const std::uint64_t live_hash =
+        centre_hash(latch.map, latch.scroll_x, latch.scroll_y);
+    const int look = find_look(read16(iw, 0x2484), byte);
+    if (look >= 0 && live_hash == battle_looks::kCentreHash[look]) {
+        latch.look = look;
         return;
     }
-    latch.look = look;
+    // Pair miss or pair hash mismatch: the pair look is disproven
+    // (or absent), so try the scripted table before giving up to
+    // the mirror. A pair hit that proves out returned above and
+    // can never be stolen by this scan.
+    if (!scripted_enabled()) return;
+    const int scripted = find_scripted_look(byte);
+    if (scripted < 0 || scripted == look) return;
+    if (live_hash != battle_looks::kCentreHash[scripted]) return;
+    latch.look = scripted;
 }
 
 inline void refresh(gba::GbaBus* bus, const gbarecomp::ExtendedViewFrameInfo& frame) {
@@ -240,6 +277,7 @@ inline void unlatch() {
     if (gba::g_ws_tilemap_provider == &tilemap_provider) {
         gba::g_ws_tilemap_provider = nullptr;
         gba::g_ws_authored_margin_layers = 0;
+        gba::clear_read_only_wide_bg_providers();
     }
     latch.active = false;
     latch.look = -1;
@@ -255,6 +293,7 @@ inline void latch_on(gba::GbaBus* bus,
     identify(bus);
     gba::g_ws_tilemap_provider = &tilemap_provider;
     gba::g_ws_authored_margin_layers = 1;
+    gba::publish_read_only_wide_bg_providers(nullptr, true);
 }
 
 // extended_view_init: the runtime clears the provider globals at every
@@ -263,6 +302,7 @@ inline void install_battle_view(std::uint32_t, std::uint32_t) {
     if (gba::g_ws_tilemap_provider == &tilemap_provider) {
         gba::g_ws_tilemap_provider = nullptr;
         gba::g_ws_authored_margin_layers = 0;
+        gba::clear_read_only_wide_bg_providers();
     }
     latch.active = false;
     latch.look = -1;
@@ -298,6 +338,7 @@ inline bool update_battle_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
                 gba::g_ws_tilemap_provider = &tilemap_provider;
             }
             gba::g_ws_authored_margin_layers = 1;
+            gba::publish_read_only_wide_bg_providers(nullptr, true);
             return true;
         }
         // The IO signature is gone: the scene really changed (battle

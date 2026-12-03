@@ -34,13 +34,18 @@ chmod +x "$profile/BOF1R-game"
 printf '[save]\npath = "Saves/unused.sav"\n' > "$profile/game.toml"
 ''',
 }
-files["SHA256SUMS.txt"] = "".join(f"{hashlib.sha256(data).hexdigest()}  {name}\n"
-                                  for name, data in files.items()).encode()
-stream = io.BytesIO()
-with zipfile.ZipFile(stream, "w") as zipped:
-    for name, data in files.items():
-        zipped.writestr(f"{api['ROOT_NAME']}/{name}", data)
-archive = stream.getvalue()
+def release_archive(contents, manifest_overrides=None):
+    manifest = {name: hashlib.sha256(data).hexdigest() for name, data in contents.items()}
+    manifest.update(manifest_overrides or {})
+    sums = "".join(f"{digest}  {name}\n" for name, digest in manifest.items()).encode()
+    stream = io.BytesIO()
+    with zipfile.ZipFile(stream, "w") as zipped:
+        for name, data in {**contents, "SHA256SUMS.txt": sums}.items():
+            zipped.writestr(f"{api['ROOT_NAME']}/{name}", data)
+    return stream.getvalue()
+
+
+archive = release_archive(files)
 digest = hashlib.sha256(archive).hexdigest()
 release = {"tag_name": tag, "draft": False, "prerelease": False,
            "assets": [{"name": name, "browser_download_url": f"{url}/{name}"}
@@ -60,6 +65,33 @@ def download(address, limit, path=None):
 
 # Keep the scratch test files so a failure can be inspected.
 root = Path(tempfile.mkdtemp(prefix="bof1r-update-fixture-"))
+stage = api["stage_zip"]
+patch_name = api["IMPROVED_PATCH"]
+synthetic = b"x" * api["IMPROVED_SIZE"]
+synthetic_hash = hashlib.sha256(synthetic).hexdigest()
+for label, name, content, overrides, expected in (
+    ("wrong-digest", patch_name, synthetic, {}, "patch identity"),
+    ("wrong-size", patch_name, synthetic[:-1], {patch_name: api["IMPROVED_SHA256"]}, "patch identity"),
+    ("spoofed-manifest", patch_name, synthetic, {patch_name: api["IMPROVED_SHA256"]}, "patch identity"),
+    ("wrong-path", "extra.bofpatch", synthetic, {}, "patch path"),
+    ("case-alias", patch_name.upper(), synthetic, {}, "patch path"),
+    ("patch-directory", patch_name + "/", b"", {}, "patch path"),
+    ("raw-ips", "preparation/extra.ips", b"dummy", {}, "non-package data"),
+):
+    destination = root / label
+    try:
+        stage(io.BytesIO(release_archive({**files, name: content}, overrides)), destination, tag, launcher)
+    except ValueError as error:
+        assert expected in str(error), error
+        if label != "raw-ips":
+            assert not destination.exists(), "Rejected bundle was extracted"
+    else:
+        raise AssertionError(f"Fixture {label} staged successfully")
+with patch.dict(stage.__globals__, IMPROVED_SHA256=synthetic_hash):
+    destination = root / "verified-bundle"
+    stage(io.BytesIO(release_archive({**files, patch_name: synthetic})), destination, tag, launcher)
+    assert (destination / patch_name).read_bytes() == synthetic
+
 profile = root / "LocalBuild/profiles/eu"
 original = {"BOF1R-game": b"old game", "game.toml": b'[save]\npath = "Saves/my save.sav"\n',
             "Saves/my save.sav": b"my save", "config.ini": b"my settings", "mods/example": b"my mod"}
@@ -85,4 +117,4 @@ with patch.dict(os.environ, {}, clear=True):
     assert activate(root, "eu", rom) == (app, game, config)
 assert all((profile / name).read_bytes() == data for name, data in original.items())
 assert (root / "VERSION").read_text(encoding="utf-8") == "v0.4.0\n"
-print("Omni verified automatic activation, stable fallback, and existing file preservation.")
+print("Omni verified bundled patch validation, automatic activation, stable fallback, and existing file preservation.")

@@ -6,8 +6,8 @@ it with every change.** It is the single shared memory for the project
 same problems are never solved — or repeated — twice.
 
 Update rules:
-- Work on ONE specific task at a time — no parallel agents on
-  different fronts (user-set 2026-11-30).
+- Follow the current [board coordination rules](BOARD.md#coordination-rules):
+  give each agent one focused task and parallelize only independent work.
 - Update this file right after every major finding, not just at the
   end of a session.
 - When you change something, add it under "Current state" with the date
@@ -25,6 +25,12 @@ Update rules:
   the repo — they stay in the working folder, per the no-ROMs rule.)
 
 ## Current handoffs (2026-12-03)
+- [Board](BOARD.md): Dots leads major implementation and integration, including
+  regional Improved 2.2 parity. Muse owns every Gemini feedback package and
+  scoped independent tasks such as 4.5. Route overlap through the board to
+  avoid duplicate edits. Gemini owns routine QA and feedback; Muse fixes
+  and implements but does not run QA. Dots tests only when Adeel explicitly
+  approves and directs it.
 - Mac port feasibility and next native test: [MAC_PORT.md](MAC_PORT.md).
 - Local USA text/font proof and next region: [LANGUAGE_PIPELINE.md](LANGUAGE_PIPELINE.md).
 - These tracks begin independently. They are not v0.3.7 release work.
@@ -55,10 +61,10 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   stale file contents and was the root cause of repeated patch failures;
   the Drive folder now keeps masters only (saves, ROM zip, patch 7z,
   BIOS, icon).
-- Validation: every change gets BOTH a code check and a visual check,
-  and visual claims must be pixel-measured, not eyeballed. Changes must
-  work on Windows, not just Linux (cross-compiler syntax checks, no
-  Linux-only APIs in repo files, patch-apply checks on a fresh clone).
+- Validation ownership is defined on the [board](BOARD.md#coordination-rules).
+  Distinguish automated build results, live QA, and untested platforms.
+  Lack of a team Mac is not a reason to hold otherwise ready Mac merges or
+  releases. Do not claim native Mac playtesting until someone has done it.
 - Priorities (2026-11-30): 1) optimization — DONE. 2) widescreen battle
   maps — IN PROGRESS. Everything else is parked until he raises it.
 - Save states: allowed in test rigs only. The SHIPPED game has its
@@ -870,3 +876,175 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
 ### Three-region Omni preview
 
 See [Omni QA](OMNI_QA.md) for routing, save boundaries, and the test matrix. Cross-region switches restart into the corresponding game, not a translation of the current ROM. Preserve per-region saves and leave the original game files untouched. Do not claim full Improved parity for Europe or Japan.
+
+**Task 3.8 — field frontier mask fix DONE (2026-12-03, Muse).** The
+grass sliver (Drogen/overworld east coast), the Camlan courtyard right
+black bar + 22px pillarbox snapping, and the Drogen interior dark bar
+all shared one cause: the widescreen view samples tile columns past
+the game's streamed edge (the game streams ~16px past the viewport;
+the 284-wide view reaches 22px), where the layer ring still holds
+stale tiles from the other side of the map (or zeros). Fixed in
+src/field_view.h ONLY — zero framework edits, the earlier claim held:
+- qualify() now clamps the sampled width per side to
+  min(extra, 16) when the fix is on, so unstreamed columns can no
+  longer veto a side (Camlan's east margin stays open through the
+  dialog scene; the 6-frame drop debounce is unchanged).
+- A read-only frontier tilemap provider is installed while in field
+  (gba::g_ws_tilemap_provider + publish_read_only_wide_bg_providers,
+  g_ws_authored_margin_layers = 1, latch rebuilt every frame from
+  live state before render, dropped outside field / in battle /
+  in menus; the provider replicates the WINOUT gate because with
+  authored margins it is the only window gate in the margins).
+  Per layer, judged on the live ring: non-512-wide layers keep the
+  vanilla wrapped entry; sparse layers (<60% window density) keep
+  the streamed band and report frontier columns unavailable
+  (transparent); dense layers keep non-empty band cells, and a
+  frontier cell — or an empty band cell with only empties between
+  it and the frontier — mirror-continues from that row's last
+  streamed column with hflip toggled; an isolated empty band cell
+  with real content beyond it keeps the wrapped entry (genuine
+  transparency). Kill switch for the whole task:
+  GBARECOMP_BOF1R_FIELD_FRONTIER=0 restores the exact pre-3.8
+  behaviour (verified: kill-switch run reproduces the baseline
+  measurements number for number).
+- Two traps found by measurement, do not reintroduce: (1) with
+  sub-tile scroll the window's first tile straddles the west margin
+  (win_col == 0 in the margin) — it is the genuine tile and must
+  KeepWrapped; vetoing it blacked a 6px run at x=16..21 on
+  westward scroll frames. (2) A frontier veto in qualify() alone
+  was already proven worse in 3.7; the provider is what makes the
+  opened margin render real ground instead of ring garbage.
+- Measured on Gemini's repro states (before → after): overworld
+  coast eastward walk far-right-6 green ratio 1.00 → 0.00, black
+  columns 10 → 0, at-rest black 6 → 0; Camlan walk black 10 → 0,
+  courtyard dialog + north-east black 22 → 0 with the dialog centre
+  pixel-identical; Drogen interior (free state) far-right mean
+  (16,16,16) → real interior art; 200-frame eastward walk still
+  0 black-margin frames (3.7 flash fix intact) and its worst right
+  margin black ratio 0.455 → 0.0. Regression stills (title, file
+  select, 7 of 8 menus, battle) pixel-identical to main; field
+  stills differ only inside the two margins. Coverage FULLY_STATIC,
+  0 misses on the standard walk; MinGW syntax pass clean.
+- One interior (Drogen, state_drogen_interior) keeps its closed
+  east side in both builds by design: its streamed band itself is
+  void there, so the side never qualifies — not the frontier bug.
+
+**Task 4.2 — v0.4-staged feedback round DONE (2026-12-03, Muse).**
+Triaged Gemini's two staged packages (3e3c354 unified + ccc4e05;
+both reports target ccc4e05, verdict PASS_WITH_MINOR_VISUAL_
+FINDINGS) against main 71bfd3c: the combined 21-item list plus
+audit IDs T4-01..04 and T5-01..03.
+- Already fixed in df9e2b0, re-verified in current code: items
+  1, 2, 3 (in effect — Dots' Omni rewrite kept the protections,
+  in places with a different shape: plain cp instead of mv,
+  fail-closed stale-CMakeCache exit), 4, 5, 7 (all six game.toml
+  entries), 16, 17, 18a, 18b, 18e, 18f, 18g, 21. Item 15 / T5-03
+  (release notes) was also already covered; the menu bullet still
+  doesn't name the toggles or L2/R2 controls.
+- Rejected again (reasons recorded in the df9e2b0 entry above):
+  18c, 18d, 20. Item 10 is task 3.8 (done); item 11 is task 4.5;
+  item 19's remainder (per-side drop_frames, pending_frames reset,
+  win_cache) deferred again — measurement-tuned optimisation, no
+  repro. Still open and Dots-owned, classified only: item 13 (XP
+  patch lacks a rom.size() bounds guard; SHA-1 gated), item 14 /
+  T5-01 (recomp-menu patch defaults focused=true with no
+  SDL_WINDOW_INPUT_FOCUS gate), T5-02 (paused-field widescreen
+  Off→On hysteresis in the framework runtime).
+- Fixed now (src/menu_view.h, src/field_view.h, src/battle_view.h):
+  T4-01 menu refresh() io bounds guard; T4-03 latch hygiene (menu
+  unlatch on battle entry; field drop state reset on menu entry);
+  T4-02 menu/battle re-assert publish_read_only_wide_bg_providers
+  on latch and clear it inside their ownership guards, matching
+  field_view; T4-04 mirror_entry origin uses the live scroll_x
+  parameter (was the latch-time scroll; identical when scroll is
+  0); item 12 — title_signature() gains an intro branch (phase 0,
+  subphase >= 3) gated on the title scene's input pointer at
+  IWRAM 0x16FC == 0x08003301, so the title is wide from its first
+  visible frames instead of snapping at the settled latch. The
+  settled acceptance is unchanged.
+- Framework fact worth knowing: GBARECOMP_ORDERED_SCANLINE_
+  EXPERIMENT is OFF in this build, so the published read-only
+  state does not change rendering today; the publish/clear calls
+  keep menu and battle consistent with field so the Ordered fast
+  path can engage if the experiment is ever enabled. The guards
+  and latch hygiene are the substantive fixes.
+- Verified: rehearsal builds of 71bfd3c and the patched tree both
+  FULLY_STATIC, 0 misses, 0 interpreted insns on the standard
+  walk (ROM SHA bd6d17d5...). Natural-route rig (bof1r-wide4
+  verify.py): patched vs baseline 0 px on all 19 captures; menu
+  margins 0 px vs the v0.4-verified stills; title/file select
+  0 px total. The state-loaded fb2 walk's margins are timing
+  artifacts (baseline leaves them black there; patched fills the
+  menu/battle ones) — its centres are 0 px on all 15 captures and
+  are the reliable signal from that rig. Intro capture at 284w:
+  margins engage at f990 (baseline: f1500) with the settled
+  title's own non-black fractions (0.858/0.766 alternating), the
+  centre is 0 px vs the 240-wide run on every frame f0..f1650,
+  and f1500+ is pixel-identical to baseline. 3.8's frontier code
+  is untouched; walk field captures 0 px. MinGW syntax pass clean.
+- v0.4 was published (tag at ccff7db) while this round ran; these
+  fixes stage on main for the next release per the staging
+  policy. One release-notes bullet added (title intro).
+
+**Task 4.5 — widescreen scripted battle scenes DONE (2026-12-03,
+Muse).** The 23 scripted-only looks (85..107) now identify and
+engage their authored margins. Design: identification by byte,
+NOT the call-site wiring the board anticipated — three facts
+make it sound: (1) the 23 scripted bytes are pairwise distinct;
+(2) they are DISJOINT from all 78 bytes used by the 7,887-entry
+pair table (verified by full scan: 0 pair entries carry a
+scripted byte, so the scan can never touch a random battle);
+(3) the live scene record +0xAB carries the script byte for
+scripted battles exactly as for random ones (probe: mid/byte/
+hash stable from the first identify-window frame). identify()
+in src/battle_view.h gains a fall-through after the pair path:
+pair miss OR pair-hash mismatch -> byte scan of the new
+kScriptedByte/kScriptedLook table -> the SAME centre-hash proof
+-> engage. The 87/107 centre-hash collision (0-based looks
+87/107 = bytes 25/102, both zone 17, shared hash
+0x0F5BE0967E2C3372) cannot mis-paint: the byte selects, the
+hash only confirms — a byte-25 battle is never tested against
+look 107. Full scan also confirms ZERO scripted<->mapped hash
+collisions. Kill switch GBARECOMP_BOF1R_BATTLE_SCRIPTED=0
+restores the old identify() exactly (the pair path is byte-for-
+byte the old logic); BATTLE_AUTHORED=0 disables the scan too.
+battle_looks_data.h regenerated by the extended
+gen_battle_looks.py (scripted table emitted from the manifest's
+n_pairs==0 entries, with distinctness asserts): the header diff
+is purely additive (16 lines), the generator's wide-PNG gate
+passed 193/193, and the repo generator reproduces the shipped
+header byte-identically.
+- Measured (battle-arg-override-triggered live battles from the
+  field spot, one per scripted byte, patched rehearsal build;
+  artifacts in ~/workspace/bof1r-45/sweep_out/): all 23 battles'
+  live centre hashes match their scripted looks — ground
+  identity proven for every scene. 18 of 23 ENGAGE and are
+  pixel-proven: screenshot margins == the look's shipped
+  entries rendered with the LIVE tiles+palette at 0/7,040 px,
+  and == the approved wide PNG at 0 px for 17 of them (byte
+  102's battle ran a brighter ambient palette phase than the
+  static PNG — bank 3 measured brighter across the board, the
+  trace #9 cycle; its margins match the live-palette render at
+  0 px, the authoritative check). SCRIPTED=0 on/off frame
+  compares (bytes 2/25/102): centre 0 px, margins revert to
+  mirror. Control byte 4 (pair path): on/off frames
+  pixel-identical — the pair path is untouched.
+- 5 scenes do NOT engage — bytes 81, 87, 90, 91, 93 (looks
+  98, 101, 103, 104, 105): their grounds are sparse (window
+  fill 470/67/46/65/174 of 600 vs the latch's 540 bar in
+  ground_signature()), so the battle latch itself never
+  engages — a pre-existing battle-detection gate that applies
+  to ANY sparse battle, scripted or not; these battles' margins
+  come from the field/frontier path in both builds, exactly as
+  before this task. Proven untouched: BATTLE_AUTHORED=0 and
+  SCRIPTED=0 runs are pixel-identical to the patched run for
+  bytes 81/91/93. Byte 91's flagged host-tile risk (tiles
+  817-847) did NOT materialize — its centre hash matches live;
+  the fill gate is its only blocker. Relaxing the fill gate is
+  a separate battle-detection change (it guards menus/sparse
+  overlays), NOT done here; it is the recorded blocker if
+  these 5 are ever to engage.
+- Coverage: the fb2 standard walk on the patched build is
+  FULLY_STATIC, 0 misses, 0 interpreted insns. Syntax pass
+  with the project's exact flags clean. One release-notes
+  bullet added (scripted battles widescreen).
