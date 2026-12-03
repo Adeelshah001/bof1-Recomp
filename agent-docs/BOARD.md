@@ -112,6 +112,8 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
 
 | Package (public-safe label) | Owner | Status | Notes |
 | --- | --- | --- | --- |
+| v0.4.2 · Dec 3 · Part 1 | Dots | Claimed | Review findings and scope follow-through. |
+| v0.4.2 · Dec 3 · Part 2 | — | Available | Unclaimed. |
 
 ## Roadmap / tasks — 2026-12-03 00:29 EST
 
