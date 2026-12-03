@@ -36,6 +36,9 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends g++-mingw-w64-x86-64-posix
+      - name: Exercise a synthetic stable update
+        if: matrix.platform == 'linux'
+        run: python3 scripts/check-omni-update.py
       - name: Assemble and verify asset-free preview
         env:
           PORT: ${{ matrix.platform }}
@@ -51,3 +54,30 @@ jobs:
           path: ${{ runner.temp }}/dist/*.zip
           if-no-files-found: error
           retention-days: 14
+
+  windows-updater:
+    needs: package
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Omni-preview-windows
+          path: ${{ runner.temp }}/windows-preview
+      - name: Verify manual launcher route without network or ROMs
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem "$env:RUNNER_TEMP/windows-preview" -Filter '*.zip' | Select-Object -First 1
+          $work = Join-Path $env:RUNNER_TEMP 'omni windows updater test'
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath $work
+          $install = Join-Path $work 'Breath of Fire Recomp'
+          $probe = Join-Path $install 'scripts/omni-update.py'
+          Add-Content -LiteralPath $probe -Encoding utf8 -Value @'
+          if '--manual' in sys.argv: print('OMNI_MANUAL_FIXTURE')
+          '@
+          $env:BOF1R_OMNI_HEADLESS = '1'
+          $p = Start-Process -FilePath (Join-Path $install 'BOF1R.exe') -ArgumentList '--check-update' -PassThru
+          if (-not $p.WaitForExit(30000)) { $p.Kill(); throw 'Manual updater did not exit' }
+          $log = Get-Content (Join-Path $install 'LocalBuild/setup.log') -Raw
+          if ($p.ExitCode -ne 0 -or $log -notmatch 'OMNI_MANUAL_FIXTURE') { throw 'Manual updater route did not invoke Python helper' }
+          if ((Test-Path (Join-Path $install 'LocalBuild/update')) -or (Test-Path (Join-Path $install 'LocalBuild/profiles'))) { throw 'Preview update check staged or built files' }

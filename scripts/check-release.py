@@ -3,12 +3,36 @@
 import hashlib
 import os
 import pathlib
+import runpy
 import subprocess
 import sys
 import tempfile
 import zipfile
+from unittest.mock import MagicMock, Mock, patch
+
+def check_preview_updates():
+    updater_path = pathlib.Path(__file__).with_name("omni-update.py")
+    check = runpy.run_path(str(updater_path))["check"]
+    for tag, private in (("v0.0-omni-preview", False), ("v0.4.0", True)):
+        stamp, marker = Mock(), Mock()
+        stamp.is_file.return_value = True
+        stamp.read_text.return_value = tag + "\n"
+        marker.exists.return_value = private
+        package = MagicMock()
+        package.__truediv__.side_effect = {
+            "VERSION": stamp, "preparation/private-rom-only": marker,
+        }.__getitem__
+        for manual in (False, True):
+            dialog = Mock()
+            blocked = Mock(side_effect=AssertionError("Preview contacted the updater"))
+            with patch.dict(check.__globals__, dialog=dialog, download=blocked), patch.dict(os.environ, {}, clear=True):
+                check(package, manual)
+            assert dialog.called == manual
+            blocked.assert_not_called()
+
 
 root = "Breath of Fire Recomp/"
+check_preview_updates()
 for supplied in sys.argv[1:]:
     asset = pathlib.Path(supplied)
     windows = "-windows-" in asset.name
@@ -41,7 +65,7 @@ for supplied in sys.argv[1:]:
             magic = b"MZ" if windows else b"#!" if macos else b"\x7fELF"
             assert stream.read(4).startswith(magic)
         required = {
-            "scripts/prepare-region.py", "scripts/prepare-assets.py", "scripts/omni-catalog.py",
+            "scripts/prepare-region.py", "scripts/prepare-assets.py", "scripts/omni-catalog.py", "scripts/omni-update.py",
             "profiles/eu.toml", "profiles/jp.toml", "preparation/open-gba-bios.bin",
             "preparation/open_bios.reference.toml",
         }
@@ -56,7 +80,7 @@ for supplied in sys.argv[1:]:
                          macos and sys.platform == "darwin")
         if matching_host:
             with tempfile.TemporaryDirectory() as temp:
-                for name in [boot] + [root + name for name in required if name.startswith("scripts/")]:
+                for name in [boot, root + "VERSION"] + [root + name for name in required if name.startswith("scripts/")]:
                     archive.extract(name, temp)
                 executable = pathlib.Path(temp) / boot
                 executable.chmod(0o755)
@@ -73,6 +97,15 @@ for supplied in sys.argv[1:]:
                 failed = run("--rom", str(invalid))
                 assert failed.returncode == 1 and "Not a verified clean" in failed.stderr, failed
                 assert not (directory / "LocalBuild").exists(), "Invalid ROM started a build"
+
+                # A marker in the extracted fixture proves the launcher
+                # invoked the actual helper, not just returned success.
+                probe = directory / "scripts/omni-update.py"
+                with probe.open("a", encoding="utf-8") as stream:
+                    stream.write("\nif '--manual' in sys.argv: print('OMNI_MANUAL_FIXTURE')\n")
+                checked = run("--check-update")
+                assert checked.returncode == 0 and "OMNI_MANUAL_FIXTURE" in checked.stdout, checked
+                assert not (directory / "LocalBuild").exists(), "Checking for updates built profiles"
 
                 for region in ("usa", "eu", "jp"):
                     profile = directory / "LocalBuild/profiles" / region

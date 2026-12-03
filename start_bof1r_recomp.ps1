@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param([switch]$FastBuild, [switch]$BuildBootstrap, [switch]$StageBootstrap, [string]$RomPath,
-      [switch]$OmniLaunch, [switch]$OmniBuild, [ValidateSet('usa','eu','jp')][string]$Region,
+      [switch]$OmniLaunch, [switch]$OmniBuild, [switch]$CheckUpdate, [ValidateSet('usa','eu','jp')][string]$Region,
       [ValidateSet('en','fr','de','ja')][string]$Language)
 
 $ErrorActionPreference = 'Stop'
@@ -10,6 +10,7 @@ $ErrorActionPreference = 'Stop'
 # the probes behave the way the script was written. Harmless on PS 5.1.
 $PSNativeCommandUseErrorActionPreference = $false
 $root = $PSScriptRoot
+$inputRoot = if ($env:BOF1R_OMNI_INPUT_ROOT) { $env:BOF1R_OMNI_INPUT_ROOT } else { $root }
 $local = Join-Path $root 'LocalBuild'
 $roms = Join-Path $local 'roms'
 $cli = Join-Path $local 'cli'
@@ -128,6 +129,14 @@ if ($OmniLaunch) {
     Add-Type -AssemblyName System.Windows.Forms
     try {
         $python = Get-OmniPython
+        $updater = Join-Path $root 'scripts/omni-update.py'
+        if ($CheckUpdate) {
+            & $python $updater $root --manual
+            return
+        }
+        if (Test-Path -LiteralPath $updater -PathType Leaf) {
+            try { & $python $updater $root } catch { Write-Output "Update service unavailable." }
+        }
         $profiles = Join-Path $local 'profiles'
         New-Item -ItemType Directory -Force -Path (Join-Path $root 'game') | Out-Null
         if (-not $Region) {
@@ -223,6 +232,24 @@ if ($OmniLaunch) {
             & $PSCommandPath -OmniBuild -Region $Region -RomPath $RomPath
         }
         $env:BOF1R_OMNI_ROOT = $root
+        $env:BOF1R_OMNI_APP = $root
+        $env:BOF1R_OMNI_GAME_CONFIG = $null
+        if (Test-Path -LiteralPath $updater -PathType Leaf) {
+            try {
+                $updateArgs = @($updater, $root, '--activate', $Region, '--json')
+                if ($RomPath) { $updateArgs += @('--rom', $RomPath) }
+                $updated = & $python @updateArgs
+                if ($updated) {
+                    $app, $exe, $config = ConvertFrom-Json -InputObject $updated
+                    if ((Test-Path -LiteralPath $exe -PathType Leaf) -and
+                        (Test-Path -LiteralPath $config -PathType Leaf)) {
+                        $env:BOF1R_OMNI_APP = $app
+                        $env:BOF1R_OMNI_GAME_CONFIG = $config
+                        $game = $exe
+                    }
+                }
+            } catch { Write-Output "The update was not activated; using previous game." }
+        }
         $env:BOF1R_OMNI_LAUNCHER = Join-Path $root 'BOF1R.exe'
         $env:BOF1R_OMNI_REGION = $Region
         $env:BOF1R_OMNI_LANGUAGE = $Language
@@ -288,10 +315,10 @@ if ($OmniBuild) {
     Assert-Hash $bios $biosHash
     if ($Region -eq 'usa') {
         $patchName = 'Breath of Fire Improved 2.2.ips'
-        $patch = Join-Path $root $patchName
+        $patch = Join-Path $inputRoot $patchName
         if ($private) { $patch = $privatePatch }
         elseif (-not (Test-Path -LiteralPath $patch -PathType Leaf)) {
-            Invoke-Checked tar.exe @('-xf', (Join-Path $root 'Breath of Fire Improved (GBA) - RHDN 3214.7z'), '-C', $roms, $patchName)
+            Invoke-Checked tar.exe @('-xf', (Join-Path $inputRoot 'Breath of Fire Improved (GBA) - RHDN 3214.7z'), '-C', $roms, $patchName)
             $patch = Join-Path $roms $patchName
         }
         Invoke-Checked $python @((Join-Path $root 'scripts/prepare-assets.py'), $root, $dataDirectory, $patch, $RomPath)
@@ -517,6 +544,10 @@ Write-Output '##PHASE 98 Toolchain ready'
 
 if ($OmniBuild) {
     Copy-Item -LiteralPath (Join-Path $buildOutput 'SDL2.dll') -Destination $profile
+    $sourceRom = Join-Path $profile 'source-rom.txt'
+    if (-not (Test-Path -LiteralPath $sourceRom)) {
+        [IO.File]::WriteAllText($sourceRom, $RomPath, [Text.UTF8Encoding]::new($false))
+    }
     [IO.File]::Copy((Join-Path $buildOutput 'BOF1R.exe'), (Join-Path $profile 'BOF1R-game.exe'), $false)
 }
 

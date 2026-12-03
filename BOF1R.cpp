@@ -479,6 +479,10 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR arguments, int show) {
         if (!items) return 1;
         for (int i = 1; i < count; ++i) {
             const std::wstring item = items[i];
+            if (item == L"--check-update") {
+                ui.omni_arguments += L" -CheckUpdate";
+                continue;
+            }
             const wchar_t* key = item == L"--region" ? L" -Region " : item == L"--language" ?
                 L" -Language " : item == L"--rom" ? L" -RomPath " : nullptr;
             if (!key || i + 1 == count || std::wcschr(items[i + 1], L'"')) {

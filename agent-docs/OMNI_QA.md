@@ -11,7 +11,9 @@ into its own profile. The USA profile keeps using the existing root save path.
 | Europe | English, Français, Deutsch | `LocalBuild/profiles/eu/Saves/bof1_eu.sav` |
 | Japan | Japanese | `LocalBuild/profiles/jp/Saves/bof1_jp.sav` |
 
-The Recomp Menu language page uses Left/Right to choose and A/Enter to
+The Recomp Menu text follows the running game, using the USA Improved
+frame, cursor colors and blend with the native lettering for each region.
+The language page uses Left/Right to choose and A/Enter to
 confirm a restart. Save in-game first. EU-to-EU switches share the same
 playthrough and change only the official locale field in recognized SRAM.
 An empty European save gets the original locale signature; an unexpected
@@ -52,5 +54,13 @@ past an actor's XP table (4,000 guest routine cases verified).
    both Mac architectures with a synthetic game and BIOS, not player data.
    CI alone does not verify the actual game, picker, audio, or controllers.
 
-The preview does not use the old single-executable auto-updater. No new
-release version or tag is part of the preview.
+## Updates
+
+The Recomp Menu footer shows the version and **Check for Update**. A
+manual check can stage a stable update without closing the current game.
+Stable Omni installs check on startup and activate a verified update
+side by side before running the selected profile. A known ROM must
+still be available to rebuild. If verification or compilation fails, the
+launcher keeps the existing version. ROMs, settings, mods, and the original
+save location remain untouched. Unreleased/private previews never
+auto-switch to a stable release. No release tag is part of this QA work.

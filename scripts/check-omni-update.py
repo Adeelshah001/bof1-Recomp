@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""Smoke-test a stable Omni update with a fully synthetic release and save."""
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import runpy
+import tempfile
+from unittest.mock import Mock, patch
+import zipfile
+
+api = runpy.run_path(str(Path(__file__).with_name("omni-update.py")))
+check = api["check"]
+activate = api["prepare_activation"]
+target, launcher = api["platform_asset"]()
+assert target == "linux-x86_64", "This fixture uses the Linux shell build route."
+
+tag = "v0.4.1"
+asset = f"BOF1R-{tag}-{target}.zip"
+url = f"{api['GH']}/{tag}"
+files = {
+    "VERSION": (tag + "\n").encode(), launcher: b"fixture launcher",
+    "scripts/omni-update.py": b"", "scripts/prepare-region.py": b"",
+    "profiles/eu.toml": b"", "profiles/jp.toml": b"",
+    "scripts/setup-linux.sh": b'''#!/bin/bash
+set -e
+test "$BOF1R_OMNI_BUILD_ONLY" = 1
+test -d "$BOF1R_OMNI_INPUT_ROOT"
+profile=LocalBuild/profiles/$2
+mkdir -p "$profile"
+printf 'new game' > "$profile/BOF1R-game"
+chmod +x "$profile/BOF1R-game"
+printf '[save]\npath = "Saves/unused.sav"\n' > "$profile/game.toml"
+''',
+}
+files["SHA256SUMS.txt"] = "".join(f"{hashlib.sha256(data).hexdigest()}  {name}\n"
+                                  for name, data in files.items()).encode()
+stream = io.BytesIO()
+with zipfile.ZipFile(stream, "w") as zipped:
+    for name, data in files.items():
+        zipped.writestr(f"{api['ROOT_NAME']}/{name}", data)
+archive = stream.getvalue()
+digest = hashlib.sha256(archive).hexdigest()
+release = {"tag_name": tag, "draft": False, "prerelease": False,
+           "assets": [{"name": name, "browser_download_url": f"{url}/{name}"}
+                      for name in (asset, "SHA256SUMS.txt")]}
+
+
+def download(address, limit, path=None):
+    if address == api["API"]:
+        return json.dumps(release).encode()
+    if address.endswith("/SHA256SUMS.txt"):
+        return f"{digest}  ./{asset}\n".encode()
+    assert address == f"{url}/{asset}"
+    with path.open("xb") as output:
+        output.write(archive)
+    return digest
+
+
+# Keep the scratch test files so a failure can be inspected.
+root = Path(tempfile.mkdtemp(prefix="bof1r-update-fixture-"))
+profile = root / "LocalBuild/profiles/eu"
+original = {"BOF1R-game": b"old game", "game.toml": b'[save]\npath = "Saves/my save.sav"\n',
+            "Saves/my save.sav": b"my save", "config.ini": b"my settings", "mods/example": b"my mod"}
+for name, data in original.items():
+    path = profile / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+(root / "VERSION").write_text("v0.4.0\n", encoding="utf-8")
+rom = root / "Synthetic ROM.gba"
+rom.write_bytes(b"not a game")
+
+with patch.dict(os.environ, {}, clear=True):
+    no_prompt = Mock(side_effect=AssertionError("Stable startup required a prompt"))
+    with patch.dict(check.__globals__, download=download, dialog=no_prompt):
+        check(root, manual=False)
+    app, game, config = activate(root, "eu", rom)
+    assert game.read_bytes() == b"new game"
+    assert b"Saves/my save.sav" in config.read_bytes()
+    assert activate(root, "jp", rom) is None
+    receipts = root / "LocalBuild/update/omni"
+    bad = receipts / f"verified-v0.4.2-{target}.json"
+    bad.write_text("{}", encoding="utf-8")
+    assert activate(root, "eu", rom) == (app, game, config)
+assert all((profile / name).read_bytes() == data for name, data in original.items())
+assert (root / "VERSION").read_text(encoding="utf-8") == "v0.4.0\n"
+print("Omni verified automatic activation, stable fallback, and existing file preservation.")

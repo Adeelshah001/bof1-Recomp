@@ -3,6 +3,9 @@
 #include <cstring>
 #include <cwchar>
 #include <filesystem>
+#include <fstream>
+#include <thread>
+#include <cerrno>
 #include <string>
 #include <vector>
 
@@ -18,6 +21,7 @@
 #endif
 #ifndef _WIN32
 #include <spawn.h>
+#include <sys/wait.h>
 extern char** environ;
 #endif
 
@@ -116,6 +120,57 @@ std::filesystem::path OmniLauncher() {
     std::error_code ec;
     if (!path.is_absolute() || !std::filesystem::is_regular_file(path, ec)) return {};
     return path;
+}
+
+std::string VersionCaption(const std::filesystem::path& install) {
+    const auto package = EnvPath("BOF1R_OMNI_APP"
+#ifdef _WIN32
+                                 , L"BOF1R_OMNI_APP"
+#endif
+    );
+    const auto root = EnvPath("BOF1R_OMNI_ROOT"
+#ifdef _WIN32
+                              , L"BOF1R_OMNI_ROOT"
+#endif
+    );
+    const auto version_root = !package.empty() ? package : !root.empty() ? root : install;
+    std::ifstream input(version_root / "VERSION");
+    if (input.peek() == 'v') input.get();
+    std::string caption = "v";
+    for (int c; caption.size() < 17 && (c = input.get()) != EOF;) {
+        if ((c < '0' || c > '9') && c != '.') break;
+        caption += static_cast<char>(c);
+    }
+    while (caption.size() > 1 && caption.back() == '.') caption.pop_back();
+    return caption.size() > 1 ? caption : "";
+}
+
+void CheckForUpdate(const void* context) {
+    const auto& launcher = *static_cast<const std::filesystem::path*>(context);
+#ifdef _WIN32
+    auto command = L"\"" + launcher.native() + L"\" --check-update";
+    STARTUPINFOW startup{sizeof(startup)};
+    PROCESS_INFORMATION child{};
+    const auto cwd = launcher.parent_path();
+    if (CreateProcessW(launcher.c_str(), command.data(), nullptr, nullptr, FALSE,
+                       0, nullptr, cwd.c_str(), &startup, &child)) {
+        CloseHandle(child.hThread);
+        CloseHandle(child.hProcess);
+        return;
+    }
+#else
+    auto file = launcher.native();
+    char option[] = "--check-update";
+    char* args[] = {file.data(), option, nullptr};
+    pid_t child;
+    if (posix_spawn(&child, launcher.c_str(), nullptr, nullptr, args, environ) == 0) {
+        std::thread([child] {
+            while (waitpid(child, nullptr, 0) == -1 && errno == EINTR) {}
+        }).detach();
+        return;
+    }
+#endif
+    std::fprintf(stderr, "Could not start the Omni update check.\n");
 }
 
 // The new process must compute its own default cache and log locations.
@@ -246,6 +301,12 @@ int main(int argc, char** argv) {
     options.builtin_game_name = "Breath of Fire Improved";
 #endif
     const auto launcher = OmniLauncher();
+    const auto version_caption = VersionCaption(install);
+    options.bof1r_version = version_caption.c_str();
+    if (!launcher.empty()) {
+        options.bof1r_check_update = CheckForUpdate;
+        options.bof1r_update_context = &launcher;
+    }
     int next_language = 0;
     options.bof1r_language = RequestedLocale();
     options.requested_bof1r_language = launcher.empty() ? nullptr : &next_language;
@@ -264,7 +325,13 @@ int main(int argc, char** argv) {
     options.extended_view_frame = bof1r::update_field_view;
 #endif
 
-    std::string config = PathString(install / "game.toml");
+    const auto versioned_config = EnvPath("BOF1R_OMNI_GAME_CONFIG"
+#ifdef _WIN32
+                                          , L"BOF1R_OMNI_GAME_CONFIG"
+#endif
+    );
+    std::string config = PathString(versioned_config.is_absolute() ?
+                                    versioned_config : install / "game.toml");
     char config_option[] = "--config";
     std::vector<char*> args{executable.data(), config_option, config.data()};
     args.insert(args.end(), argv + 1, argv + argc);

@@ -3,6 +3,7 @@ set -eo pipefail
 caller=$PWD
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 root=$PWD
+input_root=${BOF1R_OMNI_INPUT_ROOT:-$root}
 local_build="$root/LocalBuild"
 framework="$root/preparation/gbarecomp"
 patch='Breath of Fire Improved 2.2.ips'
@@ -10,7 +11,7 @@ patch_archive='Breath of Fire Improved (GBA) - RHDN 3214.7z'
 gui=tty
 if [[ "$(uname -s)" == Darwin ]] && command -v osascript >/dev/null; then gui=mac
 elif [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] && command -v zenity >/dev/null; then gui=zenity; fi
-[[ "${BOF1R_OMNI_HEADLESS:-}" != 1 ]] || gui=tty
+[[ "${BOF1R_OMNI_HEADLESS:-}" != 1 && "${BOF1R_OMNI_BUILD_ONLY:-}" != 1 ]] || gui=tty
 if [[ "$(uname -s)" == Darwin ]]; then
     export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
     if command -v brew >/dev/null; then
@@ -44,10 +45,12 @@ pick() {
 region=
 rom=
 language=
+check_update=false
 args=()
 while (( $# )); do
     case "$1" in
-        -h|--help) printf '%s\n' 'BOF1R Omni [--region usa|eu|jp] [--rom PATH] [--language en|fr|de|ja]'; exit 0 ;;
+        -h|--help) printf '%s\n' 'BOF1R Omni [--region usa|eu|jp] [--rom PATH] [--language en|fr|de|ja] [--check-update]'; exit 0 ;;
+        --check-update) check_update=true; shift ;;
         --region|--rom|--language)
             (( $# >= 2 )) || { message "Missing value for $1."; exit 2; }
             case "$1" in --region) region=$2;; --rom) rom=$2;; --language) language=$2;; esac
@@ -64,6 +67,13 @@ for tool in python3; do
     if ! command -v "$tool" >/dev/null; then message "Missing $tool. See README.txt for package requirements."; exit 1; fi
 done
 
+if "$check_update"; then
+    python3 "$root/scripts/omni-update.py" "$root" --manual || true
+    exit 0
+fi
+if [[ -f "$root/scripts/omni-update.py" ]]; then
+    python3 "$root/scripts/omni-update.py" "$root" || true
+fi
 game_dir="$root/game"
 if [[ ! -e "$game_dir" && ! -L "$game_dir" ]]; then mkdir -- "$game_dir"; fi
 profiles="$local_build/profiles"
@@ -141,11 +151,26 @@ esac
 profile="$profiles/$region"
 game_exe="$profile/BOF1R-game"
 launch() {
+    if [[ "${BOF1R_OMNI_BUILD_ONLY:-}" == 1 ]]; then exit 0; fi
     export BOF1R_OMNI_REGION="$region"
     launcher="$root/BOF1R.exe"
     if [[ -x "$root/BOF1R.command" ]]; then launcher="$root/BOF1R.command"; fi
     export BOF1R_OMNI_LAUNCHER="${BOF1R_OMNI_LAUNCHER:-$launcher}"
     export BOF1R_OMNI_ROOT="$root"
+    export BOF1R_OMNI_APP="$root"
+    unset BOF1R_OMNI_GAME_CONFIG
+    if [[ -f "$root/scripts/omni-update.py" ]]; then
+        update_args=()
+        if [[ -n "$rom" ]]; then update_args=(--rom "$rom"); fi
+        update=$(python3 "$root/scripts/omni-update.py" "$root" --activate "$region" "${update_args[@]}" || true)
+        if [[ -n "$update" ]]; then
+            IFS=$'\t' read -r next_app next_game next_config <<<"$update"
+            if [[ -x "$next_game" && -f "$next_config" ]]; then
+                export BOF1R_OMNI_APP="$next_app" BOF1R_OMNI_GAME_CONFIG="$next_config"
+                game_exe=$next_game
+            fi
+        fi
+    fi
     if [[ -n "$language" ]]; then export BOF1R_OMNI_LANGUAGE="$language"; else unset BOF1R_OMNI_LANGUAGE; fi
     exec "$game_exe" "${args[@]}"
 }
@@ -165,7 +190,7 @@ mkdir -p "$profile/Saves" "$root/Saves"
 generated="$profile/recompiled"
 stage="$profile/stage"
 build_dir="$profile/build"
-local_patch="$root/$patch"
+local_patch="$input_root/$patch"
 bios_config="$framework/bios/gba_bios.toml"
 bios_name=gba_bios.bin
 if [[ -f "$root/preparation/open-gba-bios.bin" || -f "$root/preparation/private-rom-only" || "$region" != usa ]]; then
@@ -181,10 +206,10 @@ if [[ "$region" == usa ]]; then
         local_patch="$root/preparation/$patch"
         [[ -f "$local_patch" ]] || { message 'The private package is missing Improved 2.2.'; exit 1; }
     else
-        if [[ ! -f "$local_patch" && ! -f "$patch_archive" ]]; then
+        if [[ ! -f "$local_patch" && ! -f "$input_root/$patch_archive" ]]; then
             local_patch=$(pick 'Select the Improved patch (.ips or .7z)') || exit 0
         elif [[ ! -f "$local_patch" ]]; then
-            local_patch="$root/$patch_archive"
+            local_patch="$input_root/$patch_archive"
         fi
         if [[ "$local_patch" == *.[7][zZ] ]]; then
             if command -v 7zz >/dev/null; then zip_tool=7zz; elif command -v 7z >/dev/null; then zip_tool=7z
@@ -258,6 +283,9 @@ PYBIOS
         -DBOF1R_OMNI_REGION="$region" -DGBARECOMP_GENERATED_BIOS_DIR="$generated/bios" -DCMAKE_RUNTIME_OUTPUT_DIRECTORY="$stage"
     cmake --build "$build_dir" --target BOF1R --parallel "$jobs"
     test -x "$stage/BOF1R.exe"
+    if [[ ! -e "$profile/source-rom.txt" ]]; then
+        (set -o noclobber; printf '%s\n' "$rom" >"$profile/source-rom.txt")
+    fi
     cp -- "$stage/BOF1R.exe" "$game_exe"
     printf '100\n#Setup complete\n' >&3
 )
