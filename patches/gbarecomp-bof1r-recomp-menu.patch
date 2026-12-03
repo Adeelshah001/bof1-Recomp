@@ -112,10 +112,10 @@ index 0000000..120fa6e
 +}
 diff --git a/src/runtime/bof1r_recomp_menu.h b/src/runtime/bof1r_recomp_menu.h
 new file mode 100644
-index 0000000..9c489e2
+index 0000000..0a3f244
 --- /dev/null
 +++ b/src/runtime/bof1r_recomp_menu.h
-@@ -0,0 +1,82 @@
+@@ -0,0 +1,111 @@
 +// BOF1R host overlay. Graphics are decoded from the installed, checked ROM;
 +// offsets verified against native file-select VRAM, palettes and OAM.
 +#pragma once
@@ -128,22 +128,31 @@ index 0000000..9c489e2
 +    static constexpr int width = 144, height = 64;
 +    static constexpr std::size_t minimum_rom_size = 0x23F688 + 9 * 32;
 +    const std::uint8_t* rom = nullptr; // Owned by run_game for the window lifetime.
-+    SDL_Texture* texture = nullptr;
-+    bool open = false, l2 = false, fast = false;
++    SDL_Texture* panel = nullptr;
++    SDL_Texture* foreground = nullptr;
++    bool open = false, l2 = false, fast = false, focused = true, blocked_rewind = false;
 +    std::uint16_t blocked_keys = 0;
 +    int row = 0;
 +    int drawn_state = -1;
 +
++    void reset_textures() {
++        if (panel) SDL_DestroyTexture(panel);
++        if (foreground) SDL_DestroyTexture(foreground);
++        panel = foreground = nullptr;
++        drawn_state = -1;
++    }
++
 +    void render(SDL_Renderer* renderer, int x, int y, int w, int h, bool wide) {
 +        if (!rom || w <= 0 || h <= 0) return;
-+        if (!texture) {
-+            texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888,
-+                                        SDL_TEXTUREACCESS_STREAMING, width, height);
-+            if (!texture) return;
-+            SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_BLEND);
-+            SDL_SetTextureAlphaMod(texture, 128);
-+            SDL_SetTextureScaleMode(texture, SDL_ScaleModeNearest);
-+        }
++        auto ensure_texture = [renderer](SDL_Texture*& texture) {
++            if (!texture) {
++                texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888,
++                                            SDL_TEXTUREACCESS_STREAMING, width, height);
++                if (texture) SDL_SetTextureScaleMode(texture, SDL_ScaleModeNearest);
++            }
++            return texture != nullptr;
++        };
++        if (!ensure_texture(panel) || !ensure_texture(foreground)) return;
 +        const int state = row | (static_cast<int>(wide) << 1) | (static_cast<int>(fast) << 2);
 +        if (drawn_state != state) {
 +            std::array<std::uint32_t, width * height> pixels{};
@@ -168,6 +177,9 @@ index 0000000..9c489e2
 +                    const int sy = iy == 0 ? 0 : iy == height / 8 - 1 ? 2 : 1;
 +                    tile(ix * 8, iy * 8, 0x23F688 + (sy * 3 + sx) * 32, 0x14BA34);
 +                }
++            if (drawn_state < 0 && SDL_UpdateTexture(panel, nullptr, pixels.data(), width * 4) != 0)
++                return;
++            pixels.fill(0);
 +            for (int ix = 8; ix < width - 8; ix += 8) {
 +                tile(ix, 24 + row * 16, 0x14B9B0, 0x14BAF4);
 +                tile(ix, 32 + row * 16, 0x14B9B4, 0x14BAF4);
@@ -175,9 +187,12 @@ index 0000000..9c489e2
 +            auto text = [&](int tx, int ty, const char* label) {
 +                for (; *label; ++label, tx += 8) {
 +                    const char c = *label;
-+                    const auto at = c >= 'A' && c <= 'Z' ? 0x2317A8 + (c - 'A') * 32 :
-+                                    c >= 'a' && c <= 'z' ? 0x231F68 + (c - 'a') * 32 : 0;
-+                    if (!at) continue;
++                    int glyph = c >= 'A' && c <= 'Z' ? 0x0A + c - 'A' :
++                                c >= 'a' && c <= 'z' ? 0x28 + c - 'a' : -1;
++                    if (glyph < 0) continue;
++                    // Each 32-tile top row is followed by its lower halves.
++                    glyph = (glyph & 31) + (glyph / 32) * 64;
++                    const auto at = 0x231668u + glyph * 32;
 +                    tile(tx, ty, at, 0x14B9D4);
 +                    tile(tx, ty + 8, at + 0x400, 0x14B9D4);
 +                }
@@ -187,7 +202,7 @@ index 0000000..9c489e2
 +            text(8, 40, "Fast forward");
 +            text(112, 24, wide ? "On" : "Off");
 +            text(112, 40, fast ? "On" : "Off");
-+            if (SDL_UpdateTexture(texture, nullptr, pixels.data(), width * 4) != 0) return;
++            if (SDL_UpdateTexture(foreground, nullptr, pixels.data(), width * 4) != 0) return;
 +            drawn_state = state;
 +        }
 +        const int dw = std::max(1, w * width / 240);
@@ -195,11 +210,25 @@ index 0000000..9c489e2
 +        // Match the vertical scale of the original 8x8 tiles, including in widescreen.
 +        const int square_w = std::min(dw, std::max(1, h * width / 160));
 +        const SDL_Rect target{x + (w - square_w) / 2, y + (h - dh) / 2, square_w, dh};
-+        SDL_RenderCopy(renderer, texture, nullptr, &target);
++        // The GBA blends only the panel: clamp(15/16 panel + 6/16 scene).
++        // Two stock SDL blend modes also work on the software renderer. The
++        // same tile mask is used in both passes, leaving transparent pixels alone.
++        SDL_SetTextureColorMod(panel, 0, 0, 0);
++        SDL_SetTextureAlphaMod(panel, 159); // scene multiplier ~6/16
++        SDL_SetTextureBlendMode(panel, SDL_BLENDMODE_BLEND);
++        SDL_RenderCopy(renderer, panel, nullptr, &target);
++        SDL_SetTextureColorMod(panel, 255, 255, 255);
++        SDL_SetTextureAlphaMod(panel, 239); // panel multiplier ~15/16
++        SDL_SetTextureBlendMode(panel, SDL_BLENDMODE_ADD);
++        SDL_RenderCopy(renderer, panel, nullptr, &target);
++
++        // The original game draws glyphs and the blue cursor above the blend.
++        SDL_SetTextureBlendMode(foreground, SDL_BLENDMODE_BLEND);
++        SDL_RenderCopy(renderer, foreground, nullptr, &target);
 +    }
 +};
 diff --git a/src/runtime/host_window.cpp b/src/runtime/host_window.cpp
-index 608e476..54f0642 100644
+index 608e476..d8a915b 100644
 --- a/src/runtime/host_window.cpp
 +++ b/src/runtime/host_window.cpp
 @@ -29,6 +29,8 @@
@@ -211,7 +240,7 @@ index 608e476..54f0642 100644
  
  #if defined(GBARECOMP_RUNTIME_UI)
  #include "imgui.h"
-@@ -342,6 +344,11 @@ HostWindow* g_haptic_window = nullptr;
+@@ -342,6 +344,12 @@ HostWindow* g_haptic_window = nullptr;
  std::atomic<bool> g_settings_menu_requested{false};
  
  struct Backend {
@@ -220,10 +249,20 @@ index 608e476..54f0642 100644
 +    int bof_menu_cue_playing = -1, bof_menu_cue_volume = 100;
 +    std::size_t bof_menu_cue_pos = 0;
 +    int bof_menu_audio_rate = 65536;
++    bool bof_menu_audio_enabled = true;
      SDL_Window*   window   = nullptr;
      SDL_Renderer* renderer = nullptr;
      SDL_Texture*  texture  = nullptr;
-@@ -1341,6 +1348,15 @@ void gba_audio_callback(void* userdata, Uint8* stream, int len) {
+@@ -598,6 +606,8 @@ bool open_game_controller(Backend* b, int device_index) {
+     b->controller = controller;
+     SDL_Joystick* joystick = SDL_GameControllerGetJoystick(controller);
+     b->controller_id = joystick ? SDL_JoystickInstanceID(joystick) : -1;
++    b->bof_menu.l2 = SDL_GameControllerGetAxis(b->controller,
++                                              SDL_CONTROLLER_AXIS_TRIGGERLEFT) > 12000;
+ #if SDL_VERSION_ATLEAST(2, 0, 14)
+     if (SDL_GameControllerHasSensor(controller, SDL_SENSOR_GYRO) &&
+         SDL_GameControllerSetSensorEnabled(
+@@ -1341,6 +1351,15 @@ void gba_audio_callback(void* userdata, Uint8* stream, int len) {
      if (b && b->bridge_ready) {
          SDL_LockMutex(b->audio_mtx);
          rab_pull(&b->bridge, reinterpret_cast<int16_t*>(stream), frames);
@@ -239,7 +278,7 @@ index 608e476..54f0642 100644
          SDL_UnlockMutex(b->audio_mtx);
      } else {
          SDL_memset(stream, 0, len);
-@@ -1409,6 +1425,19 @@ void draw_host_chrome(Backend* b, HostOverlay& ov, bool menu_open) {
+@@ -1409,6 +1428,19 @@ void draw_host_chrome(Backend* b, HostOverlay& ov, bool menu_open) {
  }
  
  void render_host_layers(Backend* b) {
@@ -259,7 +298,7 @@ index 608e476..54f0642 100644
  #if defined(GBARECOMP_RUNTIME_UI)
      const bool menu_open = runtime_menu_open(b);
  #else
-@@ -2096,6 +2125,7 @@ bool HostWindow::open(int scale, int base_w, int base_h, const char* title,
+@@ -2096,6 +2128,7 @@ bool HostWindow::open(int scale, int base_w, int base_h, const char* title,
                                             ? 0
                                             : SDL_AUDIO_ALLOW_FREQUENCY_CHANGE);
      if (b->audio_dev != 0) {
@@ -267,15 +306,35 @@ index 608e476..54f0642 100644
          if (b->audio_direct) {
              b->audio_direct_rate = got.freq;
              std::fprintf(stderr,
-@@ -2462,6 +2492,7 @@ void HostWindow::close() {
+@@ -2462,6 +2495,7 @@ void HostWindow::close() {
  #endif
      destroy_sharp_texture(b);
      b->hd_gpu.reset();
-+    if (b->bof_menu.texture) SDL_DestroyTexture(b->bof_menu.texture);
++    b->bof_menu.reset_textures();
      if (b->texture)   SDL_DestroyTexture(b->texture);
      if (b->renderer)  SDL_DestroyRenderer(b->renderer);
      if (b->window)    SDL_DestroyWindow(b->window);
-@@ -3233,15 +3264,99 @@ void HostWindow::service_events() {
+@@ -2986,7 +3020,18 @@ bool HostWindow::linear_filter() const {
+ void HostWindow::set_audio_enabled(bool enabled) {
+     if (!open_ || !impl_) return;
+     auto* b = static_cast<Backend*>(impl_);
+-    if (b->audio_dev) SDL_PauseAudioDevice(b->audio_dev, enabled ? 0 : 1);
++    b->bof_menu_audio_enabled = enabled;
++    if (b->audio_dev) {
++        SDL_PauseAudioDevice(b->audio_dev, enabled ? 0 : 1);
++        if (!enabled && b->bof_menu.rom) {
++            if (b->audio_direct) SDL_ClearQueuedAudio(b->audio_dev);
++            else if (b->bridge_ready) {
++                SDL_LockMutex(b->audio_mtx);
++                b->bof_menu_cue_playing = -1;
++                SDL_UnlockMutex(b->audio_mtx);
++            }
++        }
++    }
+ }
+ 
+ bool HostWindow::audio_enabled() const {
+@@ -3233,15 +3278,121 @@ void HostWindow::service_events() {
      SDL_PumpEvents();
  }
  
@@ -295,16 +354,18 @@ index 608e476..54f0642 100644
 +}
 +
 +void play_bof1r_menu_cue(Backend* b, int index) {
-+    if (!b->audio_dev || b->bof_menu_cues[index].empty() ||
-+        SDL_GetAudioDeviceStatus(b->audio_dev) == SDL_AUDIO_PAUSED) return;
++    if (!b->audio_dev || !b->bof_menu_audio_enabled || b->bof_menu_cues[index].empty()) return;
 +    if (b->audio_direct) {
 +        const auto& cue = b->bof_menu_cues[index];
 +        b->volume_buf.resize(cue.size());
 +        for (std::size_t i = 0; i < cue.size(); ++i)
 +            b->volume_buf[i] = static_cast<std::int16_t>(int(cue[i]) * b->volume / 100);
 +        SDL_ClearQueuedAudio(b->audio_dev);
-+        SDL_QueueAudio(b->audio_dev, b->volume_buf.data(),
-+                       static_cast<Uint32>(b->volume_buf.size() * sizeof(std::int16_t)));
++        if (SDL_QueueAudio(b->audio_dev, b->volume_buf.data(),
++                           static_cast<Uint32>(b->volume_buf.size() * sizeof(std::int16_t))) == 0) {
++            SDL_PauseAudioDevice(b->audio_dev, 0);
++            b->audio_direct_started = true;
++        }
 +    } else if (b->bridge_ready) {
 +        SDL_LockMutex(b->audio_mtx);
 +        b->bof_menu_cue_pos = 0;
@@ -319,20 +380,29 @@ index 608e476..54f0642 100644
      if (!open_) { ev.quit = true; return ev; }
      auto* b = static_cast<Backend*>(impl_);
  
-+    const bool bof_menu_was_open = b->bof_menu.open;
++    bool bof_menu_engaged = b->bof_menu.open;
      SDL_Event e;
      while (SDL_PollEvent(&e)) {
 +        auto& menu = b->bof_menu;
 +        if (menu.rom) {
-+            if (e.type == SDL_CONTROLLERDEVICEREMOVED && e.cdevice.which == b->controller_id)
-+                menu.l2 = false;
++            if (e.type == SDL_WINDOWEVENT && e.window.windowID == SDL_GetWindowID(b->window)) {
++                if (e.window.event == SDL_WINDOWEVENT_FOCUS_LOST) menu.focused = false;
++                else if (e.window.event == SDL_WINDOWEVENT_FOCUS_GAINED) {
++                    menu.focused = true;
++                    menu.l2 = b->controller && SDL_GameControllerGetAxis(
++                        b->controller, SDL_CONTROLLER_AXIS_TRIGGERLEFT) > 12000;
++                }
++            }
 +            if (e.type == SDL_CONTROLLERAXISMOTION &&
 +                e.caxis.which == b->controller_id &&
 +                e.caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERLEFT) {
 +                if (e.caxis.value <= 12000) menu.l2 = false;
 +                else if (e.caxis.value >= 16000 && !menu.l2) {
 +                    menu.l2 = true;
-+                    if (SDL_GetWindowFlags(b->window) & SDL_WINDOW_SHOWN) menu.open = !menu.open;
++                    if (menu.focused && (SDL_GetWindowFlags(b->window) & SDL_WINDOW_SHOWN)) {
++                        menu.open = !menu.open;
++                        bof_menu_engaged = true;
++                    }
 +                }
 +                continue;
 +            }
@@ -341,11 +411,15 @@ index 608e476..54f0642 100644
 +                                     e.type == SDL_CONTROLLERBUTTONUP) &&
 +                                    e.cbutton.which == b->controller_id;
 +            if (keyboard && e.key.keysym.scancode == SDL_SCANCODE_F1) {
-+                if (e.type == SDL_KEYDOWN && !e.key.repeat &&
-+                    (SDL_GetWindowFlags(b->window) & SDL_WINDOW_SHOWN)) menu.open = !menu.open;
++                if (menu.focused && e.type == SDL_KEYDOWN && !e.key.repeat &&
++                    (SDL_GetWindowFlags(b->window) & SDL_WINDOW_SHOWN)) {
++                    menu.open = !menu.open;
++                    bof_menu_engaged = true;
++                }
 +                continue;
 +            }
-+            if (menu.open && (keyboard || controller)) {
++            if (bof_menu_engaged && (keyboard || controller)) {
++                if (!menu.open || !menu.focused) continue;
 +                const auto key = keyboard ? e.key.keysym.scancode : SDL_SCANCODE_UNKNOWN;
 +                const int pad = controller ? int(e.cbutton.button) : int(SDL_CONTROLLER_BUTTON_INVALID);
 +                if ((e.type == SDL_KEYDOWN && !e.key.repeat) || e.type == SDL_CONTROLLERBUTTONDOWN) {
@@ -357,11 +431,20 @@ index 608e476..54f0642 100644
 +                        menu.row ^= 1;
 +                        play_bof1r_menu_cue(b, 0);
 +                    }
-+                    else if (key == SDL_SCANCODE_RETURN || key == SDL_SCANCODE_SPACE ||
-+                             pad == SDL_CONTROLLER_BUTTON_A) {
-+                        if (menu.row == 0) ev.toggle_widescreen = !ev.toggle_widescreen;
-+                        else menu.fast = !menu.fast;
-+                        play_bof1r_menu_cue(b, 1);
++                    else {
++                        const bool accept = key == SDL_SCANCODE_RETURN || key == SDL_SCANCODE_SPACE ||
++                                            pad == SDL_CONTROLLER_BUTTON_A;
++                        const bool left = key == SDL_SCANCODE_LEFT || pad == SDL_CONTROLLER_BUTTON_DPAD_LEFT;
++                        const bool right = key == SDL_SCANCODE_RIGHT || pad == SDL_CONTROLLER_BUTTON_DPAD_RIGHT;
++                        if (accept || left || right) {
++                            const bool current = menu.row ? menu.fast : b->expanded_view != ev.toggle_widescreen;
++                            const bool next = accept ? !current : right;
++                            if (current != next) {
++                                if (!menu.row) ev.toggle_widescreen = !ev.toggle_widescreen;
++                                else menu.fast = next;
++                                play_bof1r_menu_cue(b, 1);
++                            }
++                        }
 +                    }
 +                }
 +                continue;
@@ -369,25 +452,23 @@ index 608e476..54f0642 100644
 +        }
  #if SDL_VERSION_ATLEAST(2,0,4)
          if (e.type == SDL_RENDER_DEVICE_RESET || e.type == SDL_RENDER_TARGETS_RESET) {
-+            if (b->bof_menu.texture) SDL_DestroyTexture(b->bof_menu.texture);
-+            b->bof_menu.texture = nullptr;
-+            b->bof_menu.drawn_state = -1;
++            b->bof_menu.reset_textures();
              if (b->hd_gpu) b->hd_gpu->reset(e.type == SDL_RENDER_DEVICE_RESET);
              b->hd_gpu.reset(); b->hd_gpu_checked = false; b->resident_frame = nullptr;
  #if defined(GBARECOMP_NATIVE_DRAW_JOBS)
-@@ -3519,7 +3634,10 @@ HostWindow::Events HostWindow::pump() {
+@@ -3519,7 +3670,10 @@ HostWindow::Events HostWindow::pump() {
          const uint16_t touch_buttons = active_touch_buttons(b);
          keys &= static_cast<uint16_t>(~touch_buttons);
      }
 -    ev.keyinput = keys;
 +    auto& menu = b->bof_menu;
-+    if (menu.open || bof_menu_was_open) menu.blocked_keys = static_cast<std::uint16_t>(~keys) & 0x03FFu;
++    if (bof_menu_engaged) menu.blocked_keys = static_cast<std::uint16_t>(~keys) & 0x03FFu;
 +    else menu.blocked_keys &= static_cast<std::uint16_t>(~keys);
 +    ev.keyinput = menu.open ? 0x03FFu : keys | menu.blocked_keys;
  #if defined(GBARECOMP_RUNTIME_UI)
      if (b->runtime_ui && recomp_runtime_ui_is_open(b->runtime_ui))
          ev.keyinput = 0x03FFu;
-@@ -3603,7 +3721,9 @@ HostWindow::Events HostWindow::pump() {
+@@ -3603,9 +3757,14 @@ HostWindow::Events HostWindow::pump() {
      const SDL_Scancode rewind_sc = b->assist_key[0];
      const bool rewind_down =
          (rewind_sc > SDL_SCANCODE_UNKNOWN && rewind_sc < SDL_NUM_SCANCODES &&
@@ -396,9 +477,15 @@ index 608e476..54f0642 100644
 +            assist_pad_axis(SDL_CONTROLLER_AXIS_TRIGGERLEFT, true)) &&
 +            assist_pad_down(b->controller, b->assist_pad[0]));
      const Uint32 rewind_now = SDL_GetTicks();
-     ev.rewind = rewind_down &&
+-    ev.rewind = rewind_down &&
++    if (bof_menu_engaged || !menu.focused) menu.blocked_rewind = rewind_down;
++    else if (!rewind_down) menu.blocked_rewind = false;
++    if (bof_menu_engaged || !menu.focused) ev.fast_forward = false;
++    ev.rewind = rewind_down && !menu.blocked_rewind &&
          (!b->assist_rewind_was_down ||
-@@ -3676,6 +3796,9 @@ void HostWindow::set_resize_driven_view(bool /*enabled*/) {}
+          SDL_TICKS_PASSED(rewind_now, b->assist_rewind_repeat_at));
+     if (ev.rewind) b->assist_rewind_repeat_at = rewind_now + 500;
+@@ -3676,6 +3835,9 @@ void HostWindow::set_resize_driven_view(bool /*enabled*/) {}
  #if defined(GBARECOMP_RUNTIME_UI)
  void HostWindow::set_runtime_ui(RecompRuntimeUi* /*ui*/) {}
  #endif
@@ -424,7 +511,7 @@ index d74afc0..3e378bd 100644
      bool open_ = false;
      void* impl_ = nullptr;  // backend-specific opaque
 diff --git a/src/runtime/runtime.cpp b/src/runtime/runtime.cpp
-index 5bc0c4d..819ac86 100644
+index 5bc0c4d..9567a75 100644
 --- a/src/runtime/runtime.cpp
 +++ b/src/runtime/runtime.cpp
 @@ -3370,6 +3370,8 @@ int run_game(int argc, char** argv, const RunOptions& opts) {
@@ -436,18 +523,25 @@ index 5bc0c4d..819ac86 100644
          win.set_view_margins(ppu.view_extra_left(), ppu.view_extra_right(),
                               ppu.view_extra_top(), ppu.view_extra_bottom());
          touch_window = &win;
-@@ -4094,9 +4096,9 @@ int run_game(int argc, char** argv, const RunOptions& opts) {
-                         step + 1, kSolarSteps[step]);
-             std::fflush(stdout);
+@@ -4096,15 +4098,15 @@ int run_game(int argc, char** argv, const RunOptions& opts) {
          }
--        bool fast_forward_latched = false;
-+        bool fast_forward_latched = win.bof1r_menu_fast_forward();
+         bool fast_forward_latched = false;
  #if defined(GBARECOMP_RUNTIME_UI)
 -        fast_forward_latched = runtime_ui_context.fast_forward_latched;
 +        fast_forward_latched |= runtime_ui_context.fast_forward_latched;
          fast_forward_multiplier = std::clamp(
              runtime_ui_context.fast_forward_multiplier, 2, 10);
  #else
+         fast_forward_multiplier = std::clamp(
+             win.fast_forward_multiplier(), 2, 10);
+ #endif
+-        fast_forward_active = assist_tools_enabled() &&
+-                              (ev.fast_forward || fast_forward_latched);
++        fast_forward_active = win.bof1r_menu_fast_forward() ||
++                              (assist_tools_enabled() && (ev.fast_forward || fast_forward_latched));
+         if (widescreen_toggle_enabled && ev.toggle_widescreen)
+             widescreen_toggle_pending = !widescreen_toggle_pending;
+         // System hotkeys (config.ini [KeyMap], rebindable in the launcher).
 @@ -4376,7 +4378,7 @@ int run_game(int argc, char** argv, const RunOptions& opts) {
      };
      auto service_host_pause = [&]() {
