@@ -276,7 +276,7 @@ def stage_private_rom_only(package, prep, improved_ips):
     shutil.copy2(ROOT / "docs/private-rom-only.md", package / "README.txt")
 
 
-def assemble(platform, version, out, cache, cxx, improved_ips=None):
+def assemble(platform, version, out, cache, cxx, improved_ips=None, bundled_ips=None):
     # Keep the staging tree outside dist for inspecting a failed build.
     folder = tempfile.mkdtemp(prefix="bof1r-stage-")
     package = pathlib.Path(folder) / "Breath of Fire Recomp"
@@ -300,6 +300,8 @@ def assemble(platform, version, out, cache, cxx, improved_ips=None):
                                         encoding="utf-8")
     if improved_ips is not None:
         stage_private_rom_only(package, prep, improved_ips)
+    if bundled_ips is not None:
+        (prep / "improved-2.2.bofpatch").write_bytes(bundled_ips)
     if platform == "windows":
         for name in ("start_bof1r_recomp.ps1", "resources.rc"):
             shutil.copy2(ROOT / name, package)
@@ -345,17 +347,21 @@ if __name__ == "__main__":
     parser.add_argument("--cache", type=pathlib.Path, required=True)
     parser.add_argument("--source", type=pathlib.Path, default=ROOT)
     parser.add_argument("--cxx")
-    parser.add_argument("--private-improved-ips", type=pathlib.Path,
+    patch_group = parser.add_mutually_exclusive_group()
+    patch_group.add_argument("--bundle-improved-ips", type=pathlib.Path,
+                             help="Verified Improved 2.2 IPS to bundle in the public player ZIP")
+    patch_group.add_argument("--private-improved-ips", type=pathlib.Path,
                         help="Exact Improved 2.2 IPS for a private, ROM-only test package")
     args = parser.parse_args()
     ROOT = args.source.resolve()
-    improved_ips = None
-    if args.private_improved_ips is not None:
-        improved_ips = args.private_improved_ips.read_bytes()
-        if hashlib.sha1(improved_ips).hexdigest() != "bae4a2bbbef02b780f90af9ac3bc8c35a0112289":
-            parser.error("--private-improved-ips must be the verified Breath of Fire Improved 2.2 IPS")
+    patch_path = args.bundle_improved_ips or args.private_improved_ips
+    improved_ips = patch_path.read_bytes() if patch_path else None
+    if improved_ips is not None and hashlib.sha256(improved_ips).hexdigest() != "12c1d3abb2fe33564dffce596ab95e62b2252223af7ec65e47ce1a7cfd3225b0":
+        parser.error("The bundle requires the verified Breath of Fire Improved 2.2 IPS.")
     output, cache = args.output.resolve(), args.cache.resolve()
     output.mkdir(parents=True, exist_ok=True)
     cache.mkdir(parents=True, exist_ok=True)
     assemble(args.platform, args.version, output, cache, args.cxx or
-             ("x86_64-w64-mingw32-g++" if args.platform == "windows" else "c++"), improved_ips)
+             ("x86_64-w64-mingw32-g++" if args.platform == "windows" else "c++"),
+             improved_ips if args.private_improved_ips else None,
+             improved_ips if args.bundle_improved_ips else None)

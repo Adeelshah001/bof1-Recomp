@@ -33,7 +33,8 @@ def check_preview_updates():
 
 root = "Breath of Fire Recomp/"
 check_preview_updates()
-for supplied in sys.argv[1:]:
+require_bundle = "--require-bundled-improved" in sys.argv[1:]
+for supplied in (arg for arg in sys.argv[1:] if arg != "--require-bundled-improved"):
     asset = pathlib.Path(supplied)
     windows = "-windows-" in asset.name
     with zipfile.ZipFile(asset) as archive:
@@ -49,6 +50,16 @@ for supplied in sys.argv[1:]:
             assert archive.getinfo(game_folder).is_dir()
         assert listing - {game_folder} == {root + name for name in manifest} | {manifest_path}
         private_rom_only = "-private-rom-only" in asset.name
+        if require_bundle:
+            bundled_patch = "preparation/improved-2.2.bofpatch"
+            assert not private_rom_only and "preparation/private-rom-only" not in manifest
+            assert manifest.get(bundled_patch) == "12c1d3abb2fe33564dffce596ab95e62b2252223af7ec65e47ce1a7cfd3225b0"
+            instructions = archive.read(root + "README.txt")
+            assert b"ThegreatBen" in instructions
+            setup = "start_bof1r_recomp.ps1" if windows else "scripts/setup-linux.sh"
+            launcher_code = archive.read(root + setup)
+            assert b"improved-2.2.bofpatch" in launcher_code
+            assert b"Select the Improved patch" not in launcher_code
         for name, digest in manifest.items():
             path = pathlib.PurePosixPath(name)
             assert not path.is_absolute() and ".." not in path.parts

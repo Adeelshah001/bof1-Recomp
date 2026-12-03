@@ -1,21 +1,50 @@
 #!/usr/bin/env python3
 """Verify local input bytes and prepare the patched game data."""
 import hashlib
+import lzma
 import runpy
 import pathlib
 import sys
+import urllib.request
 import zipfile
 
 STOCK = "Breath of Fire (USA).gba"
 PATCH = "Breath of Fire Improved 2.2.ips"
 BIOS = "gba_bios.bin"
 PATCHED = "bof1_improved_usa.gba"
+PATCH_SHA1 = "bae4a2bbbef02b780f90af9ac3bc8c35a0112289"
+ARCHIVE_URL = "https://retrohackers.net/hacks/gba/patches/%5B3214%5DBreath%20of%20Fire%20Improved.7z"
+ARCHIVE_SHA256 = "bfca7f88dfa461a42b9a9b324d1ab26c63f218d03ee90d92d4fc48367267eeca"
+ARCHIVE_SIZE = 79008
 
 
 def verify(data, sha1, name):
     if hashlib.sha1(data).hexdigest() != sha1:
         raise ValueError(f"Unexpected SHA-1 for {name}.")
     return data
+
+
+def download_improved():
+    request = urllib.request.Request(ARCHIVE_URL, headers={
+        "Referer": "https://retrohackers.net/hack-details.php?id=3214",
+        "User-Agent": "BOF1R-Omni/1.0",
+    })
+    for attempt in range(2):
+        try:
+            with urllib.request.urlopen(request, timeout=12) as response:
+                archive = response.read(ARCHIVE_SIZE + 1)
+            break
+        except OSError as error:
+            if attempt:
+                raise ValueError(
+                    "Could not download Improved 2.2. The release packager could not reach the mirror."
+                ) from error
+    if len(archive) != ARCHIVE_SIZE or hashlib.sha256(archive).hexdigest() != ARCHIVE_SHA256:
+        raise ValueError("The Improved 2.2 download did not match the verified archive. No patch was applied.")
+    # The hash-pinned 7z has one LZMA2 stream per member; read only the first (not Sara Edition).
+    patch = lzma.decompress(archive[32:32 + 74765], format=lzma.FORMAT_RAW,
+                            filters=[{"id": lzma.FILTER_LZMA2, "dict_size": 192 * 1024}])
+    return verify(patch, PATCH_SHA1, PATCH)
 
 
 def apply_ips(rom, patch):
@@ -53,7 +82,7 @@ def prepare(source, destination, patch_path, rom_path=None):
     region, rom = classify(rom_path)
     if region != "usa":
         raise ValueError("Expected the clean USA ROM.")
-    patch = verify(patch_path.read_bytes(), "bae4a2bbbef02b780f90af9ac3bc8c35a0112289", PATCH)
+    patch = verify(patch_path.read_bytes(), PATCH_SHA1, PATCH)
     use_open_bios = ((source / "preparation/open-gba-bios.bin").is_file()
                      or (source / "preparation/private-rom-only").is_file())
     bios_name = "open-gba-bios.bin" if use_open_bios else BIOS
@@ -74,6 +103,11 @@ def prepare(source, destination, patch_path, rom_path=None):
 
 if __name__ == "__main__":
     try:
-        prepare(*(pathlib.Path(argument) for argument in sys.argv[1:]))
-    except (OSError, KeyError, ValueError, zipfile.BadZipFile) as error:
+        if len(sys.argv) == 3 and sys.argv[1] == "--fetch-for-packaging":
+            patch = download_improved()
+            with pathlib.Path(sys.argv[2]).open("xb") as out:
+                out.write(patch)
+        else:
+            prepare(*(pathlib.Path(argument) for argument in sys.argv[1:]))
+    except (OSError, KeyError, ValueError, lzma.LZMAError, zipfile.BadZipFile) as error:
         sys.exit(str(error))

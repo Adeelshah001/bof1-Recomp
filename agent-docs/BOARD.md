@@ -110,6 +110,9 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
 - Trimmed package's edited start_bof1r_recomp.ps1 portable branches
   never ran on real PowerShell — wants one user-side Windows run when
   the next release is cut.
+- ROM-only is a release requirement for all three platforms. Release CI
+  verifies each ZIP includes the exact credited Improved 2.2 USA patch.
+  EU and JP use their own built-in regional preparation, not the USA IPS.
 - Gemini playtest of the published v0.4 build: controller/audio, updates,
   and regional save/reload. Existing staged feedback remains with Muse (4.2).
 

@@ -42,8 +42,7 @@ if ($OmniBuild) {
     $dataDirectory = Join-Path $profile 'game-data'
 }
 $biosOutput = Join-Path $output 'bios'
-$useOpenBios = $private -or ($OmniBuild -and ($Region -ne 'usa' -or
-    (Test-Path -LiteralPath (Join-Path $preparation 'open-gba-bios.bin') -PathType Leaf)))
+$useOpenBios = $private -or $OmniBuild
 if ($useOpenBios) {
     $bios = Join-Path $preparation 'open-gba-bios.bin'
     $biosHash = '2e41f9d30ecdf1c4540edf89ac16f49bf327edb7'
@@ -52,7 +51,7 @@ if ($useOpenBios) {
     $required = @($bios, $biosConfig)
     if ($private -and (-not $OmniBuild -or $Region -eq 'usa')) { $required += $privatePatch }
     foreach ($inputFile in $required) {
-        if (-not (Test-Path -LiteralPath $inputFile -PathType Leaf)) { throw "Incomplete private ROM-only package: $inputFile" }
+        if (-not (Test-Path -LiteralPath $inputFile -PathType Leaf)) { throw "Incomplete setup package: $inputFile. Extract the complete release ZIP." }
     }
     $configHash = (Get-FileHash -LiteralPath $biosConfig -Algorithm SHA256).Hash.ToLowerInvariant()
     $flavor = "open-$biosHash-$($configHash.Substring(0, 12))"
@@ -212,23 +211,6 @@ if ($OmniLaunch) {
         $game = Join-Path $selectedProfile 'BOF1R-game.exe'
         if (-not (Test-Path -LiteralPath $game -PathType Leaf) -or
             -not (Test-Path -LiteralPath (Join-Path $selectedProfile 'game.toml') -PathType Leaf)) {
-            if ($Region -eq 'usa' -and -not $private) {
-                $patchName = Join-Path $root 'Breath of Fire Improved 2.2.ips'
-                $archiveName = Join-Path $root 'Breath of Fire Improved (GBA) - RHDN 3214.7z'
-                if (-not (Test-Path -LiteralPath $patchName) -and -not (Test-Path -LiteralPath $archiveName)) {
-                    $chosen = Choose-OmniFile 'Select the Improved patch' 'Improved patch|*.ips;*.7z'
-                    if (-not $chosen) { return }
-                    $target = if ([IO.Path]::GetExtension($chosen) -eq '.ips') { $patchName } else { $archiveName }
-                    [IO.File]::Copy($chosen, $target, $false)
-                }
-                $packagedOpenBios = Test-Path -LiteralPath (Join-Path $preparation 'open-gba-bios.bin') -PathType Leaf
-                if (-not $packagedOpenBios -and -not (Test-Path -LiteralPath $bios)) {
-                    $chosen = Choose-OmniFile 'Select your GBA BIOS' 'BIOS dump|*.bin'
-                    if (-not $chosen) { return }
-                    Assert-Hash $chosen $biosHash
-                    [IO.File]::Copy($chosen, $bios, $false)
-                }
-            }
             & $PSCommandPath -OmniBuild -Region $Region -RomPath $RomPath
         }
         $env:BOF1R_OMNI_ROOT = $root
@@ -314,12 +296,9 @@ if ($OmniBuild) {
     if ($actual -ne $Region) { throw "Selected ROM is $actual, not $Region." }
     Assert-Hash $bios $biosHash
     if ($Region -eq 'usa') {
-        $patchName = 'Breath of Fire Improved 2.2.ips'
-        $patch = Join-Path $inputRoot $patchName
-        if ($private) { $patch = $privatePatch }
-        elseif (-not (Test-Path -LiteralPath $patch -PathType Leaf)) {
-            Invoke-Checked tar.exe @('-xf', (Join-Path $inputRoot 'Breath of Fire Improved (GBA) - RHDN 3214.7z'), '-C', $roms, $patchName)
-            $patch = Join-Path $roms $patchName
+        $patch = if ($private) { $privatePatch } else { Join-Path $preparation 'improved-2.2.bofpatch' }
+        if (-not (Test-Path -LiteralPath $patch -PathType Leaf)) {
+            throw 'The bundled USA patch is missing. Extract the complete release ZIP.'
         }
         Invoke-Checked $python @((Join-Path $root 'scripts/prepare-assets.py'), $root, $dataDirectory, $patch, $RomPath)
         $patched = Join-Path $dataDirectory 'bof1_improved_usa.gba'
