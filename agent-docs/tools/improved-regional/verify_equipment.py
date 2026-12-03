@@ -15,6 +15,12 @@ USA_GATE = 0x0805CBF8
 JP_GATE = 0x0805CB40
 EU_GATES = {0x1000: 0x080ABD04, 0x2000: 0x080ABD84}
 JP_CLASS = 0x0805F4D0
+PRICE_ROUTINES = {
+    "usa": (0x0805CB84, 0x0805CBBC),
+    "eu": (0x080A9D20, 0x080A9D9C),
+    "jp": (0x0805CACC, 0x0805CB04),
+}
+SOUL_PRICES = {0x2010: 40000, 0x203A: 4135, 0x207D: 20000, 0x100F: 65535}
 BLOCKED_EU = 0x80000000
 
 
@@ -55,6 +61,8 @@ def check_region(region, stock, usa_stock, usa_improved, usa_guests):
     for kind, count, table, usa, field in zip(
         (0x2000, 0x1000), (160, 96), PREP["TABLES"][region][1], (0x21F67C, 0x220AFC), (12, 8), strict=True
     ):
+        assert stock[table:table + count * 16] == usa_stock[usa:usa + count * 16]
+        assert prepared[table:table + count * 16] == usa_improved[usa:usa + count * 16]
         for row in range(count):
             index = table + row * 16 + field
             reference = usa + row * 16 + field
@@ -84,7 +92,18 @@ def check_region(region, stock, usa_stock, usa_improved, usa_guests):
         else:
             assert call(guest, JP_GATE, 0x2052, 1) == 1
             assert call(guest, JP_CLASS, 0x2052, 1) == 2
-    print(f"{region}: 24 field edits; 4,096 stock/Improved guest eligibility comparisons passed")
+    # Exercise the original guest’s buy/sell math at every legal quantity.
+    for item, improved in SOUL_PRICES.items():
+        for quantity in range(16):
+            encoded = item | quantity << 8
+            for guest, reference, unit in zip((stock_guest, preview_guest), usa_guests,
+                                              (108, improved), strict=True):
+                for divide, region_pc, usa_pc in zip((1, 2), PRICE_ROUTINES[region],
+                                                      PRICE_ROUTINES["usa"], strict=True):
+                    expected = (quantity * unit) // divide
+                    assert call(guest, region_pc, encoded, 0) == expected
+                    assert call(reference, usa_pc, encoded, 0) == expected
+    print(f"{region}: equipment tables match Improved USA; 4,096 eligibility and 256 price comparisons passed")
 
 
 if __name__ == "__main__":

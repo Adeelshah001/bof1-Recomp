@@ -53,7 +53,9 @@ past an actor's XP table (4,000 guest routine cases verified).
 5. For equipment parity, test Bo with a Bronze Bow and HuntGL in both
    equip orders on Europe and Japan. Compare to the USA Improved build,
    and check that Gauntlet is rejected for Bo while qualifying gear is
-   still accepted. Use a separate candidate install.
+   still accepted. Use a separate candidate install. At a shop, compare
+   Soul-set prices and displayed totals at quantities one and two;
+   confirm that buying and selling update the wallet correctly.
 6. Test Windows on real hardware and macOS on a Mac if available. CI builds
    both Mac architectures with a synthetic game and BIOS, not player data.
    CI alone does not verify the actual game, picker, audio, or controllers.

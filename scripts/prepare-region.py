@@ -21,8 +21,8 @@ TABLES = {
            [0x1E1FB8, 0x2B5310], 0x84020),
 }
 EXPECTED = {
-    'eu': 'c18f926deac9b34f6e89146edbcc967c26397663',
-    'jp': '47b16ce22e7258eeb5a638edfc6232d664dc84cc',
+    'eu': 'd9bb52ebb9786f8abde340ab6b75a6064da921a0',
+    'jp': 'a00e4d8843cc9adfd87dce9925a448921d576ea2',
 }
 
 
@@ -35,6 +35,8 @@ ARMOR_DENY_MASKS = {
     83: (0x00, 0x40),
 }
 BOW_CLASS_ROWS = (*range(78, 83), *range(84, 89), 91)
+# Soul set prices, checked against the actual unsigned buy/sell routines.
+EQUIPMENT_PRICES = ({16: 40000, 58: 4135, 125: 20000}, {15: 65535})
 
 
 def adjust_equipment_class(rom, armor, weapons):
@@ -45,6 +47,15 @@ def adjust_equipment_class(rom, armor, weapons):
         raise ValueError('Unexpected regional equipment classes.')
     for offset, _, improved in edits:
         rom[offset] = improved
+
+
+def adjust_equipment_prices(rom, equipment):
+    for base, prices in zip(equipment, EQUIPMENT_PRICES, strict=True):
+        for row, price in prices.items():
+            start = base + row * 16 + 9
+            if int.from_bytes(rom[start:start + 2], 'little') != 108:
+                raise ValueError('Unexpected stock equipment price.')
+            rom[start:start + 2] = price.to_bytes(2, 'little')
 
 
 def identify(path):
@@ -89,6 +100,7 @@ def regional_preview(stock, region):
     adjust(palette, parameters['palette'], 2)
     adjust(equipment, parameters['equipment'], 16, 14)
     adjust_equipment_class(out, *equipment)
+    adjust_equipment_prices(out, equipment)
     adjust(growth, parameters['growth'], 7)
 
     xp = bytearray()
