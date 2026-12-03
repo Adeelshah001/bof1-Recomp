@@ -158,3 +158,39 @@ slot creation and reload, not mid-game save compatibility or Windows.
    [character map](https://github.com/Normmatt/bof/blob/master/charmap.txt)
    as research references, not as USA or JP offset maps. Verify wrapped text,
    width, names and choices in the running game before planning expansion.
+
+### Approved Improved XP correction
+
+USA now repairs the verified Improved image in memory before passing its
+ROM to the guest. No player ROM or SRAM is rewritten. The effective ROM
+hash identifies runtime caches and diagnostics, so test snapshots from
+the unfixed ROM should not be reused as validation fixtures. Existing
+in-game save paths and file formats are unchanged. Recomp Menu art
+detection still uses the verified source identity.
+
+The fix extends Improved's existing stock/level divisor through four
+missed level ranges, restores the divisor at four isolated dips, and
+splits one duplicate threshold between its two valid neighbors. The
+battle thresholds are canonical: the HUD and direct level setter now
+agree with them. Stat-growth tables and unrelated balance are untouched.
+For the example previously dropping from 874,000 to 185,000, the corrected
+thresholds are 178,367 and 185,000. All eight curves strictly increase.
+
+The [corrected XP fixture](tools/improved-regional/verify_corrected_xp.py)
+runs the original USA, European and Japanese guest gates against the
+same revised curve, including one below, exactly at, and one above each
+sample threshold and the level-99 cap. It also makes the EU and JP
+research candidates from local input images. USA headless Linux QA
+reached frame 1,649 on static dispatch and read back both corrected ROM
+tables without modifying its input. These checks do not qualify EU/JP
+as full player builds or replace a late-game save/playthrough.
+
+The bounded follow-up audit did not confirm another **introduced**
+Improved 2.2 bug: sampled weapon eligibility and lower growth agree with
+the author's stated goals; USA dialogue pointers, location labels, and
+equipment-name references passed structure checks. A separate JP
+retail UI bug is verified: its level-99 status helper reads outside the
+character's XP row; USA already substitutes text at the cap. The JP
+display needs a targeted guard before enabling that profile. Reports
+involving the final boss or an individual damage limit in newer patch
+versions were not reproduced in 2.2 and are not patched here.
