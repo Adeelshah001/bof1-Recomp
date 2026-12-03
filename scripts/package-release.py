@@ -20,7 +20,7 @@ ARM_CORE = "63dd32dd210a8bf18bbd11933393a7b87f9b3bf6"
 TOML = "30172438cee64926dc41fdd9c11fb3ba5b2ba9de"
 PATCHES = (
     "stage2-overlay-76936bd", "hidden-title-startup", "wide-blank-margins",
-    "live-widescreen-toggle", "bof1r-fixes", "bof1r-wide-perf",
+    "live-widescreen-toggle", "bof1r-fixes", "bof1r-wide-perf", "bof1r-recomp-menu",
 )
 WIN_TOOLS = (
     ("mstan/gbarecomp/v0.4.1/gbarecomp-cli-windows-x86_64.zip",

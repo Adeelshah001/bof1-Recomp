@@ -1,7 +1,7 @@
 # Recomp Menu — User Spec (2026-12-02)
 
-The user's design for the BOF1R Recomp Menu (order of business #5, built
-after #4). This supersedes the framework first pass documented in
+The user's design for the BOF1R Recomp Menu (milestone #5). Work on it
+independently of #4 or any release schedule. This supersedes the framework first pass documented in
 RECOMP_MENU.md where the two differ: that prototype (recomp-ui overlay,
 F1 / Start+Back) is the inventory to build on or replace, not the target
 look or controls.
@@ -10,13 +10,15 @@ look or controls.
 - Build the menu from the game's OWN menu-box drawing elements: extract
   the exact graphics the game itself draws its menus with. The Recomp
   Menu must look exactly like the game's menu boxes — no foreign UI kit.
-- Prerequisite extraction (not yet done as of 2026-12-03): the game's
-  UI/HUD/menu-box elements and the menu cursor/select sound effects.
-  No extracted menu/HUD assets exist in the repo yet.
+- Menu-specific frame tiles, text, highlight and cues are read from the
+  validated local game ROM. General HUD assets and portraits are separate
+  from this milestone. No raw game assets are checked in.
 
 ## Controls (per DWG2Recomp)
 - R2 hold = fast-forward (momentary, only while held).
-- L2 press = toggle the Recomp Menu, shown at 50% opacity over the game.
+- L2 press = toggle the Recomp Menu. Match the stock menu appearance:
+  blend the panel like the original game and keep labels/highlight opaque,
+  rather than applying uniform 50% opacity to the overlay.
 
 ## Contents (for now)
 - Widescreen on/off toggle.

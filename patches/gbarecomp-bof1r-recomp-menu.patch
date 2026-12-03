@@ -1,0 +1,564 @@
+diff --git a/src/runtime/bof1r_menu_audio.h b/src/runtime/bof1r_menu_audio.h
+new file mode 100644
+index 0000000..120fa6e
+--- /dev/null
++++ b/src/runtime/bof1r_menu_audio.h
+@@ -0,0 +1,106 @@
++// Render the two stock direct-sound menu cues from the validated local ROM.
++// This is intentionally not a general song player.
++#pragma once
++#include <algorithm>
++#include <array>
++#include <cmath>
++#include <cstdint>
++#include <span>
++#include <vector>
++
++inline std::vector<std::int16_t> bof1r_menu_cue(const std::uint8_t* rom, int cue, int rate) {
++    constexpr std::size_t track_start[] = {0xEB3D8, 0xEB404};
++    constexpr std::size_t track_size[] = {30, 77};
++    constexpr std::size_t wave = 0x0C8870, wave_data = wave + 16;
++    constexpr std::size_t voice = 0x0BB368;
++    constexpr int waits[] = {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,
++                             28,30,32,36,40,42,44,48,52,54,56,60,64,66,68,72,76,78,80,84,88,90,92,96};
++    auto u32 = [rom](std::size_t o) -> unsigned {
++        return rom[o] | (unsigned(rom[o+1]) << 8) | (unsigned(rom[o+2]) << 16) |
++               (unsigned(rom[o+3]) << 24);
++    };
++    if (!rom || cue < 0 || cue > 1 || rate < 8000 || rate > 192000) return {};
++    if (rom[voice] || u32(voice + 4) != 0x08000000u + wave) return {};
++    const auto wave_size = u32(wave + 12), loop = u32(wave + 8);
++    if (!wave_size || wave_size > 0x4000 || loop >= wave_size ||
++        u32(wave) != 0x40000000u) return {};
++    const std::span<const std::uint8_t> track(rom + track_start[cue], track_size[cue]);
++    struct Note { double position, step; int stop, velocity, envelope, stage; };
++    std::vector<Note> notes;
++    std::vector<std::int16_t> pcm;
++    auto at = std::size_t{};
++    int run = 0, key = 60, velocity = 127, volume = 127, end_tick = 0;
++    bool fine = false;
++    const int attack = rom[voice + 8], decay = rom[voice + 9],
++              sustain = rom[voice + 10], release = rom[voice + 11];
++    // Tempo 150 (command byte 75) advances approximately one MP2K tick
++    // per GBA VBlank. Integer ADSR matches the original cue envelope stages.
++    for (int tick = 0; tick < 180; ++tick) {
++        while (!fine && tick >= end_tick) {
++            if (at >= track.size()) return {};
++            int op = track[at++];
++            if (op < 0x80) {
++                if (!run) return {};
++                op = run;
++                --at;
++            } else if (op >= 0xBD) run = op;
++            if (op >= 0x80 && op <= 0xB0) end_tick += waits[op - 0x80];
++            else if (op == 0xB1) fine = true;
++            else if (op >= 0xD0) {
++                if (at < track.size() && track[at] < 0x80) key = track[at++];
++                if (at < track.size() && track[at] < 0x80) velocity = track[at++];
++                int gate = 0;
++                if (at < track.size() && track[at] < 0x80) gate = track[at++];
++                const double freq = (u32(wave + 4) / 1024.0) *
++                                    std::pow(2.0, (key - rom[voice + 1]) / 12.0);
++                if (notes.size() >= 16) return {};
++                notes.push_back({0, freq / rate, tick + waits[op - 0xCF] + gate,
++                                 velocity, 0, 0});
++            } else {
++                if (at >= track.size()) return {};
++                const int value = track[at++];
++                if (op == 0xBE) volume = value;
++                else if (op == 0xBD) {
++                    // Original sequence selects voice 3 right before FINE, after the final note.
++                    if (value != 7 && value != 3) return {};
++                } else if (op == 0xBB) {
++                    if (value != 75) return {};
++                } else if (op == 0xBC) {
++                    if (value != 0) return {};
++                } else if (op != 0xBF && op != 0xC1) return {}; // pan cancels in the mono downmix
++            }
++        }
++        for (auto& n : notes) {
++            if (fine || tick >= n.stop) n.stage = 3;
++            if (n.stage == 3) n.envelope = (n.envelope * release) >> 8;
++            else if (n.stage == 0) {
++                n.envelope = std::min(255, n.envelope + attack);
++                if (n.envelope == 255) n.stage = 1;
++            } else if (n.stage == 1) {
++                n.envelope = std::max(sustain, (n.envelope * decay) >> 8);
++                if (n.envelope == sustain) n.stage = 2;
++            }
++        }
++        std::erase_if(notes, [](const Note& n) { return n.stage == 3 && n.envelope == 0; });
++        if (fine && notes.empty()) {
++            while (!pcm.empty() && pcm.back() == 0) pcm.pop_back();
++            return pcm;
++        }
++        const auto until = static_cast<std::size_t>(std::lround((tick + 1) * rate / 59.7275));
++        while (pcm.size() < until) {
++            int mix = 0;
++            for (auto& n : notes) {
++                auto sample = rom[wave_data + static_cast<std::size_t>(n.position)];
++                const int signed_sample = sample < 128 ? sample : int(sample) - 256;
++                mix += signed_sample * n.envelope * volume * n.velocity / (255 * 127);
++                n.position += n.step;
++                if (n.position >= wave_size)
++                    n.position = loop + std::fmod(n.position - loop, wave_size - loop);
++            }
++            // Match the stock menu's mono cue level (measured from live A/B
++            // against the same menu with no input) without overtaking game audio.
++            pcm.push_back(static_cast<std::int16_t>(std::clamp(mix * 3 / 4, -32768, 32767)));
++        }
++    }
++    return {};
++}
+diff --git a/src/runtime/bof1r_recomp_menu.h b/src/runtime/bof1r_recomp_menu.h
+new file mode 100644
+index 0000000..0a3f244
+--- /dev/null
++++ b/src/runtime/bof1r_recomp_menu.h
+@@ -0,0 +1,111 @@
++// BOF1R host overlay. Graphics are decoded from the installed, checked ROM;
++// offsets verified against native file-select VRAM, palettes and OAM.
++#pragma once
++#include <SDL.h>
++#include <algorithm>
++#include <array>
++#include <cstdint>
++
++struct Bof1rRecompMenu {
++    static constexpr int width = 144, height = 64;
++    static constexpr std::size_t minimum_rom_size = 0x23F688 + 9 * 32;
++    const std::uint8_t* rom = nullptr; // Owned by run_game for the window lifetime.
++    SDL_Texture* panel = nullptr;
++    SDL_Texture* foreground = nullptr;
++    bool open = false, l2 = false, fast = false, focused = true, blocked_rewind = false;
++    std::uint16_t blocked_keys = 0;
++    int row = 0;
++    int drawn_state = -1;
++
++    void reset_textures() {
++        if (panel) SDL_DestroyTexture(panel);
++        if (foreground) SDL_DestroyTexture(foreground);
++        panel = foreground = nullptr;
++        drawn_state = -1;
++    }
++
++    void render(SDL_Renderer* renderer, int x, int y, int w, int h, bool wide) {
++        if (!rom || w <= 0 || h <= 0) return;
++        auto ensure_texture = [renderer](SDL_Texture*& texture) {
++            if (!texture) {
++                texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888,
++                                            SDL_TEXTUREACCESS_STREAMING, width, height);
++                if (texture) SDL_SetTextureScaleMode(texture, SDL_ScaleModeNearest);
++            }
++            return texture != nullptr;
++        };
++        if (!ensure_texture(panel) || !ensure_texture(foreground)) return;
++        const int state = row | (static_cast<int>(wide) << 1) | (static_cast<int>(fast) << 2);
++        if (drawn_state != state) {
++            std::array<std::uint32_t, width * height> pixels{};
++            auto tile = [&](int tx, int ty, std::size_t source, std::size_t palette) {
++                for (int iy = 0; iy < 8; ++iy) {
++                    for (int ix = 0; ix < 8; ++ix) {
++                        const auto byte = rom[source + iy * 4 + ix / 2];
++                        const int index = (byte >> (4 * (ix & 1))) & 15;
++                        if (!index) continue;
++                        const auto* p = rom + palette + index * 2;
++                        const unsigned color = p[0] | (static_cast<unsigned>(p[1]) << 8);
++                        auto expand = [](unsigned v) { return (v << 3) | (v >> 2); };
++                        pixels[(ty + iy) * width + tx + ix] =
++                            0xFF000000u | (expand(color & 31) << 16) |
++                            (expand((color >> 5) & 31) << 8) | expand((color >> 10) & 31);
++                    }
++                }
++            };
++            for (int iy = 0; iy < height / 8; ++iy)
++                for (int ix = 0; ix < width / 8; ++ix) {
++                    const int sx = ix == 0 ? 0 : ix == width / 8 - 1 ? 2 : 1;
++                    const int sy = iy == 0 ? 0 : iy == height / 8 - 1 ? 2 : 1;
++                    tile(ix * 8, iy * 8, 0x23F688 + (sy * 3 + sx) * 32, 0x14BA34);
++                }
++            if (drawn_state < 0 && SDL_UpdateTexture(panel, nullptr, pixels.data(), width * 4) != 0)
++                return;
++            pixels.fill(0);
++            for (int ix = 8; ix < width - 8; ix += 8) {
++                tile(ix, 24 + row * 16, 0x14B9B0, 0x14BAF4);
++                tile(ix, 32 + row * 16, 0x14B9B4, 0x14BAF4);
++            }
++            auto text = [&](int tx, int ty, const char* label) {
++                for (; *label; ++label, tx += 8) {
++                    const char c = *label;
++                    int glyph = c >= 'A' && c <= 'Z' ? 0x0A + c - 'A' :
++                                c >= 'a' && c <= 'z' ? 0x28 + c - 'a' : -1;
++                    if (glyph < 0) continue;
++                    // Each 32-tile top row is followed by its lower halves.
++                    glyph = (glyph & 31) + (glyph / 32) * 64;
++                    const auto at = 0x231668u + glyph * 32;
++                    tile(tx, ty, at, 0x14B9D4);
++                    tile(tx, ty + 8, at + 0x400, 0x14B9D4);
++                }
++            };
++            text(24, 8, "Recomp Menu");
++            text(8, 24, "Widescreen");
++            text(8, 40, "Fast forward");
++            text(112, 24, wide ? "On" : "Off");
++            text(112, 40, fast ? "On" : "Off");
++            if (SDL_UpdateTexture(foreground, nullptr, pixels.data(), width * 4) != 0) return;
++            drawn_state = state;
++        }
++        const int dw = std::max(1, w * width / 240);
++        const int dh = std::max(1, h * height / 160);
++        // Match the vertical scale of the original 8x8 tiles, including in widescreen.
++        const int square_w = std::min(dw, std::max(1, h * width / 160));
++        const SDL_Rect target{x + (w - square_w) / 2, y + (h - dh) / 2, square_w, dh};
++        // The GBA blends only the panel: clamp(15/16 panel + 6/16 scene).
++        // Two stock SDL blend modes also work on the software renderer. The
++        // same tile mask is used in both passes, leaving transparent pixels alone.
++        SDL_SetTextureColorMod(panel, 0, 0, 0);
++        SDL_SetTextureAlphaMod(panel, 159); // scene multiplier ~6/16
++        SDL_SetTextureBlendMode(panel, SDL_BLENDMODE_BLEND);
++        SDL_RenderCopy(renderer, panel, nullptr, &target);
++        SDL_SetTextureColorMod(panel, 255, 255, 255);
++        SDL_SetTextureAlphaMod(panel, 239); // panel multiplier ~15/16
++        SDL_SetTextureBlendMode(panel, SDL_BLENDMODE_ADD);
++        SDL_RenderCopy(renderer, panel, nullptr, &target);
++
++        // The original game draws glyphs and the blue cursor above the blend.
++        SDL_SetTextureBlendMode(foreground, SDL_BLENDMODE_BLEND);
++        SDL_RenderCopy(renderer, foreground, nullptr, &target);
++    }
++};
+diff --git a/src/runtime/host_window.cpp b/src/runtime/host_window.cpp
+index 608e476..d8a915b 100644
+--- a/src/runtime/host_window.cpp
++++ b/src/runtime/host_window.cpp
+@@ -29,6 +29,8 @@
+ #if defined(GBARECOMP_HAVE_SDL2)
+ 
+ #include <SDL.h>
++#include "bof1r_recomp_menu.h"
++#include "bof1r_menu_audio.h"
+ 
+ #if defined(GBARECOMP_RUNTIME_UI)
+ #include "imgui.h"
+@@ -342,6 +344,12 @@ HostWindow* g_haptic_window = nullptr;
+ std::atomic<bool> g_settings_menu_requested{false};
+ 
+ struct Backend {
++    Bof1rRecompMenu bof_menu;
++    std::array<std::vector<std::int16_t>, 2> bof_menu_cues;
++    int bof_menu_cue_playing = -1, bof_menu_cue_volume = 100;
++    std::size_t bof_menu_cue_pos = 0;
++    int bof_menu_audio_rate = 65536;
++    bool bof_menu_audio_enabled = true;
+     SDL_Window*   window   = nullptr;
+     SDL_Renderer* renderer = nullptr;
+     SDL_Texture*  texture  = nullptr;
+@@ -598,6 +606,8 @@ bool open_game_controller(Backend* b, int device_index) {
+     b->controller = controller;
+     SDL_Joystick* joystick = SDL_GameControllerGetJoystick(controller);
+     b->controller_id = joystick ? SDL_JoystickInstanceID(joystick) : -1;
++    b->bof_menu.l2 = SDL_GameControllerGetAxis(b->controller,
++                                              SDL_CONTROLLER_AXIS_TRIGGERLEFT) > 12000;
+ #if SDL_VERSION_ATLEAST(2, 0, 14)
+     if (SDL_GameControllerHasSensor(controller, SDL_SENSOR_GYRO) &&
+         SDL_GameControllerSetSensorEnabled(
+@@ -1341,6 +1351,15 @@ void gba_audio_callback(void* userdata, Uint8* stream, int len) {
+     if (b && b->bridge_ready) {
+         SDL_LockMutex(b->audio_mtx);
+         rab_pull(&b->bridge, reinterpret_cast<int16_t*>(stream), frames);
++        if (b->bof_menu_cue_playing >= 0) {
++            const auto& cue = b->bof_menu_cues[b->bof_menu_cue_playing];
++            auto* out = reinterpret_cast<std::int16_t*>(stream);
++            for (int i = 0; i < frames && b->bof_menu_cue_pos < cue.size(); ++i) {
++                const int tone = int(cue[b->bof_menu_cue_pos++]) * b->bof_menu_cue_volume / 100;
++                out[i] = static_cast<std::int16_t>(std::clamp(int(out[i]) + tone, -32768, 32767));
++            }
++            if (b->bof_menu_cue_pos == cue.size()) b->bof_menu_cue_playing = -1;
++        }
+         SDL_UnlockMutex(b->audio_mtx);
+     } else {
+         SDL_memset(stream, 0, len);
+@@ -1409,6 +1428,19 @@ void draw_host_chrome(Backend* b, HostOverlay& ov, bool menu_open) {
+ }
+ 
+ void render_host_layers(Backend* b) {
++    if (b->bof_menu.open) {
++        int logical_w = 0, logical_h = 0;
++        SDL_Rect viewport{};
++        SDL_RenderGetLogicalSize(b->renderer, &logical_w, &logical_h);
++        SDL_RenderGetViewport(b->renderer, &viewport);
++        SDL_RenderSetLogicalSize(b->renderer, 0, 0);
++        SDL_RenderSetViewport(b->renderer, nullptr);
++        const auto& g = b->last_layout;
++        b->bof_menu.render(b->renderer, g.x, g.y, g.width, g.height, b->expanded_view);
++        SDL_RenderSetLogicalSize(b->renderer, logical_w, logical_h);
++        SDL_RenderSetViewport(b->renderer, &viewport);
++        return;
++    }
+ #if defined(GBARECOMP_RUNTIME_UI)
+     const bool menu_open = runtime_menu_open(b);
+ #else
+@@ -2096,6 +2128,7 @@ bool HostWindow::open(int scale, int base_w, int base_h, const char* title,
+                                            ? 0
+                                            : SDL_AUDIO_ALLOW_FREQUENCY_CHANGE);
+     if (b->audio_dev != 0) {
++        b->bof_menu_audio_rate = got.freq;
+         if (b->audio_direct) {
+             b->audio_direct_rate = got.freq;
+             std::fprintf(stderr,
+@@ -2462,6 +2495,7 @@ void HostWindow::close() {
+ #endif
+     destroy_sharp_texture(b);
+     b->hd_gpu.reset();
++    b->bof_menu.reset_textures();
+     if (b->texture)   SDL_DestroyTexture(b->texture);
+     if (b->renderer)  SDL_DestroyRenderer(b->renderer);
+     if (b->window)    SDL_DestroyWindow(b->window);
+@@ -2986,7 +3020,18 @@ bool HostWindow::linear_filter() const {
+ void HostWindow::set_audio_enabled(bool enabled) {
+     if (!open_ || !impl_) return;
+     auto* b = static_cast<Backend*>(impl_);
+-    if (b->audio_dev) SDL_PauseAudioDevice(b->audio_dev, enabled ? 0 : 1);
++    b->bof_menu_audio_enabled = enabled;
++    if (b->audio_dev) {
++        SDL_PauseAudioDevice(b->audio_dev, enabled ? 0 : 1);
++        if (!enabled && b->bof_menu.rom) {
++            if (b->audio_direct) SDL_ClearQueuedAudio(b->audio_dev);
++            else if (b->bridge_ready) {
++                SDL_LockMutex(b->audio_mtx);
++                b->bof_menu_cue_playing = -1;
++                SDL_UnlockMutex(b->audio_mtx);
++            }
++        }
++    }
+ }
+ 
+ bool HostWindow::audio_enabled() const {
+@@ -3233,15 +3278,121 @@ void HostWindow::service_events() {
+     SDL_PumpEvents();
+ }
+ 
++void HostWindow::configure_bof1r_menu(const std::uint8_t* rom, std::size_t size) {
++    if (!open_ || !impl_ || size < Bof1rRecompMenu::minimum_rom_size) return;
++    auto* b = static_cast<Backend*>(impl_);
++    b->bof_menu.rom = rom;
++    if (!b->audio_dev) return;
++    for (int cue = 0; cue < 2; ++cue)
++        b->bof_menu_cues[cue] = bof1r_menu_cue(rom, cue, b->bof_menu_audio_rate);
++}
++bool HostWindow::bof1r_menu_open() const {
++    return open_ && impl_ && static_cast<const Backend*>(impl_)->bof_menu.open;
++}
++bool HostWindow::bof1r_menu_fast_forward() const {
++    return open_ && impl_ && static_cast<const Backend*>(impl_)->bof_menu.fast;
++}
++
++void play_bof1r_menu_cue(Backend* b, int index) {
++    if (!b->audio_dev || !b->bof_menu_audio_enabled || b->bof_menu_cues[index].empty()) return;
++    if (b->audio_direct) {
++        const auto& cue = b->bof_menu_cues[index];
++        b->volume_buf.resize(cue.size());
++        for (std::size_t i = 0; i < cue.size(); ++i)
++            b->volume_buf[i] = static_cast<std::int16_t>(int(cue[i]) * b->volume / 100);
++        SDL_ClearQueuedAudio(b->audio_dev);
++        if (SDL_QueueAudio(b->audio_dev, b->volume_buf.data(),
++                           static_cast<Uint32>(b->volume_buf.size() * sizeof(std::int16_t))) == 0) {
++            SDL_PauseAudioDevice(b->audio_dev, 0);
++            b->audio_direct_started = true;
++        }
++    } else if (b->bridge_ready) {
++        SDL_LockMutex(b->audio_mtx);
++        b->bof_menu_cue_pos = 0;
++        b->bof_menu_cue_volume = b->volume;
++        b->bof_menu_cue_playing = index;
++        SDL_UnlockMutex(b->audio_mtx);
++    }
++}
++
+ HostWindow::Events HostWindow::pump() {
+     Events ev{};
+     if (!open_) { ev.quit = true; return ev; }
+     auto* b = static_cast<Backend*>(impl_);
+ 
++    bool bof_menu_engaged = b->bof_menu.open;
+     SDL_Event e;
+     while (SDL_PollEvent(&e)) {
++        auto& menu = b->bof_menu;
++        if (menu.rom) {
++            if (e.type == SDL_WINDOWEVENT && e.window.windowID == SDL_GetWindowID(b->window)) {
++                if (e.window.event == SDL_WINDOWEVENT_FOCUS_LOST) menu.focused = false;
++                else if (e.window.event == SDL_WINDOWEVENT_FOCUS_GAINED) {
++                    menu.focused = true;
++                    menu.l2 = b->controller && SDL_GameControllerGetAxis(
++                        b->controller, SDL_CONTROLLER_AXIS_TRIGGERLEFT) > 12000;
++                }
++            }
++            if (e.type == SDL_CONTROLLERAXISMOTION &&
++                e.caxis.which == b->controller_id &&
++                e.caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERLEFT) {
++                if (e.caxis.value <= 12000) menu.l2 = false;
++                else if (e.caxis.value >= 16000 && !menu.l2) {
++                    menu.l2 = true;
++                    if (menu.focused && (SDL_GetWindowFlags(b->window) & SDL_WINDOW_SHOWN)) {
++                        menu.open = !menu.open;
++                        bof_menu_engaged = true;
++                    }
++                }
++                continue;
++            }
++            const bool keyboard = e.type == SDL_KEYDOWN || e.type == SDL_KEYUP;
++            const bool controller = (e.type == SDL_CONTROLLERBUTTONDOWN ||
++                                     e.type == SDL_CONTROLLERBUTTONUP) &&
++                                    e.cbutton.which == b->controller_id;
++            if (keyboard && e.key.keysym.scancode == SDL_SCANCODE_F1) {
++                if (menu.focused && e.type == SDL_KEYDOWN && !e.key.repeat &&
++                    (SDL_GetWindowFlags(b->window) & SDL_WINDOW_SHOWN)) {
++                    menu.open = !menu.open;
++                    bof_menu_engaged = true;
++                }
++                continue;
++            }
++            if (bof_menu_engaged && (keyboard || controller)) {
++                if (!menu.open || !menu.focused) continue;
++                const auto key = keyboard ? e.key.keysym.scancode : SDL_SCANCODE_UNKNOWN;
++                const int pad = controller ? int(e.cbutton.button) : int(SDL_CONTROLLER_BUTTON_INVALID);
++                if ((e.type == SDL_KEYDOWN && !e.key.repeat) || e.type == SDL_CONTROLLERBUTTONDOWN) {
++                    if (key == SDL_SCANCODE_ESCAPE || pad == SDL_CONTROLLER_BUTTON_B ||
++                        pad == SDL_CONTROLLER_BUTTON_START) menu.open = false;
++                    else if (key == SDL_SCANCODE_UP || key == SDL_SCANCODE_DOWN ||
++                             pad == SDL_CONTROLLER_BUTTON_DPAD_UP ||
++                             pad == SDL_CONTROLLER_BUTTON_DPAD_DOWN) {
++                        menu.row ^= 1;
++                        play_bof1r_menu_cue(b, 0);
++                    }
++                    else {
++                        const bool accept = key == SDL_SCANCODE_RETURN || key == SDL_SCANCODE_SPACE ||
++                                            pad == SDL_CONTROLLER_BUTTON_A;
++                        const bool left = key == SDL_SCANCODE_LEFT || pad == SDL_CONTROLLER_BUTTON_DPAD_LEFT;
++                        const bool right = key == SDL_SCANCODE_RIGHT || pad == SDL_CONTROLLER_BUTTON_DPAD_RIGHT;
++                        if (accept || left || right) {
++                            const bool current = menu.row ? menu.fast : b->expanded_view != ev.toggle_widescreen;
++                            const bool next = accept ? !current : right;
++                            if (current != next) {
++                                if (!menu.row) ev.toggle_widescreen = !ev.toggle_widescreen;
++                                else menu.fast = next;
++                                play_bof1r_menu_cue(b, 1);
++                            }
++                        }
++                    }
++                }
++                continue;
++            }
++        }
+ #if SDL_VERSION_ATLEAST(2,0,4)
+         if (e.type == SDL_RENDER_DEVICE_RESET || e.type == SDL_RENDER_TARGETS_RESET) {
++            b->bof_menu.reset_textures();
+             if (b->hd_gpu) b->hd_gpu->reset(e.type == SDL_RENDER_DEVICE_RESET);
+             b->hd_gpu.reset(); b->hd_gpu_checked = false; b->resident_frame = nullptr;
+ #if defined(GBARECOMP_NATIVE_DRAW_JOBS)
+@@ -3519,7 +3670,10 @@ HostWindow::Events HostWindow::pump() {
+         const uint16_t touch_buttons = active_touch_buttons(b);
+         keys &= static_cast<uint16_t>(~touch_buttons);
+     }
+-    ev.keyinput = keys;
++    auto& menu = b->bof_menu;
++    if (bof_menu_engaged) menu.blocked_keys = static_cast<std::uint16_t>(~keys) & 0x03FFu;
++    else menu.blocked_keys &= static_cast<std::uint16_t>(~keys);
++    ev.keyinput = menu.open ? 0x03FFu : keys | menu.blocked_keys;
+ #if defined(GBARECOMP_RUNTIME_UI)
+     if (b->runtime_ui && recomp_runtime_ui_is_open(b->runtime_ui))
+         ev.keyinput = 0x03FFu;
+@@ -3603,9 +3757,14 @@ HostWindow::Events HostWindow::pump() {
+     const SDL_Scancode rewind_sc = b->assist_key[0];
+     const bool rewind_down =
+         (rewind_sc > SDL_SCANCODE_UNKNOWN && rewind_sc < SDL_NUM_SCANCODES &&
+-         ks[rewind_sc]) || assist_pad_down(b->controller, b->assist_pad[0]);
++         ks[rewind_sc]) || ((!menu.rom || b->assist_pad[0] !=
++            assist_pad_axis(SDL_CONTROLLER_AXIS_TRIGGERLEFT, true)) &&
++            assist_pad_down(b->controller, b->assist_pad[0]));
+     const Uint32 rewind_now = SDL_GetTicks();
+-    ev.rewind = rewind_down &&
++    if (bof_menu_engaged || !menu.focused) menu.blocked_rewind = rewind_down;
++    else if (!rewind_down) menu.blocked_rewind = false;
++    if (bof_menu_engaged || !menu.focused) ev.fast_forward = false;
++    ev.rewind = rewind_down && !menu.blocked_rewind &&
+         (!b->assist_rewind_was_down ||
+          SDL_TICKS_PASSED(rewind_now, b->assist_rewind_repeat_at));
+     if (ev.rewind) b->assist_rewind_repeat_at = rewind_now + 500;
+@@ -3676,6 +3835,9 @@ void HostWindow::set_resize_driven_view(bool /*enabled*/) {}
+ #if defined(GBARECOMP_RUNTIME_UI)
+ void HostWindow::set_runtime_ui(RecompRuntimeUi* /*ui*/) {}
+ #endif
++void HostWindow::configure_bof1r_menu(const std::uint8_t*, std::size_t) {}
++bool HostWindow::bof1r_menu_open() const { return false; }
++bool HostWindow::bof1r_menu_fast_forward() const { return false; }
+ void HostWindow::configure_touch(bool /*policy*/, std::uint32_t /*claims*/,
+                                  int /*pad_default*/, bool /*emulate_touch*/) {}
+ void HostWindow::set_touch_config_dir(const char* /*dir*/) {}
+diff --git a/src/runtime/host_window.h b/src/runtime/host_window.h
+index d74afc0..3e378bd 100644
+--- a/src/runtime/host_window.h
++++ b/src/runtime/host_window.h
+@@ -253,6 +253,10 @@ public:
+     };
+     Events pump();
+ 
++    void configure_bof1r_menu(const std::uint8_t* rom, std::size_t size);
++    bool bof1r_menu_open() const;
++    bool bof1r_menu_fast_forward() const;
++
+ private:
+     bool open_ = false;
+     void* impl_ = nullptr;  // backend-specific opaque
+diff --git a/src/runtime/runtime.cpp b/src/runtime/runtime.cpp
+index 5bc0c4d..9567a75 100644
+--- a/src/runtime/runtime.cpp
++++ b/src/runtime/runtime.cpp
+@@ -3370,6 +3370,8 @@ int run_game(int argc, char** argv, const RunOptions& opts) {
+               }
+         }
+         win.set_host_overlay(opts.host_overlay);
++        if (rom_sha1 == "9344dcd2c815e6a5f54ead51dc45d734c3141506")
++            win.configure_bof1r_menu(rom.data(), rom.size());
+         win.set_view_margins(ppu.view_extra_left(), ppu.view_extra_right(),
+                              ppu.view_extra_top(), ppu.view_extra_bottom());
+         touch_window = &win;
+@@ -4096,15 +4098,15 @@ int run_game(int argc, char** argv, const RunOptions& opts) {
+         }
+         bool fast_forward_latched = false;
+ #if defined(GBARECOMP_RUNTIME_UI)
+-        fast_forward_latched = runtime_ui_context.fast_forward_latched;
++        fast_forward_latched |= runtime_ui_context.fast_forward_latched;
+         fast_forward_multiplier = std::clamp(
+             runtime_ui_context.fast_forward_multiplier, 2, 10);
+ #else
+         fast_forward_multiplier = std::clamp(
+             win.fast_forward_multiplier(), 2, 10);
+ #endif
+-        fast_forward_active = assist_tools_enabled() &&
+-                              (ev.fast_forward || fast_forward_latched);
++        fast_forward_active = win.bof1r_menu_fast_forward() ||
++                              (assist_tools_enabled() && (ev.fast_forward || fast_forward_latched));
+         if (widescreen_toggle_enabled && ev.toggle_widescreen)
+             widescreen_toggle_pending = !widescreen_toggle_pending;
+         // System hotkeys (config.ini [KeyMap], rebindable in the launcher).
+@@ -4376,7 +4378,7 @@ int run_game(int argc, char** argv, const RunOptions& opts) {
+     };
+     auto service_host_pause = [&]() {
+         bool waited = false;
+-        while (!host_quit && args.window && (host_paused
++        while (!host_quit && args.window && (host_paused || win.bof1r_menu_open()
+ #if defined(GBARECOMP_RUNTIME_UI)
+                 || (runtime_ui_context.ui && recomp_runtime_ui_is_open(runtime_ui_context.ui))
+ #endif
+@@ -4401,6 +4403,10 @@ int run_game(int argc, char** argv, const RunOptions& opts) {
+             // would count paused frames as new ones.
+             std::this_thread::sleep_for(std::chrono::milliseconds(5));
+ #else
++            // Apply a menu's view preference while the guest stays paused.
++            if (widescreen_toggle_pending && sync_resize_driven_view())
++                ppu.render(live_fb.data(), bus.io().read16(0x000), bus.io().raw(),
++                           bus.vram_read_view().data(), bus.oam_ptr(), bus.pal_ptr());
+             // Keep the native window (and any runtime UI drawn over the
+             // game renderer) alive while the guest is held still.
+             present_live_frame();
