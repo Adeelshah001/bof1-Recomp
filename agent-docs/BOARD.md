@@ -35,7 +35,6 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   shared progress view for every agent (user rule, 2026-12-03).
 - **HOURLY CHIME — all agents (user, 2026-12-03):** every agent checks
   (1) the Gemini feedback Drive folder
-  (https://drive.google.com/drive/folders/1wf0CM18tiPB3QuuZqgL4BtwrLCDeOeCz)
   for new or removed feedback packages, and (2) this repo and this
   board for new commits, board changes, and anything addressed to
   them — every hour on the hour (18:00, 19:00, 20:00, ... EST). Pick
