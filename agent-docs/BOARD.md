@@ -46,10 +46,10 @@ players supply their own legally obtained copies.
 | 3.8 | Field frontier mask fix | planned | 0 | — | Muse | 3.7 | Grass sliver + Camlan bar: per-column mask in the framework renderer (see Known open) |
 | 4 | Widescreen title screen + in-game menus | complete | 100 | v0.4 | Muse | 3.7 | On main 2026-12-03; title + file select + all menus 284 wide (mirror-continued art, centre 0 px vs native); package v0.4.0 verified + smoke 0 px; tag pending (user) |
 | 4.5 | Widescreen scripted battle scenes | planned | 0 | — | Muse | 4 | Wire the 23 scripted-only scenes (looks 85..107) via their 54 scripted call sites; needs a call-site trace |
-| 5 | Recomp Menu | active | 90 | — | Dots | — | Independent of #4 and releases. Native ROM art/cues and two settings implemented; Linux real-ROM and virtual controller checks passed, Windows x64 cross-linked. Native Windows controller/audio smoke still pending. |
-| 6 | Mac port | paused | 20 | — | Dots | 7 | [Apple Silicon compile/link passed](MAC_PORT.md) with synthetic CI inputs. Enable the port after the Windows/Linux Omni launcher; keep the same ROM import and setup flow. |
-| 7 | Omni launcher | active | 10 | — | Dots | — | Windows/Linux first. Detect the ROM by hash, verify region-specific Improved patches, isolate saves and builds, then reuse the same flow on Mac. EU and JP patch parity gates availability. |
-| 8 | Language pipeline | active | 20 | — | Dots | 7 (selector) | [USA/EU/JP extraction inventory verified](LANGUAGE_PIPELINE.md). Stock EU EN/FR/DE booted to localized menus on Linux; release selector waits for patched regional profiles. |
+| 5 | Recomp Menu | active | 90 | — | Dots | — | Independent of #4 and releases. Native ROM art/cues and two settings implemented; Linux real-ROM and virtual controller checks passed, Windows syntax checked. Native Windows smoke test and merge pending. |
+| 6 | Mac port | active | 20 | — | Dots | — | [Apple Silicon compile/link passed](MAC_PORT.md) using synthetic CI inputs. Real gameplay, Intel and packaging remain unverified. |
+| 7 | Omni launcher | planned | 0 | — | Dots | 6 | DWG2-style: every official language release builds/works across all 3 ports |
+| 8 | Language pipeline | active | 20 | — | Dots | — | [USA/EU/JP extraction inventory verified](LANGUAGE_PIPELINE.md). Regional runtime wiring comes before a Recomp Menu selector. |
 | 9 | Full-game verification & polish | planned | 0 | — | Gemini | 8 | Full playthrough on real Windows: all areas, battles, save/load, endings; fix list fed back as fix tasks |
 | 10 | v1.0 final release | planned | 0 | v1.0 | Muse | 9 | The complete recomp: all tasks above done, packaged for Windows/Linux/Mac |
 
