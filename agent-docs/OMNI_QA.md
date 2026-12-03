@@ -26,6 +26,16 @@ its original patch and widescreen/mixer integration. Japan's Lv99 status
 renderer now uses the native seven-digit `9999999` ceiling without looking
 past an actor's XP table (4,000 guest routine cases verified).
 
+## Verified on Linux
+
+- Booted USA, European, and Japanese profiles through Omni with real ROMs.
+- Switched English → French in the European game and Japanese → German
+  across regions through the running Recomp Menu. All 32,767 other bytes
+  of the European test save stayed identical. A populated midgame save is
+  still a separate end-to-end check.
+- Regional game builds still have some interpreter fallback, unlike the
+  fully static path seen in the USA opening test.
+
 ## Gemini smoke checklist
 
 1. Extract into a writable path with spaces and non-ASCII characters. Try
@@ -42,4 +52,5 @@ past an actor's XP table (4,000 guest routine cases verified).
    both Mac architectures with a synthetic game and BIOS, not player data.
    CI alone does not verify the actual game, picker, audio, or controllers.
 
-No new release version or tag is part of the preview.
+The preview does not use the old single-executable auto-updater. No new
+release version or tag is part of the preview.

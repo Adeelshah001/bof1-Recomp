@@ -290,7 +290,7 @@ def assemble(platform, version, out, cache, cxx, improved_ips=None):
     shutil.copytree(ROOT / "src", package / "src")
     shutil.copytree(ROOT / "profiles", package / "profiles")
     (package / "scripts").mkdir()
-    for name in ("prepare-region.py", "omni-catalog.py"):
+    for name in ("prepare-region.py", "prepare-assets.py", "omni-catalog.py"):
         shutil.copy2(ROOT / "scripts" / name, package / "scripts" / name)
     stage_open_bios(prep)
     # The setup text carries a {version} token in its header; stamp
@@ -308,8 +308,7 @@ def assemble(platform, version, out, cache, cxx, improved_ips=None):
         run(cxx, "-std=c++20", "-O2", "-municode", "-mwindows", "-static",
             ROOT / "BOF1R.cpp", "-o", package / "BOF1R.exe", "-lcomdlg32", "-lgdi32", "-luser32", "-lshell32")
     else:
-        for name in ("setup-linux.sh", "prepare-assets.py"):
-            shutil.copy2(ROOT / "scripts" / name, package / "scripts" / name)
+        shutil.copy2(ROOT / "scripts/setup-linux.sh", package / "scripts/setup-linux.sh")
         if platform == "macos":
             launcher = package / "BOF1R.command"
             launcher.write_text(
