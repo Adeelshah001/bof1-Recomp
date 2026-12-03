@@ -446,6 +446,7 @@ inline void update_field_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
         pending_frames = 0;
         dropping_sides = 0;
         drop_frames = 0;
+        if (menu_view::latch.active) menu_view::unlatch();
         field_view_v2::drop_provider();
         gba::g_ws_pillarbox = false;
         gba::g_ws_pillarbox_left = false;
@@ -459,6 +460,8 @@ inline void update_field_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
     if (menu_view::update_ui_view(frame)) {
         published_sides = pending_sides = 0;
         pending_frames = 0;
+        dropping_sides = 0;
+        drop_frames = 0;
         field_view_v2::drop_provider();
         gba::g_ws_pillarbox = false;
         gba::g_ws_pillarbox_left = false;

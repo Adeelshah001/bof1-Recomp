@@ -110,11 +110,19 @@ inline int title_signature(gba::GbaBus* bus,
     if (!iw) return -1;
     std::uint32_t scene = 0;
     std::memcpy(&scene, iw + 0x16F0, sizeof(scene));
-    if (scene != 0x080013D5 || iw[0x4861] != 6 || iw[0x485A] != 1 ||
-        iw[0x485B] != 2) {
-        return -1;
+    if (scene != 0x080013D5 || iw[0x4861] != 6) return -1;
+    if (iw[0x485A] == 1 && iw[0x485B] == 2) return bg;  // settled title
+    // Intro window: same phase/subphase bytes title_boot.h reads
+    // (phase at iw[0x485A], subphase at iw[0x485B]); its animation
+    // window is phase 0 with subphase >= 3. Accept it under every
+    // other proof above plus the input pointer title_boot.h checks,
+    // so the flame intro is wide instead of snapping wide at settle.
+    if (iw[0x485A] == 0 && iw[0x485B] >= 3) {
+        std::uint32_t input = 0;
+        std::memcpy(&input, iw + 0x16FC, sizeof(input));
+        if (input == 0x08003301) return bg;
     }
-    return bg;
+    return -1;
 }
 
 enum class Mode { none, menu, title };
@@ -172,13 +180,15 @@ inline bool title_hold(gba::GbaBus* bus,
 // window's edge columns back outward with the h-flip bit toggled.
 inline int mirror_entry(int scroll_x, int scroll_y, int hw_x, int screen_y,
                         std::uint16_t* out_entry) {
+    const int origin_x = scroll_x >> 3;  // window's left map tile
     const int map_px = scroll_x + hw_x;
     const int map_tile = map_px >= 0 ? map_px / 8 : -((-map_px + 7) / 8);
-    if (map_tile >= 0 && map_tile < 30) return gba::kWsTilemapUnavailable;
-    const int src = map_tile < 0 ? -map_tile - 1 : 59 - map_tile;
+    const int win_col = map_tile - origin_x;
+    if (win_col >= 0 && win_col < 30) return gba::kWsTilemapUnavailable;
+    const int src = win_col < 0 ? -win_col - 1 : 59 - win_col;
     if (src < 0 || src >= 30) return gba::kWsTilemapUnavailable;
     const int map_row = ((scroll_y + screen_y) >> 3) & 31;
-    *out_entry = latch.map[map_row * 32 + src] ^ 0x0400;  // toggle hflip
+    *out_entry = latch.map[map_row * 32 + ((origin_x + src) & 31)] ^ 0x0400;  // toggle hflip
     return gba::kWsTilemapReplace;
 }
 
@@ -211,6 +221,7 @@ inline void unlatch() {
     if (gba::g_ws_tilemap_provider == &tilemap_provider) {
         gba::g_ws_tilemap_provider = nullptr;
         gba::g_ws_authored_margin_layers = 0;
+        gba::clear_read_only_wide_bg_providers();
     }
     latch.active = false;
     latch.mode = Mode::none;
@@ -234,6 +245,7 @@ inline void refresh(gba::GbaBus* bus,
         }
     }
     const unsigned reg = 0x10 + static_cast<unsigned>(latch.art_bg) * 4;
+    if (!frame.io || frame.io_size < reg + 4) return;
     latch.scroll_x = read16(frame.io, reg) & 0x1FF;
     latch.scroll_y = read16(frame.io, reg + 2) & 0x1FF;
 }
@@ -249,6 +261,7 @@ inline void latch_on(gba::GbaBus* bus,
     refresh(bus, frame);
     gba::g_ws_tilemap_provider = &tilemap_provider;
     gba::g_ws_authored_margin_layers = 1;
+    gba::publish_read_only_wide_bg_providers(nullptr, true);
 }
 
 // Per-frame policy, called from update_field_view after the battle
@@ -301,6 +314,7 @@ inline bool update_ui_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
             gba::g_ws_tilemap_provider = &tilemap_provider;
         }
         gba::g_ws_authored_margin_layers = 1;
+        gba::publish_read_only_wide_bg_providers(nullptr, true);
     }
     return true;
 }

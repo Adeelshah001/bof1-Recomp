@@ -240,6 +240,7 @@ inline void unlatch() {
     if (gba::g_ws_tilemap_provider == &tilemap_provider) {
         gba::g_ws_tilemap_provider = nullptr;
         gba::g_ws_authored_margin_layers = 0;
+        gba::clear_read_only_wide_bg_providers();
     }
     latch.active = false;
     latch.look = -1;
@@ -255,6 +256,7 @@ inline void latch_on(gba::GbaBus* bus,
     identify(bus);
     gba::g_ws_tilemap_provider = &tilemap_provider;
     gba::g_ws_authored_margin_layers = 1;
+    gba::publish_read_only_wide_bg_providers(nullptr, true);
 }
 
 // extended_view_init: the runtime clears the provider globals at every
@@ -263,6 +265,7 @@ inline void install_battle_view(std::uint32_t, std::uint32_t) {
     if (gba::g_ws_tilemap_provider == &tilemap_provider) {
         gba::g_ws_tilemap_provider = nullptr;
         gba::g_ws_authored_margin_layers = 0;
+        gba::clear_read_only_wide_bg_providers();
     }
     latch.active = false;
     latch.look = -1;
@@ -298,6 +301,7 @@ inline bool update_battle_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
                 gba::g_ws_tilemap_provider = &tilemap_provider;
             }
             gba::g_ws_authored_margin_layers = 1;
+            gba::publish_read_only_wide_bg_providers(nullptr, true);
             return true;
         }
         // The IO signature is gone: the scene really changed (battle

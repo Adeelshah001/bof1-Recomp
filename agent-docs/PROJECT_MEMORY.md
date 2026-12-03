@@ -922,3 +922,60 @@ src/field_view.h ONLY — zero framework edits, the earlier claim held:
 - One interior (Drogen, state_drogen_interior) keeps its closed
   east side in both builds by design: its streamed band itself is
   void there, so the side never qualifies — not the frontier bug.
+
+**Task 4.2 — v0.4-staged feedback round DONE (2026-12-03, Muse).**
+Triaged Gemini's two staged packages (3e3c354 unified + ccc4e05;
+both reports target ccc4e05, verdict PASS_WITH_MINOR_VISUAL_
+FINDINGS) against main 71bfd3c: the combined 21-item list plus
+audit IDs T4-01..04 and T5-01..03.
+- Already fixed in df9e2b0, re-verified in current code: items
+  1, 2, 3 (in effect — Dots' Omni rewrite kept the protections,
+  in places with a different shape: plain cp instead of mv,
+  fail-closed stale-CMakeCache exit), 4, 5, 7 (all six game.toml
+  entries), 16, 17, 18a, 18b, 18e, 18f, 18g, 21. Item 15 / T5-03
+  (release notes) was also already covered; the menu bullet still
+  doesn't name the toggles or L2/R2 controls.
+- Rejected again (reasons recorded in the df9e2b0 entry above):
+  18c, 18d, 20. Item 10 is task 3.8 (done); item 11 is task 4.5;
+  item 19's remainder (per-side drop_frames, pending_frames reset,
+  win_cache) deferred again — measurement-tuned optimisation, no
+  repro. Still open and Dots-owned, classified only: item 13 (XP
+  patch lacks a rom.size() bounds guard; SHA-1 gated), item 14 /
+  T5-01 (recomp-menu patch defaults focused=true with no
+  SDL_WINDOW_INPUT_FOCUS gate), T5-02 (paused-field widescreen
+  Off→On hysteresis in the framework runtime).
+- Fixed now (src/menu_view.h, src/field_view.h, src/battle_view.h):
+  T4-01 menu refresh() io bounds guard; T4-03 latch hygiene (menu
+  unlatch on battle entry; field drop state reset on menu entry);
+  T4-02 menu/battle re-assert publish_read_only_wide_bg_providers
+  on latch and clear it inside their ownership guards, matching
+  field_view; T4-04 mirror_entry origin uses the live scroll_x
+  parameter (was the latch-time scroll; identical when scroll is
+  0); item 12 — title_signature() gains an intro branch (phase 0,
+  subphase >= 3) gated on the title scene's input pointer at
+  IWRAM 0x16FC == 0x08003301, so the title is wide from its first
+  visible frames instead of snapping at the settled latch. The
+  settled acceptance is unchanged.
+- Framework fact worth knowing: GBARECOMP_ORDERED_SCANLINE_
+  EXPERIMENT is OFF in this build, so the published read-only
+  state does not change rendering today; the publish/clear calls
+  keep menu and battle consistent with field so the Ordered fast
+  path can engage if the experiment is ever enabled. The guards
+  and latch hygiene are the substantive fixes.
+- Verified: rehearsal builds of 71bfd3c and the patched tree both
+  FULLY_STATIC, 0 misses, 0 interpreted insns on the standard
+  walk (ROM SHA bd6d17d5...). Natural-route rig (bof1r-wide4
+  verify.py): patched vs baseline 0 px on all 19 captures; menu
+  margins 0 px vs the v0.4-verified stills; title/file select
+  0 px total. The state-loaded fb2 walk's margins are timing
+  artifacts (baseline leaves them black there; patched fills the
+  menu/battle ones) — its centres are 0 px on all 15 captures and
+  are the reliable signal from that rig. Intro capture at 284w:
+  margins engage at f990 (baseline: f1500) with the settled
+  title's own non-black fractions (0.858/0.766 alternating), the
+  centre is 0 px vs the 240-wide run on every frame f0..f1650,
+  and f1500+ is pixel-identical to baseline. 3.8's frontier code
+  is untouched; walk field captures 0 px. MinGW syntax pass clean.
+- v0.4 was published (tag at ccff7db) while this round ran; these
+  fixes stage on main for the next release per the staging
+  policy. One release-notes bullet added (title intro).
