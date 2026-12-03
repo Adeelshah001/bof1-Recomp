@@ -286,7 +286,8 @@ inline bool validate_entry(gba::GbaBus& bus, int& cls, uint32_t& iters) {
     if (samples < 1 || samples > kMaxSamples) return false;
     iters = (samples + 7) / 8;
     uint32_t r5 = g_cpu.R[5];
-    if ((r5 & 3u) || r5 < kIwramBase || r5 + iters * 32 > kIwramEnd)
+    if ((r5 & 3u) || r5 < kIwramBase || r5 >= kIwramEnd ||
+        iters * 32 > kIwramEnd - r5)
         return false;
     cls = classify_slots(bus);
     return cls >= 0;

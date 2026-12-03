@@ -79,18 +79,35 @@ inline unsigned band_filled_percent(const std::uint8_t* vram,
     return total ? filled * 100u / total : 0;
 }
 
+// NOTE (build 3.7 verification): a "frontier veto" — closing a side
+// whose outermost strip column is still empty — was tried twice and
+// measured worse than the glitch: the game streams only ~16px past the
+// viewport, so the outer column is empty during essentially EVERY
+// scroll (and often at rest), and closing on it blacked the margin for
+// 191/200 frames of an eastward overworld walk (baseline flash: 5).
+// The ~6px stale sliver at the Drogen coast is the price of showing
+// the strip at all; it cannot be removed from here without a
+// per-column mask in the renderer, which this header does not own.
+
+// qualify() result when the frame is not a field scene at all (menu,
+// transition, battle, forced blank): the caller boxes immediately.
+// Distinct from 0, which means "field scene, but neither side is
+// loaded" and goes through the normal drop debounce like any other
+// side loss.
+constexpr unsigned not_field = ~0u;
+
 inline unsigned qualify(const gbarecomp::ExtendedViewFrameInfo& frame,
                         const std::uint8_t* iwram, const std::uint8_t* vram) {
     const auto* io = frame.io;
     if (!iwram || !vram || !io || frame.io_size < 0x56 || frame.view_height != 160 ||
-        frame.extra_left > 24 || frame.extra_right > 24) return 0;
+        frame.extra_left > 24 || frame.extra_right > 24) return not_field;
 
     // Still the walking-around scene only: same checks the current version
     // uses for scene identity (field task running, scene index 1, Mode 0).
     if (iwram[task_slots] != 4 || read32(iwram, task_slots + 8) != 0x080013D5 ||
-        iwram[0x33D8] != 1) return 0;
-    if ((read16(io, 0x00) & 0x07) != 0) return 0;  // BG mode 0 only
-    if (read16(io, 0x00) & 0x80u) return 0;  // DISPCNT forced blank: nothing real to judge
+        iwram[0x33D8] != 1) return not_field;
+    if ((read16(io, 0x00) & 0x07) != 0) return not_field;  // BG mode 0 only
+    if (read16(io, 0x00) & 0x80u) return not_field;  // DISPCNT forced blank: nothing real to judge
 
     // No fixed layer anchor: which layer carries the ground varies by
     // scene (Drogen/overworld: BG0 control 0x4405 with the ground on
@@ -187,14 +204,23 @@ inline void update_field_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
     }
     const bool expanded = frame && frame->view_width > field_view_v2::native_width;
     unsigned sides = 0;
+    bool in_field = false;
     if (expanded) {
         const auto* bus = gbarecomp::active_bus();
         sides = field_view_v2::qualify(
             *frame, bus ? bus->iwram_ptr() : nullptr,
             bus ? bus->vram_read_view().data() : nullptr);
+        in_field = sides != field_view_v2::not_field;
+        if (!in_field) sides = 0;
     }
-    if (sides == 0) {
-        // Leaving the field (menu, transition, battle): box immediately.
+    if (!expanded || !in_field) {
+        // Leaving the field (menu, transition, battle, forced blank):
+        // box immediately. A field frame where neither side qualifies
+        // (sides == 0 from qualify) is NOT this: it is a side loss like
+        // any other and takes the debounced drop below — mid-scroll the
+        // two sides' streaming dips can overlap for a frame, and boxing
+        // at once plus the 5-frame reopen hold was the overworld
+        // black-margin flash.
         published_sides = pending_sides = 0;
         pending_frames = 0;
         dropping_sides = 0;
@@ -204,16 +230,17 @@ inline void update_field_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
         // brief mid-scroll dip (the strip sampler catching a column
         // mid-stream while walking) then needed the full 5-frame
         // reopen hold, so the margin flashed black for the whole
-        // walk. Debounce the drop over 3 frames: a dip that recovers
-        // never shows, and a real stop still drops quickly — the old
-        // reason for dropping at once was a torn strip held for the
-        // whole 5-frame open hold, not 2 extra frames. (sides == 0,
-        // forced blank and epoch changes still box immediately.)
+        // walk. Debounce the drop: measured dips run 3 frames at the
+        // rig's 2px/frame scroll and the column reload window is
+        // ~5-6 frames at play speed, so the drop holds for 6 frames —
+        // a dip that recovers never shows, and a real stop still
+        // drops quickly. (Leaving the field, forced blank and epoch
+        // changes still box immediately, above.)
         const unsigned dropped = published_sides & ~sides;
         if (dropped != dropping_sides) {
             dropping_sides = dropped;
             drop_frames = 1;
-        } else if (++drop_frames >= 3) {
+        } else if (++drop_frames >= 6) {
             published_sides &= sides;
             pending_sides = sides;
             pending_frames = 0;
@@ -226,6 +253,12 @@ inline void update_field_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
         dropping_sides = 0;
         drop_frames = 0;
     } else if (sides == pending_sides) {
+        // A recovering decision must not leave a half-spent drop
+        // debounce behind: the next dip would inherit it and drop
+        // early. (This branch and the else below previously kept
+        // dropping_sides/drop_frames untouched.)
+        dropping_sides = 0;
+        drop_frames = 0;
         if (++pending_frames >= 5) {
             published_sides = sides;
             pending_frames = 0;
@@ -233,6 +266,8 @@ inline void update_field_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
     } else {
         pending_sides = sides;
         pending_frames = 1;
+        dropping_sides = 0;
+        drop_frames = 0;
     }
     const unsigned shown = published_sides;
     gba::g_ws_pillarbox = expanded && shown == 0;

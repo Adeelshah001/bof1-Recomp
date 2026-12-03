@@ -40,6 +40,7 @@
 #include <winhttp.h>
 #else
 #include <csignal>
+#include <poll.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -223,7 +224,7 @@ inline std::string InstalledVersion(const fs::path& install) {
 inline bool AllowedDownloadUrl(const std::string& url) {
     if (!EnvValue("BOF1R_UPDATE_API_URL").empty()) return true;  // test hook
     if (url.rfind("https://", 0) != 0) return false;
-    std::string host = url.substr(8, url.find('/', 8) - 8);
+    std::string host = url.substr(8, url.find_first_of("/?#", 8) - 8);
     if (host == "github.com" || host == "api.github.com") return true;
     const std::string suffix = ".githubusercontent.com";
     return host.size() > suffix.size() &&
@@ -305,11 +306,21 @@ inline bool HttpGet(const std::string& url, int timeout_ms, std::string& body,
 }
 #else
 // Fork/exec without a shell: release metadata never becomes shell text.
-inline bool RunProcess(const std::vector<std::string>& argv, std::string* capture = nullptr) {
+// deadline_ms (capture path only): hard wall-clock cap — the child is
+// killed when it expires, so a peer that trickles bytes cannot hold
+// the caller past the budget the way an idle timeout allows.
+inline bool RunProcess(const std::vector<std::string>& argv, std::string* capture = nullptr,
+                       int deadline_ms = 0) {
     int pipefd[2] = {-1, -1};
     if (capture && pipe(pipefd) != 0) return false;
     pid_t pid = fork();
-    if (pid < 0) return false;
+    if (pid < 0) {
+        if (capture) {
+            close(pipefd[0]);
+            close(pipefd[1]);
+        }
+        return false;
+    }
     if (pid == 0) {
         if (capture) {
             dup2(pipefd[1], STDOUT_FILENO);
@@ -322,46 +333,85 @@ inline bool RunProcess(const std::vector<std::string>& argv, std::string* captur
         execvp(args[0], args.data());
         _exit(127);
     }
+    bool expired = false;
     if (capture) {
         close(pipefd[1]);
         char buffer[8192];
-        ssize_t got;
-        while ((got = read(pipefd[0], buffer, sizeof(buffer))) > 0) {
+        const auto deadline = std::chrono::steady_clock::now() +
+                              std::chrono::milliseconds(deadline_ms);
+        for (;;) {
+            int wait_ms = -1;
+            if (deadline_ms > 0) {
+                wait_ms = static_cast<int>(std::chrono::duration_cast<std::chrono::milliseconds>(
+                                               deadline - std::chrono::steady_clock::now())
+                                               .count());
+                if (wait_ms <= 0) { expired = true; break; }
+            }
+            pollfd pfd{pipefd[0], POLLIN, 0};
+            int ready = poll(&pfd, 1, wait_ms);
+            if (ready == 0) { expired = true; break; }
+            if (ready < 0) break;
+            ssize_t got = read(pipefd[0], buffer, sizeof(buffer));
+            if (got <= 0) break;
             capture->append(buffer, static_cast<std::size_t>(got));
             if (capture->size() > 1024 * 1024) break;
         }
         close(pipefd[0]);
+        if (expired) kill(pid, SIGKILL);
     }
     int status = 0;
     waitpid(pid, &status, 0);
+    if (expired) return false;
     return WIFEXITED(status) && WEXITSTATUS(status) == 0;
 }
 
-inline bool HttpGet(const std::string& url, int /*timeout_ms*/, std::string& body,
+inline bool HttpGet(const std::string& url, int timeout_ms, std::string& body,
                     const fs::path& to_file = {}, const std::function<void(std::uint64_t)>& = {}) {
     if (!to_file.empty()) {
-        if (RunProcess({"curl", "-fSL", "--max-time", "600", "-o", to_file.string(), url})) return true;
-        return RunProcess({"wget", "-q", "-O", to_file.string(), url});
+        if (RunProcess({"curl", "-fSL", "--connect-timeout", "3", "--max-time", "600", "-o",
+                        to_file.string(), url}))
+            return true;
+        return RunProcess({"wget", "-q", "--timeout=5", "--tries=1", "-O", to_file.string(), url});
     }
-    if (RunProcess({"curl", "-fsSL", "--max-time", "15", url}, &body)) return true;
+    // One total budget across curl + the wget fallback. Before, a
+    // server that accepted but never answered cost curl's full cap
+    // PLUS wget's 5s (10s total), and a trickling server held wget
+    // forever (its --timeout is idle-only). Now each attempt gets a
+    // hard deadline and wget only what is left of the budget; a curl
+    // that is simply missing fails in milliseconds, so wget still
+    // gets its fair shot inside the same budget.
+    std::string seconds = std::to_string(std::max(5, timeout_ms / 1000));
+    // 100ms of the budget is reserved for process spawn/reap overhead
+    // so the measured total stays inside the caller's timeout.
+    const int budget_ms = std::max(5, timeout_ms / 1000) * 1000 - 100;
+    const auto start = std::chrono::steady_clock::now();
+    if (RunProcess({"curl", "-fsSL", "--connect-timeout", "3", "--max-time", seconds, url},
+                   &body, budget_ms))
+        return true;
     body.clear();
-    return RunProcess({"wget", "-q", "-O", "-", url}, &body);
+    int left_ms = budget_ms - static_cast<int>(std::chrono::duration_cast<std::chrono::milliseconds>(
+                                                   std::chrono::steady_clock::now() - start)
+                                                   .count());
+    if (left_ms <= 0) return false;  // curl spent the whole budget: no fallback burn
+    return RunProcess({"wget", "-q", "--timeout=5", "--tries=1", "-O", "-", url}, &body,
+                      left_ms);
 }
 #endif
 
 // ---------------------------------------------------------------- JSON bits
 // Find `"key"` at or after `from`, then return its string value.
 inline bool JsonString(const std::string& json, const std::string& key, std::size_t from,
-                       std::string& value, std::size_t* after = nullptr) {
+                       std::string& value, std::size_t* after = nullptr,
+                       std::size_t limit = std::string::npos) {
     std::string token = "\"" + key + "\"";
     std::size_t at = json.find(token, from);
-    if (at == std::string::npos) return false;
+    if (at == std::string::npos || at >= limit) return false;
     at = json.find(':', at + token.size());
     if (at == std::string::npos) return false;
     at = json.find('"', at + 1);
     if (at == std::string::npos) return false;
     std::size_t end = json.find('"', at + 1);
-    if (end == std::string::npos) return false;
+    if (end == std::string::npos || end >= limit) return false;
     value = json.substr(at + 1, end - at - 1);
     if (after) *after = end + 1;
     return true;
@@ -381,12 +431,34 @@ inline bool ParseLatest(const std::string& json, const std::string& platform, La
     // before it, which would misalign the pairing.
     std::size_t at = json.find("\"assets\"");
     if (at == std::string::npos) return false;
+    at = json.find('[', at);
+    if (at == std::string::npos) return false;
+    // Bound the walk to the assets array: find its closing ']',
+    // skipping string literals, so "name"-like text in the release
+    // body (or any later JSON) cannot be mistaken for an asset.
+    std::size_t assets_end = json.size();
+    {
+        int depth = 0;
+        bool in_string = false, escaped = false;
+        for (std::size_t i = at; i < json.size(); ++i) {
+            char c = json[i];
+            if (in_string) {
+                if (escaped) escaped = false;
+                else if (c == '\\') escaped = true;
+                else if (c == '"') in_string = false;
+            } else if (c == '"') in_string = true;
+            else if (c == '[' || c == '{') ++depth;
+            else if (c == ']' || c == '}') {
+                if (--depth == 0) { assets_end = i; break; }
+            }
+        }
+    }
     std::string name;
-    while (JsonString(json, "name", at, name, &at)) {
+    while (JsonString(json, "name", at, name, &at, assets_end)) {
         std::size_t size_at = json.find("\"size\"", at);
         std::string url;
         std::size_t url_after = 0;
-        if (!JsonString(json, "browser_download_url", at, url, &url_after)) return false;
+        if (!JsonString(json, "browser_download_url", at, url, &url_after, assets_end)) return false;
         if (name == out.zip_name) {
             out.zip_url = url;
             if (size_at != std::string::npos && size_at < url_after) {
@@ -421,6 +493,26 @@ inline bool ExpectedZipHash(const std::string& sums, const std::string& zip_name
 }
 
 // ---------------------------------------------------------------- prompt/UI
+#ifndef _WIN32
+// True when a GUI prompt can actually be shown: a display exists and
+// zenity is findable on PATH. Without this, PromptYesNo's false means
+// both "user said no" and "no prompt was possible".
+inline bool PromptAvailable() {
+    if (!std::getenv("DISPLAY") && !std::getenv("WAYLAND_DISPLAY")) return false;
+    const char* path = std::getenv("PATH");
+    if (!path) return false;
+    std::string dirs = path;
+    for (std::size_t begin = 0;;) {
+        std::size_t colon = dirs.find(':', begin);
+        std::string dir = dirs.substr(begin, colon == std::string::npos
+                                                 ? std::string::npos : colon - begin);
+        if (!dir.empty() && access((dir + "/zenity").c_str(), X_OK) == 0) return true;
+        if (colon == std::string::npos) return false;
+        begin = colon + 1;
+    }
+}
+#endif
+
 inline bool PromptYesNo(const std::string& title, const std::string& text) {
     if (EnvSet("BOF1R_UPDATE_ASSUME_YES")) return true;
 #ifdef _WIN32
@@ -529,8 +621,10 @@ inline bool Preserved(const std::string& relative) {
         "Breath of Fire Improved (GBA) - RHDN 3214.7z", "Breath of Fire Improved 2.2.ips",
         "gba_bios.bin", "gbarecomp-cli-windows-x86_64.zip",
     };
-    std::string base = relative.substr(relative.find_last_of('/') + 1);
-    for (const char* file : kFiles) if (base == file) return true;
+    // Root-relative only: a same-named file under a subdirectory
+    // (e.g. preparation/SDL2-*/lib/x64/SDL2.dll) is package content
+    // and must update, not user data to preserve.
+    for (const char* file : kFiles) if (relative == file) return true;
     return false;
 }
 
@@ -616,6 +710,16 @@ inline int ApplyUpdate(const fs::path& root, const fs::path& stage, long long ga
             return 1;
         }
     }
+    // SHA256SUMS.txt is not listed inside itself, so the copy loop
+    // above never refreshes it; copy it explicitly or the next
+    // update's orphan cleanup reads a stale manifest.
+    ec.clear();
+    fs::copy_file(stage / "SHA256SUMS.txt", root / "SHA256SUMS.txt",
+                  fs::copy_options::overwrite_existing, ec);
+    if (ec) {
+        Log(root, "apply-update: copy failed for SHA256SUMS.txt: " + ec.message());
+        return 1;
+    }
     // Remove files the old package owned that the new one dropped.
     for (const std::string& name : old_files) {
         if (Preserved(name)) continue;
@@ -684,6 +788,14 @@ inline bool RunStartupCheck(const fs::path& install, const fs::path& exe_file) {
                      "Breath of Fire Recomp " + latest.tag + " is available (you have " + current +
                          ").\n\nDownload and install it now? The game will close, update, "
                          "rebuild, and relaunch. Your saves, game data and settings are kept.")) {
+#ifndef _WIN32
+        // No prompt was shown (no display / no zenity): that is not a
+        // decline, so don't suppress future prompts for this release.
+        if (!PromptAvailable()) {
+            Log(install, "update check: no GUI prompt available; not recording a decline");
+            return false;
+        }
+#endif
         state.declined = latest.tag;
         WriteState(install, state);
         Log(install, "update check: declined " + latest.tag);

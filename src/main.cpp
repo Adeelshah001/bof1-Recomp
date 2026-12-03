@@ -6,6 +6,7 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#include <shellapi.h>
 #else
 #include <limits.h>
 #include <unistd.h>
@@ -46,9 +47,39 @@ std::filesystem::path exe_path(const char* argv0) {
     return std::filesystem::absolute(argv0);
 }
 
+#ifdef _WIN32
+// UTF-16 -> UTF-8 (the reverse of update_check.h's Widen).
+std::string Narrow(const wchar_t* text) {
+    if (!text || !*text) return {};
+    int size = WideCharToMultiByte(CP_UTF8, 0, text, -1, nullptr, 0, nullptr, nullptr);
+    if (size <= 1) return {};
+    std::string out(static_cast<std::size_t>(size - 1), '\0');
+    WideCharToMultiByte(CP_UTF8, 0, text, -1, out.data(), size, nullptr, nullptr);
+    return out;
+}
+#endif
+
 }  // namespace
 
 int main(int argc, char** argv) {
+#ifdef _WIN32
+    // argv is ANSI-encoded, which mangles non-ASCII install paths in
+    // the --apply-update arguments; rebuild UTF-8 args from the wide
+    // command line and use them for everything below.
+    std::vector<std::string> utf8_args;
+    std::vector<char*> wide_argv;
+    {
+        int wargc = 0;
+        LPWSTR* wargv = CommandLineToArgvW(GetCommandLineW(), &wargc);
+        if (wargv) {
+            for (int i = 0; i < wargc; ++i) utf8_args.push_back(Narrow(wargv[i]));
+            LocalFree(wargv);
+            for (auto& arg : utf8_args) wide_argv.push_back(arg.data());
+            argc = static_cast<int>(wide_argv.size());
+            argv = wide_argv.data();
+        }
+    }
+#endif
     // Self-update helper mode: a copy of this executable, launched by
     // the update check after the player agreed to install. It waits
     // for the game (argv[4] = its pid) to exit, swaps the package

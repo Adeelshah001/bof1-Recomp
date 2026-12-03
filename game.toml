@@ -313,3 +313,28 @@ note = "Playtest self-heal miss (Drogen/Overworld/Menu, 2026-12-01)."
 addr = 0x08068C2C
 mode = "thumb"
 note = "Playtest self-heal miss (Drogen/Overworld/Menu, 2026-12-01)."
+
+[[extra_func]]
+addr = 0x08068A40
+mode = "thumb"
+note = "Quick Save self-heal miss (v0.3.5 playtest phase2g, 2026-12-02): Quick Save prompt."
+
+[[extra_func]]
+addr = 0x08068A56
+mode = "thumb"
+note = "Quick Save self-heal miss (v0.3.5 playtest phase2g, 2026-12-02): Quick Save prompt."
+
+[[extra_func]]
+addr = 0x08066AC4
+mode = "thumb"
+note = "Quick Save self-heal miss (v0.3.5 playtest phase2g2, 2026-12-02): SRAM write path."
+
+[[extra_func]]
+addr = 0x08066B4C
+mode = "thumb"
+note = "Quick Save self-heal miss (v0.3.5 playtest phase2g2, 2026-12-02): SRAM write path."
+
+[[extra_func]]
+addr = 0x08068A5A
+mode = "thumb"
+note = "Quick Save self-heal miss (v0.3.5 playtest phase2g2, 2026-12-02): Quick Save completion."
