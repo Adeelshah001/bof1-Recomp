@@ -46,10 +46,10 @@ players supply their own legally obtained copies.
 | 3.8 | Field frontier mask fix | planned | 0 | — | Muse | 3.7 | Grass sliver + Camlan bar: per-column mask in the framework renderer (see Known open) |
 | 4 | Widescreen title screen + in-game menus | active | 10 | v0.4 | Muse | 3.7 | Resumed 2026-12-03 — Muse is building it; partial work being surveyed first |
 | 4.5 | Widescreen scripted battle scenes | planned | 0 | — | Muse | 4 | Wire the 23 scripted-only scenes (looks 85..107) via their 54 scripted call sites; needs a call-site trace |
-| 5 | Recomp Menu | active | 10 | — | Dots | 4 | User-assigned to Dots in parallel (2026-12-03). From agent-docs/RECOMP_MENU_SPEC.md; framework first pass: RECOMP_MENU.md; UI/HUD extraction not yet done |
-| 6 | Mac port | planned | 0 | — | Muse | 5 | From then on: Windows/Linux/Mac release packages together |
+| 5 | Recomp Menu | active | 90 | — | Dots | — | Independent of #4 and releases. Native ROM art/cues and two settings implemented; Linux real-ROM and virtual controller checks passed, Windows syntax checked. Native Windows smoke test and merge pending. |
+| 6 | Mac port | active | 10 | — | Dots | — | [Feasibility verified](MAC_PORT.md); Apple Silicon developer build first. Native runner/Mac verification still needed. |
 | 7 | Omni launcher | planned | 0 | — | Dots | 6 | DWG2-style: every official language release builds/works across all 3 ports |
-| 8 | Language pipeline | planned | 0 | — | Muse | 7 | Text/language extraction + implementation |
+| 8 | Language pipeline | active | 10 | — | Dots | — | [USA extraction verified](LANGUAGE_PIPELINE.md): 64 glyphs and 87 decoded entries per variant. Full dialogue and official region profiles pending. |
 | 9 | Full-game verification & polish | planned | 0 | — | Gemini | 8 | Full playthrough on real Windows: all areas, battles, save/load, endings; fix list fed back as fix tasks |
 | 10 | v1.0 final release | planned | 0 | v1.0 | Muse | 9 | The complete recomp: all tasks above done, packaged for Windows/Linux/Mac |
 

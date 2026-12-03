@@ -24,6 +24,11 @@ Update rules:
   script. (Screenshots, memory dumps, save states and ROMs are NOT in
   the repo — they stay in the working folder, per the no-ROMs rule.)
 
+## Current handoffs (2026-12-03)
+- Mac port feasibility and next native test: [MAC_PORT.md](MAC_PORT.md).
+- Local USA text/font proof and next region: [LANGUAGE_PIPELINE.md](LANGUAGE_PIPELINE.md).
+- These tracks begin independently. They are not v0.3.7 release work.
+
 ## The project
 Breath of Fire (GBA) "Improved" — Windows recompilation.
 - Repo: https://github.com/Adeelshah001/bof1-Recomp (branch main)
