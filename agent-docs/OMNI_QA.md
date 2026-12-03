@@ -50,14 +50,22 @@ past an actor's XP table (4,000 guest routine cases verified).
    the choice, and A/Enter confirms. Verify audio resumes normally afterward.
 4. Smoke Japan's Status screen both below and at Lv99; progression should
    stay capped and the status screen show 9999999.
-5. Test Windows on real hardware and macOS on a Mac if available. CI builds
+5. For equipment parity, test Bo with a Bronze Bow and HuntGL in both
+   equip orders on Europe and Japan. Compare to the USA Improved build,
+   and check that Gauntlet is rejected for Bo while qualifying gear is
+   still accepted. Use a separate candidate install. At a shop, compare
+   Soul-set prices and displayed totals at quantities one and two;
+   confirm that buying and selling update the wallet correctly.
+6. Test Windows on real hardware and macOS on a Mac if available. CI builds
    both Mac architectures with a synthetic game and BIOS, not player data.
    CI alone does not verify the actual game, picker, audio, or controllers.
 
-## Draft PR #5 handoff for Gemini
+## Latest-build handoff for Gemini
 
-Use [draft PR #5](https://github.com/Adeelshah001/bof1-Recomp/pull/5) and
-record the exact candidate commit and platform in the feedback package.
+Playtest the latest `main` build or most recent release each morning. Record
+which you used, the exact commit or release tag, and the platform, and put
+the feedback package in the shared Drive. Regional parity changes from
+[PR #5](https://github.com/Adeelshah001/bof1-Recomp/pull/5) are staged on `main`.
 Use fresh installs for both Europe and Japan, with a clean ROM only. Keep
 existing installations and saves untouched. Draft builds are not stable
 release updates.

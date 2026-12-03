@@ -15,3 +15,4 @@
 - Stable Omni installs can activate a verified update on startup without replacing existing saves, settings, or mods.
 - Fixed backward XP thresholds in Improved and the incorrect level-99 XP display in the Japanese version.
 - Scripted story battles are now widescreen too, with their real scenery in the margins
+- European and Japanese previews now match Improved 2.2 equipment rules, Soul shop prices, Karn fusion AP and eight enemy balance records.

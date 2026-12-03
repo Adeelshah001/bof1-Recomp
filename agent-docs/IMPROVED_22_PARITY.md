@@ -1,0 +1,69 @@
+# Improved 2.2 regional parity tracker (#7)
+
+Target: the exact retail USA, European, and Japanese GBA revisions
+recognized by Omni. The pinned USA Improved 2.2 output is the behavior
+reference, with the approved XP correction tracked separately. The later
+2.4 changes and the optional Sara variant are not in scope.
+
+## Verified behavior
+
+| Slice | Europe and Japan | Evidence |
+| --- | --- | --- |
+| XP thresholds and two growth tables | In the merged regional preview | Both XP consumers agree; linked guest progression fixtures in [language notes](LANGUAGE_PIPELINE.md). |
+| Physical damage cap | In the merged regional preview | Native boundary checks. |
+| Menu frame and cursor colors | In the merged regional preview | Matching panel and selection art; does not verify world or battle palettes. |
+| Equipment weight and attack/defense | In the merged regional preview | Matched native 16-byte equipment records. |
+| Equipment permission, class, and prices | Draft candidate only | Both complete equipment tables match the exact USA Improved tables. The [guest fixture](tools/improved-regional/verify_equipment.py) checks every actor, equipment record, and all four changed shop prices at all 16 quantity encodings. |
+| Ordinary spell-learning thresholds | Already matches exact Improved 2.2; no ROM change | [Native guest fixture](tools/improved-regional/verify_spell_learning.py): 4,950 comparisons across the USA donor, stock EU/JP and the two draft candidates. |
+| Karn fusion AP | Draft candidate only | The real confirmation and deduction routines match exact USA Improved: Shin 20, Debo 10, Doof 30, Puka 40. The [guest fixture](tools/improved-regional/verify_fusion_ap.py) checks one AP below, at, and above each cost, including all three European locale tables. |
+| Eight enemy balance rows | Draft candidate only | Ruga, Pincher, HornToad, Morteo, Rogue, Zog, Gargoyle, and D.Rider. The [guest fixture](tools/improved-regional/verify_enemy_balance.py) verifies all 18 changes and 320 native battle-initializer field comparisons, including both reduction-flag states. Live encounter QA remains. |
+| Japan's Level 99 display | In the merged regional preview | Separate stock Japanese bug fix, not an author change. |
+
+The source comparison finds 146,303 bytes that the original USA patch
+actually changes. The verified groups cover 117 equipment bytes, 3,706 XP
+bytes, 910 growth bytes, seven menu color bytes, and two cap bytes. Another
+141,561 differences still need classification or an explicit disposition;
+byte counts do not measure gameplay completeness. The corrected XP curves
+intentionally differ from broken donor thresholds.
+
+## Spell learning vs. recruitment
+
+The tested 2.2 IPS leaves the 60-byte battle learn-level table unchanged.
+The guest fixture also runs the native spell-count routine for Nina and
+Bleu/Deis at every level from 1 to 99. Counts and battle announcements
+match stock for the same character and level. No spell data was changed.
+
+The donor does change Deis's recruitment record from level 19 / 31,000 XP
+to level 17 / 58,000 XP. That is separate from the requirements for an
+individual spell. The donor's starting XP already exceeds its level-18
+threshold (51,200 XP). Keep the donor's explicit starting values separate
+from the XP-curve correction, and verify the regional initializer and XP
+routine before staging a change. Do not copy the full recruitment record.
+
+**Deferred playtest (non-blocking unless a regression is found):** Use a
+compatible save from before Deis joins in each region. Recruit her, win a
+battle that gives XP without crossing the level-19 threshold, and compare
+level, XP, and the level-up announcement with exact USA Improved 2.2. Leave
+this open for Adeel or Gemini when a suitable save is available. Continue
+other parity work without waiting for a save.
+
+## Next gates
+
+1. Map the remaining recruitment and Gobi changes. Verify gameplay and
+   script effects separately from table initialization.
+2. Map separate shop and flea-market tables, rewards, and event or code
+   fixes. Matching the equipment prices alone does not verify availability
+   or that purchases and inventory behave the same.
+3. Identify the remaining world/battle palettes and art changes by their
+   game consumers. Keep locale-specific artwork unless there is a
+   verified equivalent of the author's visual change.
+4. Audit Improved's item/spell naming and dialogue edits against the
+   original English, French, German, and Japanese scripts. Preserve each
+   locale and its control tokens; do not transplant English text banks.
+5. Run full regional gameplay and populated-save verification before
+   removing the preview label. Keep work scoped to regional parity and
+   leave Muse's renderer and feedback-fix milestones separate.
+
+The Soul Shield is priced at 4,135 by the original USA 2.2 game routines.
+That might be a byte-order mistake, but no author correction for 2.2 was
+verified. The candidate preserves that value rather than guessing.

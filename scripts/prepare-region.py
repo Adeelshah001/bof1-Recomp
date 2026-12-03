@@ -21,9 +21,79 @@ TABLES = {
            [0x1E1FB8, 0x2B5310], 0x84020),
 }
 EXPECTED = {
-    'eu': '86367c431adb97948396b4ef998bdcf94a70f343',
-    'jp': '8063529d787dad57d1557206577136b64ac72fb6',
+    'eu': '69bd3abeac52731fcc36a4b3a5b6432c716eb9aa',
+    'jp': '766c090fb325ad3528f2d2f59068b0513d87198b',
 }
+
+
+# Verified item classes and actor-deny fields, not item effects or text.
+ARMOR_DENY_MASKS = {
+    29: (0x7F, 0x37), 48: (0x3B, 0x7B), 49: (0x00, 0x40),
+    50: (0x00, 0x40), 51: (0x01, 0x61), 53: (0x21, 0x61),
+    54: (0x21, 0x61), 55: (0x21, 0x61), 58: (0x00, 0x40),
+    62: (0x00, 0x40), 63: (0x00, 0x40), 64: (0x21, 0x61),
+    83: (0x00, 0x40),
+}
+BOW_CLASS_ROWS = (*range(78, 83), *range(84, 89), 91)
+# Soul set prices, checked against the actual unsigned buy/sell routines.
+EQUIPMENT_PRICES = ({16: 40000, 58: 4135, 125: 20000}, {15: 65535})
+
+
+def adjust_equipment_class(rom, armor, weapons):
+    edits = [(armor + row * 16 + 12, stock, improved)
+             for row, (stock, improved) in ARMOR_DENY_MASKS.items()]
+    edits += [(weapons + row * 16 + 8, 0x60, 0x40) for row in BOW_CLASS_ROWS]
+    if any(rom[offset] != stock for offset, stock, _ in edits):
+        raise ValueError('Unexpected regional equipment classes.')
+    for offset, _, improved in edits:
+        rom[offset] = improved
+
+
+def adjust_equipment_prices(rom, equipment):
+    for base, prices in zip(equipment, EQUIPMENT_PRICES, strict=True):
+        for row, price in prices.items():
+            start = base + row * 16 + 9
+            if int.from_bytes(rom[start:start + 2], 'little') != 108:
+                raise ValueError('Unexpected stock equipment price.')
+            rom[start:start + 2] = price.to_bytes(2, 'little')
+
+
+# The localized fusion tables store AP at the same position in each row.
+FUSION_AP = {'eu': (0x2161C2, 0x2162C2, 0x2163C2), 'jp': (0x14EE4E,)}
+
+
+def adjust_fusion_ap(rom, tables):
+    for first in tables:
+        if tuple(rom[first + row * 16] for row in range(4)) != (10, 15, 25, 40):
+            raise ValueError('Unexpected regional fusion AP costs.')
+        for row, cost in enumerate((20, 10, 30)):
+            rom[first + row * 16] = cost
+
+
+ENEMY_TABLE = {'eu': 0x3976D0, 'jp': 0x2B2FBC}
+# Row, field offset, stock bytes, exact Improved 2.2 bytes.
+ENEMY_EDITS = (
+    (26, 16, b"\x11", b"\x22"),
+    (49, 10, b"\x03", b"\x06"),
+    (49, 15, b"\x5f", b"\x7f"),
+    (66, 9, b"\xa0\x0f", b"\x70\x17"),
+    (66, 15, b"\x61", b"\x81"),
+    (76, 10, b"\x05", b"\x0a"),
+    (79, 15, b"\x32\x11\x28", b"\x46\x28\x46"),
+    (81, 15, b"\x78\x64", b"\xb8\x99"),
+    (88, 15, b"\x2a", b"\x54"),
+    (121, 9, b"\x2c\x00", b"\xbc\x02"),
+    (121, 15, b"\x20\x0f\x23", b"\x40\x40\xc3"),
+)
+
+
+def adjust_enemies(rom, table):
+    for row, field, stock, improved in ENEMY_EDITS:
+        offset = table + row * 31 + field
+        end = offset + len(stock)
+        if rom[offset:end] != stock:
+            raise ValueError('Unexpected stock enemy record.')
+        rom[offset:end] = improved
 
 
 def identify(path):
@@ -67,6 +137,10 @@ def regional_preview(stock, region):
 
     adjust(palette, parameters['palette'], 2)
     adjust(equipment, parameters['equipment'], 16, 14)
+    adjust_equipment_class(out, *equipment)
+    adjust_equipment_prices(out, equipment)
+    adjust_fusion_ap(out, FUSION_AP[region])
+    adjust_enemies(out, ENEMY_TABLE[region])
     adjust(growth, parameters['growth'], 7)
 
     xp = bytearray()

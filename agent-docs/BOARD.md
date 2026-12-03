@@ -32,8 +32,10 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   parallel — the board notes it when he does (e.g. Dots on task 5).
 - Progress in 10% steps (simple integers). Statuses: complete / active /
   paused / planned / blocked.
-- A task is complete when its work is on main and verified — a release
-  tag is a separate, user-side step.
+- Merge completed implementation to main once it is safe to integrate.
+  Gemini's gameplay QA follows the merge, on the latest build or release;
+  it is not a prerequisite. Report implementation and QA separately.
+  A release tag remains a separate step.
 - Release policy (user, 2026-12-03): finished features STAGE on main
   without an explicit version number. When enough changes have staged,
   the user cuts ONE release that folds them all in (e.g. tasks 3.7 + 4
@@ -42,7 +44,7 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
 - Before every push or pull, check the current remote ref, local changes,
   and overlapping work on this board or in open PRs. Preserve parallel work.
 - Gemini owns routine QA and playtesting. It checks Drive and the repo on its
-  hourly chime and posts feedback packages to the BOF1R Drive. Muse checks
+  hourly chime and posts a morning feedback package to the BOF1R Drive. Muse checks
   Drive and the board for new feedback, owns the associated fixes, and
   implements other scoped tasks. Muse does not own or run QA.
   Dots checks Drive and GitHub hourly and coordinates the handoffs.
@@ -74,7 +76,7 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
 | 5 | Recomp Menu implementation | complete | 100 | v0.4.1 | Dots | — | Menu merged in [PR #2](https://github.com/Adeelshah001/bof1-Recomp/pull/2); localized menu, version footer and update check merged in [PR #4](https://github.com/Adeelshah001/bof1-Recomp/pull/4). Real Linux visuals verified in all four languages. Implementation is complete and usable as the #5.1 baseline. Gemini owns the available controller/audio QA. Mac hardware coverage is pending, not a blocker for #5.1. |
 | 5.1 | Controller remapping | planned | 0 | — | Muse | 5 (merged; unblocked) | Start from the existing menu on `main`; no need to wait for #5 hardware QA. Review [DWG2Recomp's input mapping](https://github.com/Adeelshah001/DWG2Recomp/blob/main/src/input_config.h) and adapt its functional approach to BOF1R. Add in-game GBA button remapping with saved bindings and reset to defaults. Target PS3, PS4, PS5, Xbox 360, Xbox One, Xbox Series and Switch, with no custom controller glyphs. Have Gemini verify at least six on available real hardware in the running port, including gameplay, menus and saved bindings across relaunch; document Windows, Linux and macOS coverage. Keyboard does not count toward the six. |
 | 6 | Mac port packaging implementation | complete | 100 | v0.4.1 | Dots | 7 | Universal ROM-only package shipped; [build versus hardware coverage](MAC_PORT.md). Mac gameplay and Finder/controller/audio QA remain pending and are not required to stage otherwise ready changes. |
-| 7 | Omni launcher | active | 70 | — | Dots | — | Three isolated profiles, JP level-99 fix and stable update flow merged in PR #4. Linux boots and synthetic upgrade verified. Draft PR #5 has automated coverage for EU/JP equipment, shop prices, fusion AP and eight enemy rows. Gobi's starting stats are staged separately in [draft PR #7](https://github.com/Adeelshah001/bof1-Recomp/pull/7), dependent on #5 and awaiting Gemini QA. Keep #5's current QA build unchanged. Gemini owns live equip/shop and upgrade QA; see the [exact draft QA handoff](OMNI_QA.md#draft-pr-5-handoff-for-gemini). Track CI separately from Mac hardware coverage. |
+| 7 | Omni launcher | active | 70 | — | Dots | — | Three isolated profiles, JP level-99 fix and stable update flow merged in PR #4. Linux boots and synthetic upgrade verified. [PR #5](https://github.com/Adeelshah001/bof1-Recomp/pull/5) landed EU/JP equipment, shop prices, fusion AP and eight enemy rows. Gobi's starting stats are in [PR #7](https://github.com/Adeelshah001/bof1-Recomp/pull/7) pending build checks before integration. Gemini owns post-merge gameplay QA; see the [latest-build checklist](OMNI_QA.md#latest-build-handoff-for-gemini). Track CI separately from Mac hardware coverage. |
 | 8 | Language pipeline | active | 60 | — | Dots | 7 (selector) | Official English, French, German, and Japanese selector and localized menu are on main. EU locales share the same save; cross-region switches load separate saves. Full regional playthroughs remain open. Cross-variant language support and new packs are tracked separately below. |
 | 8.1 | Official languages across all variants | planned | 0 | — | Dots | 8 | Extract and map official text, fonts and localized game art from each supported ROM. Run English, French, German and Japanese on any USA, EU or JP build, without switching gameplay profile or save slot. Verify all 12 combinations. |
 | 8.2 | Faithful localization packs | planned | 0 | — | Dots | 8.1 | Create full dialogue, font, HUD and UI packs for up to 14 of the most widely spoken languages. Verify each pack in the actual game on all three variants. See [scope and reference](#language-expansion-scope). |
