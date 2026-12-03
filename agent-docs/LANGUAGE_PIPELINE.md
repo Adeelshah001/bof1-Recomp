@@ -1,13 +1,13 @@
 # Language pipeline feasibility (#8)
 
-**USA extraction is verified. Official region support is not implemented.**
+**USA, Europe and Japan have verified extraction samples. Official region support is not implemented.**
 The first slice covers text and fonts only, not HUD artwork or portraits.
-The native runtime continues to support its current game profile.
+The shipping BOF1R runtime is still pinned to the Improved USA profile.
 
 ## USA proof
 
-[The extractor](tools/extract_bof1r_language.py) accepts a local stock USA
-or Improved 2.2 USA ROM, raw or a ZIP with one GBA file. It verifies the
+[The extractor](tools/extract_bof1r_language.py) accepts verified stock USA, Improved 2.2 USA, Europe and Japan profiles,
+raw or in a ZIP with one GBA file. It verifies the
 exact SHA-1 and writes outside the repository. It refuses to replace
 existing outputs.
 
@@ -36,21 +36,43 @@ The PNG and JSON contain player-derived game data. Do not commit, upload
 to public CI, or bundle them in releases. Distribute source and verified
 offset profiles only.
 
-## Next slice
+## Initial supported-language inventory (extraction only)
 
-1. Define a tokenized dialogue reader with explicit argument lengths.
-   The name token alone shows why splitting on byte zero is wrong:
-   player-name IDs can contain zero in their operands. Verify line/page
-   breaks, name insertion, and a choice-bearing conversation while
-   the actual game is running, then expand one text bank at a time.
-2. Add a standalone, hash-gated Europe profile for English, French and
-   German. [Normmatt's EU disassembly](https://github.com/Normmatt/bof)
-   and [character map](https://github.com/Normmatt/bof/blob/master/charmap.txt)
-   are research references, not USA offset maps. USA and Europe move by
-   different amounts in different banks. Test unique characters and
-   verify any reuse of asset tables against a clean local European copy.
-3. Profile the Japanese release separately, including its kana/kanji
-   paths. Do not reuse the Latin map: codes overlap. Each supported
-   region requires independent patch/build validation and saves.
-4. Test font widths, wrapping, controls, and names in real visual
-   captures before exposing any language selector in the launcher.
+| Locale | Game ROM | Asset evidence | Ready in shipping Recomp? |
+|---|---|---|---|
+| English (USA) | ABFE Improved 2.2 | Existing runtime plus USA font/menu/story sample | Yes, current default |
+| English (Europe) | ABFX | Original selector, opening dialogue, 1,792 indexed story pointers, shared Latin font | No, separate regional build needed |
+| French (Europe) | ABFX | Original selector, opening dialogue, 1,792 indexed story pointers, accent glyphs | No |
+| German (Europe) | ABFX | Original selector, opening dialogue, 1,792 indexed story pointers, umlaut glyphs | No |
+| Japanese (Japan) | ABFJ | 23 pointer-backed or bounded original menu labels; 60 matching used glyphs | No; kanji and dialogue still pending |
+
+Exact ABFX ROM SHA-1: `fdc7e7b6ab680229dcd159eb4dd7d1967b9e88ee`.
+Exact ABFJ ROM SHA-1: `b09dc97ab42f5e32dc6254d09b0b195295b24932`.
+Both were verified against local copies rather than inferred from filenames.
+
+ABFX yields 85 glyphs, six original language-selector labels and six opening
+dialogue entries per locale. The three story indexes are separate and contain
+1,792 pointers each. ABFJ uses an independent Japanese byte map and font tile
+base. Keep Japanese controls, kanji and mixed-script dialogue out of V1 rather
+than guessing their operand lengths. These are not full script dumps.
+
+## Wiring and selector gates
+
+1. Whole-ROM region profiles are preferable to inserting European or Japanese
+   asset pointers into the USA build. Compile and boot clean ABFX with no
+   USA-only mixer or widescreen hooks. Do not apply the USA Improved patch to
+   ABFX/ABFJ. Test the original ABFX locale screen before mapping a Recomp
+   setting: verify each locale's title/menu, accented dialogue, save/reload,
+   and persistence on relaunch. Keep region-incompatible saves isolated.
+2. Test a separate ABFJ build and script/glyph path. Until validated, Japan is
+   an extraction target, not a player-selectable option.
+3. Add **Language** to the Recomp Menu only once more than one working
+   language is available for the installed game profile; hide unsupported
+   entries. If the native game requires a restart, label that explicitly and
+   never replace another region's save.
+4. Complete the tokenized dialogue reader before adding new languages. Name
+   IDs and other control operands can contain a zero byte. Use
+   [Normmatt's EU disassembly](https://github.com/Normmatt/bof) and
+   [character map](https://github.com/Normmatt/bof/blob/master/charmap.txt)
+   as research references, not as USA or JP offset maps. Verify wrapped text,
+   width, names and choices in the running game before planning expansion.

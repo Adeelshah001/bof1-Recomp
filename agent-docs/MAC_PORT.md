@@ -1,6 +1,11 @@
 # macOS port feasibility (#6)
 
-**Feasible, not yet built or run on a Mac.** This is a host and packaging
+**Apple Silicon compile/link checked; real macOS gameplay not tested.**
+The [first macOS GitHub Actions run](https://github.com/Adeelshah001/bof1-Recomp/actions/runs/47050568492)
+passed using synthetic inputs only. It ran on the isolated
+[`dot/macos-build-check` branch](https://github.com/Adeelshah001/bof1-Recomp/tree/dot/macos-build-check).
+No game files, distribution artifacts, or release were involved.
+ This is a host and packaging
 port, not a new game decompilation. The ROM translation and SDL game code
 stay the same. Start with a native Apple Silicon developer build; validate
 Intel separately before promising two packages or a universal build.
