@@ -54,7 +54,7 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
 | 2 | Auto-update + trimmed package | complete | 100 | v0.3 | Muse | 1 | DWG2-style self-update; Windows ZIP 340→~118 MB |
 | 3 | Native mixer hook | complete | 100 | v0.3.5 | Muse | 2 | BOF-specific native mixer; byte-exact A/B; 82M→0 interpreted insns |
 | 3.7 | v0.3.5 feedback fixes | complete | 100 | v0.4 (folded) | Muse | 3 | On main (7d2f7ac); ships folded into the v0.4 release (no separate v0.3.7 tag). Updater hardening + shared ≤5s offline budget; scroll flash fixed; Quick Save/SRAM statics; mixer wraparound fix |
-| 3.8 | Field frontier mask fix | planned | 0 | — | Muse | 3.7 | Grass sliver + Camlan bar: per-column mask in the framework renderer (see Known open) |
+| 3.8 | Field frontier mask fix | complete | 100 | v0.4 (folded) | Muse | 3.7 | On main 2026-12-03; ships folded into v0.4. Frontier tilemap provider + qualify sample clamp in field_view.h (zero framework edits): grass sliver, Camlan bar and Drogen interior dark bar fixed, pixel-measured on the repro scenes; kill switch GBARECOMP_BOF1R_FIELD_FRONTIER=0 |
 | 4 | Widescreen title screen + in-game menus | complete | 100 | v0.4 | Muse | 3.7 | On main 2026-12-03; title + file select + all menus 284 wide (mirror-continued art, centre 0 px vs native); package v0.4.0 verified + smoke 0 px; tag pending (user) |
 | 4.2 | v0.4 staged feedback fixes | planned | 0 | — | Muse | 3.8 | Gemini's two v0.4-staged packages (3e3c354 unified + ccc4e05) already downloaded from the Drive folder. Muse owns this round: starts when 3.8 lands, then triage + fixes, same pattern as 3.7 |
 | 4.5 | Widescreen scripted battle scenes | planned | 0 | — | Muse | 4 | Wire the 23 scripted-only scenes (looks 85..107) via their 54 scripted call sites; needs a call-site trace |
@@ -78,7 +78,7 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
 - v0.3 (2026-12-02) — auto-update, trimmed ~118 MB package, Gemini
   polish fixes.
 - v0.3.5 (2026-12-02) — native mixer (full-speed pacing), 56D4 heal fix.
-- v0.4 — staged on main (tasks 3.7 + 4 + the title pop-in fix + the
+- v0.4 — staged on main (tasks 3.7 + 3.8 + 4 + the title pop-in fix + the
   v0.3.7-feedback round fixes, plus Omni and the localized Recomp Menu,
   folded into one release per the staging policy); notes on main
   (docs/release-notes.md); tag is the user's step. There is no v0.3.7
@@ -98,16 +98,15 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
 - Battles: 108 authored wide looks + dark variants wired via
   (MAP_ID, script byte) + centre-hash proof; mirror fallback; kill
   switch GBARECOMP_BOF1R_BATTLE_AUTHORED=0.
-- Field: 284-wide view with authored margins; scroll flash fixed in 3.7.
+- Field: 284-wide view with authored margins; scroll flash fixed in 3.7;
+  frontier columns past the streamed edge handled by a read-only
+  tilemap provider (3.8, field_view.h); kill switch
+  GBARECOMP_BOF1R_FIELD_FRONTIER=0.
 - Mixer IWRAM code cannot be healed/baked (runtime-patched slots);
   do NOT declare 0x030054B0 in game.toml and do NOT enable
   GBARECOMP_RAM_OVERLAY_HEAL.
 
 ## Known open
-- Drogen-coast ~6px grass sliver + Camlan courtyard right black bar:
-  the frontier column past the game's streamed edge; in-header vetoes
-  measured worse and were rejected. Real fix = per-column mask in the
-  framework renderer.
 - Trimmed package's edited start_bof1r_recomp.ps1 portable branches
   never ran on real PowerShell — wants one user-side Windows run when
   the next release is cut.

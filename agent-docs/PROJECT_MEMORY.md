@@ -870,3 +870,55 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
 ### Three-region Omni preview
 
 See [Omni QA](OMNI_QA.md) for routing, save boundaries, and the test matrix. Cross-region switches restart into the corresponding game, not a translation of the current ROM. Preserve per-region saves and leave the original game files untouched. Do not claim full Improved parity for Europe or Japan.
+
+**Task 3.8 — field frontier mask fix DONE (2026-12-03, Muse).** The
+grass sliver (Drogen/overworld east coast), the Camlan courtyard right
+black bar + 22px pillarbox snapping, and the Drogen interior dark bar
+all shared one cause: the widescreen view samples tile columns past
+the game's streamed edge (the game streams ~16px past the viewport;
+the 284-wide view reaches 22px), where the layer ring still holds
+stale tiles from the other side of the map (or zeros). Fixed in
+src/field_view.h ONLY — zero framework edits, the earlier claim held:
+- qualify() now clamps the sampled width per side to
+  min(extra, 16) when the fix is on, so unstreamed columns can no
+  longer veto a side (Camlan's east margin stays open through the
+  dialog scene; the 6-frame drop debounce is unchanged).
+- A read-only frontier tilemap provider is installed while in field
+  (gba::g_ws_tilemap_provider + publish_read_only_wide_bg_providers,
+  g_ws_authored_margin_layers = 1, latch rebuilt every frame from
+  live state before render, dropped outside field / in battle /
+  in menus; the provider replicates the WINOUT gate because with
+  authored margins it is the only window gate in the margins).
+  Per layer, judged on the live ring: non-512-wide layers keep the
+  vanilla wrapped entry; sparse layers (<60% window density) keep
+  the streamed band and report frontier columns unavailable
+  (transparent); dense layers keep non-empty band cells, and a
+  frontier cell — or an empty band cell with only empties between
+  it and the frontier — mirror-continues from that row's last
+  streamed column with hflip toggled; an isolated empty band cell
+  with real content beyond it keeps the wrapped entry (genuine
+  transparency). Kill switch for the whole task:
+  GBARECOMP_BOF1R_FIELD_FRONTIER=0 restores the exact pre-3.8
+  behaviour (verified: kill-switch run reproduces the baseline
+  measurements number for number).
+- Two traps found by measurement, do not reintroduce: (1) with
+  sub-tile scroll the window's first tile straddles the west margin
+  (win_col == 0 in the margin) — it is the genuine tile and must
+  KeepWrapped; vetoing it blacked a 6px run at x=16..21 on
+  westward scroll frames. (2) A frontier veto in qualify() alone
+  was already proven worse in 3.7; the provider is what makes the
+  opened margin render real ground instead of ring garbage.
+- Measured on Gemini's repro states (before → after): overworld
+  coast eastward walk far-right-6 green ratio 1.00 → 0.00, black
+  columns 10 → 0, at-rest black 6 → 0; Camlan walk black 10 → 0,
+  courtyard dialog + north-east black 22 → 0 with the dialog centre
+  pixel-identical; Drogen interior (free state) far-right mean
+  (16,16,16) → real interior art; 200-frame eastward walk still
+  0 black-margin frames (3.7 flash fix intact) and its worst right
+  margin black ratio 0.455 → 0.0. Regression stills (title, file
+  select, 7 of 8 menus, battle) pixel-identical to main; field
+  stills differ only inside the two margins. Coverage FULLY_STATIC,
+  0 misses on the standard walk; MinGW syntax pass clean.
+- One interior (Drogen, state_drogen_interior) keeps its closed
+  east side in both builds by design: its streamed band itself is
+  void there, so the side never qualifies — not the frontier bug.

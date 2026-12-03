@@ -1,6 +1,7 @@
 ## Changelog
 - The title screen and all in-game menus are now widescreen
 - Fixed the black margin flash when scrolling on the overworld
+- Fixed the glitched strip at the screen edge when exploring — grass smearing over water, black bars in Camlan and inside Drogen
 - Fixed the title screen's wide margins popping in and out during fades
 - Hardened update checks on offline or flaky connections
 - Fixed the updater keeping the old checksum file after an update, and tool files under preparation/ not updating

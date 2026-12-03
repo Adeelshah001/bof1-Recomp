@@ -15,6 +15,8 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
+#include <cstring>
 
 #include "battle_view.h"
 #include "gba_bus.h"
@@ -92,9 +94,22 @@ inline unsigned band_filled_percent(const std::uint8_t* vram,
 // viewport, so the outer column is empty during essentially EVERY
 // scroll (and often at rest), and closing on it blacked the margin for
 // 191/200 frames of an eastward overworld walk (baseline flash: 5).
-// The ~6px stale sliver at the Drogen coast is the price of showing
-// the strip at all; it cannot be removed from here without a
-// per-column mask in the renderer, which this header does not own.
+// The veto stays rejected. Task 3.8 fixes the sliver per column
+// instead, through the framework's tilemap provider seam (the
+// frontier provider below): qualify() judges a side only on the
+// streamed texels, and the provider repairs the unstreamed columns
+// the renderer would otherwise sample from the wrong side of the
+// tilemap ring.
+
+// Task 3.8 kill switch: GBARECOMP_BOF1R_FIELD_FRONTIER=0 restores the
+// exact pre-3.8 field behaviour (unclamped qualify, no provider).
+inline bool frontier_enabled() {
+    static const bool on = [] {
+        const char* v = std::getenv("GBARECOMP_BOF1R_FIELD_FRONTIER");
+        return !v || std::strcmp(v, "0") != 0;
+    }();
+    return on;
+}
 
 // qualify() result when the frame is not a field scene at all (menu,
 // transition, battle, forced blank): the caller boxes immediately.
@@ -144,6 +159,14 @@ inline unsigned qualify(const gbarecomp::ExtendedViewFrameInfo& frame,
         const bool east_side = s == 1;
         const unsigned extra = east_side ? frame.extra_right : frame.extra_left;
         if (extra == 0) continue;
+        // Task 3.8 (a): judge the side on the texels the game has
+        // actually streamed — it loads ~16px past the viewport, so the
+        // outer ~6px of a 22px strip holds stale ring content or zeros
+        // and must not vote. At Camlan the unstreamed east texels
+        // dragged the strip under 60% and vetoed a margin whose
+        // streamed part was fully loaded (the asymmetric 22px bar).
+        const unsigned sample =
+            frontier_enabled() ? (extra < 16u ? extra : 16u) : extra;
         bool any_full = false, any_torn = false;
         for (unsigned layer = 0; layer < 4; ++layer) {
             if (!(dispcnt & (0x100u << layer))) continue;
@@ -155,9 +178,9 @@ inline unsigned qualify(const gbarecomp::ExtendedViewFrameInfo& frame,
             const unsigned scroll_y = read16(io, 0x12 + layer * 4) & 0x1FFu;
             const int first = east_side
                 ? static_cast<int>(scroll_x + native_width)
-                : static_cast<int>(scroll_x) - static_cast<int>(extra);
+                : static_cast<int>(scroll_x) - static_cast<int>(sample);
             const unsigned pct = band_filled_percent(
-                vram, screenbase, first, scroll_y, extra, size == 3u);
+                vram, screenbase, first, scroll_y, sample, size == 3u);
             if (pct >= 60) { any_full = true; continue; }
             if (pct <= 10) continue;
             const unsigned win = band_filled_percent(
@@ -168,6 +191,226 @@ inline unsigned qualify(const gbarecomp::ExtendedViewFrameInfo& frame,
         if (any_full && !any_torn) sides |= east_side ? east : west;
     }
     return sides;
+}
+
+// ---- Task 3.8 (b): the frontier provider ------------------------------
+// qualify() opens or closes a whole side; it cannot repair individual
+// columns. The defects live in individual columns: the wide view
+// exposes 22px per side but the game streams only ~16px past the
+// viewport, so the outermost ~6px of each margin (east window column
+// 32, west column -3) samples tilemap-ring cells the game has not
+// loaded for this position — stale tiles wrapped from the far side of
+// the ring (the grass sliver over the ocean east of Drogen) or zeros
+// (the black bars at Camlan, on the mainland, in Drogen interiors).
+// This provider is the per-column fix, through the same framework
+// seam battle_view uses (g_ws_tilemap_provider +
+// publish_read_only_wide_bg_providers; zero framework edits):
+//   - Streamed band (east cols 30-31, west cols -2..-1): the live
+//     entry is genuine — KeepWrapped, exactly the pre-3.8 rendering —
+//     unless the cell is a frontier hole (below).
+//   - Frontier (east col >= 32, west col <= -3): never trust the
+//     ring. A dense ground layer mirror-continues its own last
+//     streamed column of that row (hflip toggled, like the battle
+//     mirror fallback); a sparse overlay draws nothing there.
+//   - Frontier hole: a band cell that is empty while every band cell
+//     between it and the frontier is empty too is the streaming
+//     frontier itself — a column the game has not loaded YET — not a
+//     deliberate transparent cell, so it mirror-continues as well.
+//     An isolated empty band cell (real content beyond it) is a
+//     genuine transparent cell and stays wrapped.
+// The mirror reflects per row around that row's last streamed
+// column, so a row whose frontier sits one column earlier still
+// continues seamlessly. Layers that are not 512-wide keep the vanilla
+// wrap (their margins wrap inside their own smaller ring, as before),
+// and a layer the game's own WINOUT disables in the margins stays
+// disabled — with authored margins the provider is the only window
+// gate out there, so it replicates that one gate itself.
+// Kill switch: GBARECOMP_BOF1R_FIELD_FRONTIER=0 (frontier_enabled()).
+
+struct LayerLatch {
+    bool present = false;  // enabled and 512-wide in this frame
+    bool dense = false;    // window density >= 60%: a ground layer
+    bool tall = false;     // 512x512
+    unsigned screenbase = 0;
+    unsigned scroll_x = 0;
+    unsigned scroll_y = 0;
+};
+
+struct ProviderLatch {
+    bool active = false;
+    unsigned shown = 0;  // published sides the provider may paint
+    bool windows_active = false;
+    std::uint16_t winout = 0;
+    const std::uint8_t* vram = nullptr;
+    std::size_t vram_size = 0;
+    LayerLatch layers[4];
+};
+inline ProviderLatch provider_latch;
+
+// Tile entry at ring tile (tx, ty) of a 512-wide layer — the same
+// addressing band_filled_percent uses.
+inline std::uint16_t entry_at(const LayerLatch& layer, const std::uint8_t* vram,
+                              std::size_t vram_size, int tx, int ty) {
+    const unsigned mtx = static_cast<unsigned>(tx) & 63u;
+    const unsigned mty = static_cast<unsigned>(ty) & (layer.tall ? 63u : 31u);
+    const std::size_t off = (layer.screenbase + (mtx >= 32 ? 0x800u : 0u) +
+        (layer.tall && mty >= 32 ? 0x1000u : 0u) +
+        (((mty & 31u) * 32u + (mtx & 31u)) * 2u)) & 0xFFFFu;
+    if (off + 2 > vram_size) return 0;
+    return read16(vram, off);
+}
+
+inline int tilemap_provider(int bg_index, int hw_x, int screen_y,
+                            std::uint16_t* out_entry) {
+    const ProviderLatch& latch = provider_latch;
+    if (!latch.active || !out_entry || bg_index < 0 || bg_index > 3 ||
+        screen_y < 0 || screen_y >= 160 || !latch.vram) {
+        return gba::kWsTilemapUnavailable;
+    }
+    if (hw_x >= 0 && hw_x < static_cast<int>(native_width)) {
+        return gba::kWsTilemapUnavailable;  // in-window: not ours
+    }
+    const bool east_side = hw_x >= static_cast<int>(native_width);
+    if (east_side ? !(latch.shown & east) : !(latch.shown & west)) {
+        return gba::kWsTilemapUnavailable;  // side is pillarboxed
+    }
+    // The game's own margin gate: with windows on, a layer WINOUT
+    // disables outside the window rectangles stays disabled out here.
+    if (latch.windows_active && !(latch.winout & (1u << bg_index))) {
+        return gba::kWsTilemapUnavailable;
+    }
+    const LayerLatch& layer = latch.layers[bg_index];
+    if (!layer.present) return gba::kWsTilemapKeepWrapped;  // vanilla wrap
+    const int origin_tx = static_cast<int>(layer.scroll_x >> 3);
+    const int map_px = static_cast<int>(layer.scroll_x) + hw_x;
+    const int map_tile = map_px >= 0 ? map_px / 8 : -((-map_px + 7) / 8);
+    const int win_col = map_tile - origin_tx;
+    const int row = (static_cast<int>(layer.scroll_y) + screen_y) >> 3;
+    const std::uint8_t* vram = latch.vram;
+    const std::size_t vram_size = latch.vram_size;
+    if (!layer.dense) {
+        // Sparse overlay: streamed band renders as today; past the
+        // frontier it draws nothing instead of wrapped garbage.
+        if (east_side) {
+            return win_col >= 32 ? gba::kWsTilemapUnavailable
+                                 : gba::kWsTilemapKeepWrapped;
+        }
+        return win_col <= -3 ? gba::kWsTilemapUnavailable
+                             : gba::kWsTilemapKeepWrapped;
+    }
+    // Dense ground: mirror-continue around this row's last streamed
+    // column. East frontier f = largest loaded column <= 31; the
+    // mirror of column w across the edge after f is 2f + 1 - w.
+    // West is symmetric (f = smallest loaded column >= -2, mirror
+    // 2f - 1 - w).
+    if (east_side) {
+        if (win_col < 30) return gba::kWsTilemapUnavailable;  // scroll guard
+        if (win_col <= 31 &&
+            entry_at(layer, vram, vram_size, origin_tx + win_col, row) != 0) {
+            return gba::kWsTilemapKeepWrapped;  // genuine streamed cell
+        }
+        int f = -1;
+        for (int c = 31; c >= 24; --c) {
+            if (entry_at(layer, vram, vram_size, origin_tx + c, row) != 0) {
+                f = c;
+                break;
+            }
+        }
+        if (f < 0) return gba::kWsTilemapUnavailable;  // nothing to continue
+        if (win_col <= 31 && f > win_col) {
+            return gba::kWsTilemapKeepWrapped;  // isolated hole: genuine
+        }
+        const int src = 2 * f + 1 - win_col;
+        const std::uint16_t e =
+            entry_at(layer, vram, vram_size, origin_tx + src, row);
+        if ((e & 0x3FFu) == 0) return gba::kWsTilemapUnavailable;
+        *out_entry = static_cast<std::uint16_t>(e ^ 0x0400u);
+        return gba::kWsTilemapReplace;
+    }
+    if (win_col > 0) return gba::kWsTilemapUnavailable;  // scroll guard
+    if (win_col == 0) {
+        // Sub-tile scroll: the window's first tile straddles the
+        // margin boundary — its margin part is the genuine tile.
+        return gba::kWsTilemapKeepWrapped;
+    }
+    if (win_col >= -2 &&
+        entry_at(layer, vram, vram_size, origin_tx + win_col, row) != 0) {
+        return gba::kWsTilemapKeepWrapped;  // genuine streamed cell
+    }
+    int f = 100;
+    for (int c = -2; c <= 5; ++c) {
+        if (entry_at(layer, vram, vram_size, origin_tx + c, row) != 0) {
+            f = c;
+            break;
+        }
+    }
+    if (f == 100) return gba::kWsTilemapUnavailable;
+    if (win_col >= -2 && f < win_col) {
+        return gba::kWsTilemapKeepWrapped;  // isolated hole: genuine
+    }
+    const int src = 2 * f - 1 - win_col;
+    const std::uint16_t e =
+        entry_at(layer, vram, vram_size, origin_tx + src, row);
+    if ((e & 0x3FFu) == 0) return gba::kWsTilemapUnavailable;
+    *out_entry = static_cast<std::uint16_t>(e ^ 0x0400u);
+    return gba::kWsTilemapReplace;
+}
+
+// Snapshot the per-layer facts the provider needs from this frame.
+// Runs in update_field_view right before the frame renders, so the
+// provider sees exactly the state the renderer is about to sample —
+// a restored state therefore re-proves itself on its first frame.
+inline void build_provider_latch(const gbarecomp::ExtendedViewFrameInfo& frame,
+                                 const std::uint8_t* vram,
+                                 std::size_t vram_size, unsigned shown) {
+    ProviderLatch& latch = provider_latch;
+    latch = ProviderLatch{};
+    latch.active = true;
+    latch.shown = shown;
+    latch.vram = vram;
+    latch.vram_size = vram_size;
+    const auto* io = frame.io;
+    const std::uint16_t dispcnt = read16(io, 0x00);
+    latch.windows_active = (dispcnt & 0x6000u) != 0;  // WIN0/WIN1 on
+    latch.winout = read16(io, 0x4A);
+    for (unsigned layer = 0; layer < 4; ++layer) {
+        if (!(dispcnt & (0x100u << layer))) continue;
+        const std::uint16_t cnt = read16(io, 0x08 + layer * 2);
+        const unsigned size = (cnt >> 14) & 3u;
+        if (size != 1u && size != 3u) continue;  // 512-wide only
+        LayerLatch& out = latch.layers[layer];
+        out.present = true;
+        out.tall = size == 3u;
+        out.screenbase = ((cnt >> 8) & 0x1Fu) * 0x800u;
+        out.scroll_x = read16(io, 0x10 + layer * 4) & 0x1FFu;
+        out.scroll_y = read16(io, 0x12 + layer * 4) & 0x1FFu;
+        out.dense = band_filled_percent(vram, out.screenbase,
+                                        static_cast<int>(out.scroll_x),
+                                        out.scroll_y, native_width,
+                                        out.tall) >= 60;
+    }
+}
+
+// Release the provider globals — only if they are still ours (battle
+// and menu install their own the same way and must never be stomped).
+inline void drop_provider() {
+    provider_latch.active = false;
+    if (gba::g_ws_tilemap_provider == &tilemap_provider) {
+        gba::g_ws_tilemap_provider = nullptr;
+        gba::g_ws_authored_margin_layers = 0;
+        gba::clear_read_only_wide_bg_providers();
+    }
+}
+
+inline void install_provider(const gbarecomp::ExtendedViewFrameInfo& frame,
+                             const std::uint8_t* vram, std::size_t vram_size,
+                             unsigned shown) {
+    build_provider_latch(frame, vram, vram_size, shown);
+    if (gba::g_ws_tilemap_provider != &tilemap_provider) {
+        gba::g_ws_tilemap_provider = &tilemap_provider;
+    }
+    gba::g_ws_authored_margin_layers = 1;
+    gba::publish_read_only_wide_bg_providers(nullptr, true);
 }
 
 }  // namespace field_view_v2
@@ -192,6 +435,7 @@ inline void update_field_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
         pending_frames = 0;
         dropping_sides = 0;
         drop_frames = 0;
+        field_view_v2::drop_provider();
     }
 
     // While a battle is latched wide, the battle branch owns the
@@ -202,6 +446,7 @@ inline void update_field_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
         pending_frames = 0;
         dropping_sides = 0;
         drop_frames = 0;
+        field_view_v2::drop_provider();
         gba::g_ws_pillarbox = false;
         gba::g_ws_pillarbox_left = false;
         gba::g_ws_pillarbox_right = false;
@@ -214,6 +459,7 @@ inline void update_field_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
     if (menu_view::update_ui_view(frame)) {
         published_sides = pending_sides = 0;
         pending_frames = 0;
+        field_view_v2::drop_provider();
         gba::g_ws_pillarbox = false;
         gba::g_ws_pillarbox_left = false;
         gba::g_ws_pillarbox_right = false;
@@ -289,6 +535,25 @@ inline void update_field_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
         drop_frames = 0;
     }
     const unsigned shown = published_sides;
+    // Task 3.8 (b): while a field scene has at least one side open,
+    // the frontier provider owns the margin columns (see above). It
+    // is rebuilt from the live frame every frame and dropped the
+    // moment the field no longer owns the screen, so battle/menu
+    // latches and pillarboxed frames never see it.
+    if (field_view_v2::frontier_enabled() && expanded && in_field &&
+        shown != 0) {
+        const auto* bus = gbarecomp::active_bus();
+        const auto view = bus ? bus->vram_read_view()
+                              : std::span<const std::uint8_t>{};
+        if (!view.empty()) {
+            field_view_v2::install_provider(*frame, view.data(),
+                                              view.size(), shown);
+        } else {
+            field_view_v2::drop_provider();
+        }
+    } else {
+        field_view_v2::drop_provider();
+    }
     gba::g_ws_pillarbox = expanded && shown == 0;
     gba::g_ws_pillarbox_left = expanded && !(shown & field_view_v2::west);
     gba::g_ws_pillarbox_right = expanded && !(shown & field_view_v2::east);
