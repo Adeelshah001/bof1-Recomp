@@ -37,6 +37,9 @@ target_include_directories(gbarecomp_game PRIVATE
     "${GBARECOMP_ROOT}/src/armv4t" "${GBARECOMP_ROOT}/src/gba")
 if(MSVC)
     target_compile_options(gbarecomp_game PRIVATE /O2 /bigobj)
+elseif(WIN32 AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    # Avoid heavy optimization on ROM-generated code, but guest tail transfers must remain jumps.
+    target_compile_options(gbarecomp_game PRIVATE "$<$<CONFIG:Release>:-O1;-foptimize-sibling-calls>")
 endif()
 
 if(WIN32)

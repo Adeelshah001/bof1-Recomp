@@ -31,6 +31,7 @@ constexpr COLORREF kCream = RGB(255, 239, 219);
 constexpr COLORREF kMuted = RGB(209, 175, 160);
 constexpr UINT kProgress = WM_APP + 1;
 constexpr UINT kFinished = WM_APP + 2;
+constexpr UINT kCompiling = WM_APP + 3;
 constexpr int kAction = 100;
 constexpr int kBar = 101;
 constexpr int kAssetCount = 4;
@@ -58,10 +59,13 @@ struct Window {
     fs::path root, dropped_rom;
     int dpi = 96, progress = 0;
     bool building = false, ready = false, omni = false;
+    HANDLE build_job{};
+    bool compiling = false, cancelling = false, close_after_cancel = false;
     std::wstring omni_arguments;
 };
 
 Window ui;
+enum BuildResult { Failed, Succeeded, Cancelled };
 
 fs::path ExePath() {
     std::wstring path(32768, L'\0');
@@ -121,9 +125,73 @@ bool HasAsset(int index) {
 }
 
 bool Spawn(const fs::path& program, std::wstring command, const fs::path& cwd,
-           STARTUPINFOW& startup, PROCESS_INFORMATION& process, bool inherit = false) {
+            STARTUPINFOW& startup, PROCESS_INFORMATION& process, bool inherit = false) {
     return CreateProcessW(program.c_str(), command.data(), nullptr, nullptr, inherit,
                           CREATE_NO_WINDOW, nullptr, cwd.c_str(), &startup, &process);
+}
+
+std::wstring CompileJobName(DWORD pid) {
+    return L"Local\\BOF1R.Compile." + std::to_wstring(pid);
+}
+
+void BuildMarker(const char* text) {
+    DWORD ignored{};
+    WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), text, static_cast<DWORD>(std::strlen(text)), &ignored, nullptr);
+}
+
+// Run only the native compilation in the job. The PowerShell setup, updater
+// and launched game are not its members and are never killed by Cancel.
+int RunCompileJob(const wchar_t* arguments) {
+    wchar_t* command{};
+    const auto owner_value = std::wcstoull(arguments, &command, 10);
+    if (!owner_value || command == arguments || *command != L' ') return 1;
+    while (*command == L' ') ++command;
+    if (!*command) return 1;
+    DWORD owner_pid{};
+    GetWindowThreadProcessId(reinterpret_cast<HWND>(static_cast<std::uintptr_t>(owner_value)), &owner_pid);
+    if (!owner_pid) return 1;
+    const HANDLE job = OpenJobObjectW(JOB_OBJECT_ASSIGN_PROCESS, FALSE, CompileJobName(owner_pid).c_str());
+    if (!job) {
+        BuildMarker("Could not open the launcher compilation job.\n");
+        return 1;
+    }
+
+    STARTUPINFOW startup{sizeof(startup)};
+    startup.dwFlags = STARTF_USESTDHANDLES;
+    startup.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
+    startup.hStdOutput = GetStdHandle(STD_OUTPUT_HANDLE);
+    startup.hStdError = GetStdHandle(STD_ERROR_HANDLE);
+    PROCESS_INFORMATION process{};
+    std::wstring mutable_command(command);
+    // Prefer foreground applications without taking away idle compile capacity.
+    const bool started = CreateProcessW(nullptr, mutable_command.data(), nullptr, nullptr, TRUE,
+        CREATE_NO_WINDOW | CREATE_SUSPENDED | BELOW_NORMAL_PRIORITY_CLASS, nullptr, nullptr, &startup, &process);
+    const bool assigned = started && AssignProcessToJobObject(job, process.hProcess);
+    CloseHandle(job);  // The launcher remains the sole owner of the kill-on-close handle.
+    if (!assigned) {
+        BuildMarker("Could not put CMake in the launcher compilation job.\n");
+        if (started) {
+            TerminateProcess(process.hProcess, 1);
+            WaitForSingleObject(process.hProcess, INFINITE);
+            CloseHandle(process.hThread);
+            CloseHandle(process.hProcess);
+        }
+        return 1;
+    }
+
+    if (ResumeThread(process.hThread) == static_cast<DWORD>(-1)) {
+        BuildMarker("Could not resume the isolated CMake process.\n");
+        TerminateProcess(process.hProcess, 1);
+    } else {
+        BuildMarker("\n##COMPILE_ACTIVE\n");
+    }
+    CloseHandle(process.hThread);
+    DWORD code = 1;
+    if (WaitForSingleObject(process.hProcess, INFINITE) == WAIT_OBJECT_0)
+        GetExitCodeProcess(process.hProcess, &code);
+    CloseHandle(process.hProcess);
+    BuildMarker("\n##COMPILE_INACTIVE\n");
+    return static_cast<int>(code);
 }
 
 void Error(const std::wstring& message) {
@@ -239,15 +307,38 @@ void Build(const fs::path& root, const fs::path& rom) {
     int low = 0, high = 0, progress = 0;
     std::string pending, line;
     char buffer[4096];
-    DWORD got = 0;
-    while (ReadFile(read, buffer, sizeof(buffer), &got, nullptr) && got) {
+    bool shell_exited = false;
+    DWORD final_output = 0;
+    for (;;) {
+        const bool just_exited = !shell_exited && WaitForSingleObject(process.hProcess, 0) == WAIT_OBJECT_0;
+        DWORD available{};
+        if (!PeekNamedPipe(read, nullptr, 0, nullptr, &available, nullptr)) break;
+        if (just_exited) {
+            shell_exited = true;
+            final_output = available;
+        }
+        if (shell_exited) available = std::min(available, final_output);
+        if (!available) {
+            if (shell_exited) break;
+            // A launched game can keep an inherited pipe open after PowerShell exits.
+            if (WaitForSingleObject(process.hProcess, 50) == WAIT_FAILED) break;
+            continue;
+        }
+        DWORD got{};
+        if (!ReadFile(read, buffer, std::min(available, static_cast<DWORD>(sizeof(buffer))), &got, nullptr) || !got) break;
+        if (shell_exited) final_output -= got;
         log.write(buffer, got);
+        log.flush();
         pending.append(buffer, got);
         std::size_t newline;
         while ((newline = pending.find('\n')) != std::string::npos) {
             line = pending.substr(0, newline);
             pending.erase(0, newline + 1);
             if (!line.empty() && line.back() == '\r') line.pop_back();
+            if (line == "##COMPILE_ACTIVE" || line == "##COMPILE_INACTIVE") {
+                PostMessageW(ui.handle, kCompiling, line == "##COMPILE_ACTIVE", 0);
+                continue;
+            }
             char label[128]{};
             int first = 0, last = 0;
             int step = 0, total = 0;
@@ -272,12 +363,17 @@ void Build(const fs::path& root, const fs::path& rom) {
     }
     CloseHandle(read);
     DWORD code = 1;
-    WaitForSingleObject(process.hProcess, INFINITE);
-    GetExitCodeProcess(process.hProcess, &code);
+    if (WaitForSingleObject(process.hProcess, INFINITE) == WAIT_OBJECT_0)
+        GetExitCodeProcess(process.hProcess, &code);
     CloseHandle(process.hProcess);
+    if (code == ERROR_CANCELLED) {
+        log << "\nBuild canceled.\n";
+        Post(kFinished, Cancelled, L"Build canceled. Retry when you’re ready.");
+        return;
+    }
     bool success = code == 0 && (ui.omni || (FileExists(Stage(root) / L"BOF1R.exe") &&
-                   FileExists(root / L"SDL2.dll")));
-    Post(kFinished, success, success ? L"The game is ready to install." :
+                    FileExists(root / L"SDL2.dll")));
+    Post(kFinished, success ? Succeeded : Failed, success ? L"The game is ready to install." :
          L"Setup failed. See LocalBuild\\setup.log, then retry.");
 }
 
@@ -339,8 +435,23 @@ void PickMissingFiles() {
     }
 }
 
+void CancelCompile(bool close_after_cancel) {
+    if (!ui.compiling || ui.cancelling) return;
+    if (!TerminateJobObject(ui.build_job, ERROR_CANCELLED)) {
+        Error(L"Could not cancel the build. Setup will keep running.");
+        return;
+    }
+    ui.cancelling = true;
+    ui.close_after_cancel = close_after_cancel;
+    EnableWindow(ui.action, FALSE);
+    SetWindowTextW(ui.status, L"Stopping the build...");
+}
+
 void OnAction() {
-    if (ui.building) return;
+    if (ui.building) {
+        CancelCompile(false);
+        return;
+    }
     if (ui.ready) {
         if (ScheduleInstall(true)) DestroyWindow(ui.handle);
         else Error(L"Could not start the installer. The setup executable is still available.");
@@ -363,6 +474,20 @@ void OnAction() {
     if (error) {
         Error(L"Could not create LocalBuild. Check permissions for this project folder.");
         return;
+    }
+    if (ui.omni) {
+        SetLastError(ERROR_SUCCESS);
+        ui.build_job = CreateJobObjectW(nullptr, CompileJobName(GetCurrentProcessId()).c_str());
+        const DWORD job_error = GetLastError();
+        JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{};
+        limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        if (!ui.build_job || job_error == ERROR_ALREADY_EXISTS ||
+            !SetInformationJobObject(ui.build_job, JobObjectExtendedLimitInformation, &limits, sizeof(limits))) {
+            if (ui.build_job) CloseHandle(ui.build_job);
+            ui.build_job = nullptr;
+            Error(L"Could not reserve a safe compilation job.");
+            return;
+        }
     }
     SetWindowTextW(ui.caption, L"Installing...");
     SetWindowTextW(ui.status, L"Verifying game files and preparing the build...");
@@ -421,26 +546,48 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wp, LPARAM lp) {
             return 0;
         case kProgress: {
             std::unique_ptr<std::wstring> status(reinterpret_cast<std::wstring*>(lp));
+            if (ui.cancelling) return 0;
             SetProgress(static_cast<int>(wp));
             if (!status->empty()) SetWindowTextW(ui.status, status->c_str());
             return 0;
         }
+        case kCompiling:
+            ui.compiling = wp && ui.build_job;
+            if (ui.compiling && !ui.cancelling) {
+                SetWindowTextW(ui.action, L"Cancel build");
+                ShowWindow(ui.action, SW_SHOW);
+                EnableWindow(ui.action, TRUE);
+                SetFocus(ui.action);
+            } else {
+                EnableWindow(ui.action, FALSE);
+                ShowWindow(ui.action, SW_HIDE);
+            }
+            return 0;
         case kFinished: {
             std::unique_ptr<std::wstring> status(reinterpret_cast<std::wstring*>(lp));
+            if (ui.build_job) CloseHandle(ui.build_job);
+            ui.build_job = nullptr;
+            ui.compiling = ui.cancelling = false;
             ui.building = false;
-            ui.ready = wp != 0;
+            ui.ready = wp == Succeeded;
+            if (wp == Cancelled && ui.close_after_cancel) {
+                DestroyWindow(window);
+                return 0;
+            }
+            ui.close_after_cancel = false;
             if (ui.omni && ui.ready) {
                 DestroyWindow(window);
                 return 0;
             }
             if (ui.ready) SetProgress(100);
-            SetWindowTextW(ui.caption, ui.ready ? L"Setup complete" : L"Setup interrupted");
+            SetWindowTextW(ui.caption, ui.ready ? L"Setup complete" :
+                wp == Cancelled ? L"Build canceled" : L"Setup interrupted");
             SetWindowTextW(ui.status, status->c_str());
             SetWindowTextW(ui.action, ui.ready ? L"Install & play" : L"Retry");
             ShowWindow(ui.action, SW_SHOW);
             EnableWindow(ui.action, TRUE);
             SetFocus(ui.action);
-            if (UpdatePending()) {
+            if (wp != Cancelled && UpdatePending()) {
                 ClearUpdatePending();
                 if (ui.ready && ScheduleInstall(true)) DestroyWindow(ui.handle);
             }
@@ -448,7 +595,9 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wp, LPARAM lp) {
         }
         case WM_CLOSE:
             if (ui.building) {
-                SetWindowTextW(ui.status, L"Wait for the current build to finish.");
+                if (ui.compiling && !ui.cancelling) CancelCompile(true);
+                else if (ui.cancelling) ui.close_after_cancel = true;
+                else SetWindowTextW(ui.status, L"Setup is preparing or finalizing files.");
             } else if (!ui.ready || ScheduleInstall(false)) {
                 DestroyWindow(window);
             } else {
@@ -465,6 +614,9 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wp, LPARAM lp) {
 }  // namespace
 
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR arguments, int show) {
+    constexpr wchar_t compile_job[] = L"--compile-job ";
+    if (std::wcsncmp(arguments, compile_job, std::size(compile_job) - 1) == 0)
+        return RunCompileJob(arguments + std::size(compile_job) - 1);
     fs::path executable = ExePath();
     if (std::wcsncmp(arguments, L"--install ", 10) == 0) return InstallGame(executable, arguments);
     if (executable.empty()) return 1;

@@ -64,6 +64,14 @@ function Invoke-Checked($Program, [string[]]$Arguments) {
     if ($LASTEXITCODE -ne 0) { throw "$Program exited with code $LASTEXITCODE." }
 }
 
+function Invoke-PlayerBuild($Cmake, [string[]]$Arguments, [long]$Owner) {
+    if (-not $Owner) { Invoke-Checked $Cmake $Arguments; return }
+    # Only the interruptible build joins the GUI's job, never setup, the updater, or the game.
+    & (Join-Path $root 'BOF1R.exe') --compile-job $Owner $Cmake @Arguments | ForEach-Object { $_ }
+    if ($LASTEXITCODE -eq 1223) { exit 1223 }
+    if ($LASTEXITCODE -ne 0) { throw "$Cmake exited with code $LASTEXITCODE." }
+}
+
 function Assert-Hash($Path, $Expected, $Algorithm = 'SHA1') {
     if ((Get-FileHash -LiteralPath $Path -Algorithm $Algorithm).Hash -ne $Expected) {
         throw "Unexpected $Algorithm for $Path. Expected $Expected."
@@ -231,7 +239,8 @@ if ($OmniLaunch) {
         $game = Join-Path $selectedProfile 'BOF1R-game.exe'
         if (-not (Test-Path -LiteralPath $game -PathType Leaf) -or
             -not (Test-Path -LiteralPath (Join-Path $selectedProfile 'game.toml') -PathType Leaf)) {
-            & $PSCommandPath -OmniBuild -Region $Region -RomPath $RomPath
+            & $PSCommandPath -OmniBuild -Region $Region -RomPath $RomPath -OmniOwner $OmniOwner
+            if ($LASTEXITCODE -eq 1223) { exit 1223 }
         }
         $env:BOF1R_OMNI_ROOT = $root
         $env:BOF1R_OMNI_APP = $root
@@ -573,7 +582,8 @@ if ($FastBuild) { Write-Output '##PHASE 28 Configuring' } else { Write-Output '#
 Invoke-Checked $cmake (@('-S', $root, '-B', $build, '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release',
     '-DCMAKE_TRY_COMPILE_CONFIGURATION=Release', "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=$buildOutput") + $configureOptions)
 if ($FastBuild) { Write-Output '##PHASE 32-92 Building' } else { Write-Output '##PHASE 68-94 Building' }
-Invoke-Checked $cmake @('--build', $build, '--target', 'BOF1R', '--parallel', '4')
+$buildOwner = if ($portable -and $OmniBuild) { $OmniOwner } else { 0 }
+Invoke-PlayerBuild $cmake @('--build', $build, '--target', 'BOF1R', '--parallel', '4') $buildOwner
 Write-Output '##PHASE 94 Built'
 
 New-Item -ItemType Directory -Force (Join-Path $overlay 'include') | Out-Null

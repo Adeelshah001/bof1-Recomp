@@ -1,0 +1,157 @@
+name: Windows cold compile benchmark
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate:
+        description: Candidate optimization for generated C++ only
+        type: choice
+        options: [O1, Og, O2]
+        default: O1
+  pull_request:
+    paths:
+      - '.github/workflows/launcher-compile-bench.yml'
+      - 'scripts/bench-windows-codegen-build.py'
+      - 'scripts/check-windows-build-cancel.ps1'
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    env:
+      BOF1R_BENCH_ROOT: ${{ runner.temp }}/bof1r-cold-compile
+      BOF1R_BENCH_CANDIDATE: ${{ inputs.candidate || 'O1' }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Package Windows and generate four synthetic Thumb shards
+        shell: pwsh
+        run: |
+          @'
+          from pathlib import Path
+          import runpy
+          import subprocess
+          import sys
+          import zipfile
+          
+          import hashlib
+          import struct
+          
+          def synthetic_cart(dest):
+              data = bytearray(struct.pack("<I", 0xE12FFF1E))  # ARM reset entry: BX LR
+              functions = []
+              base = 0x08000000
+              for function in range(160):
+                  functions.append(f'[[extra_func]]\naddr = {base + len(data)}\nmode = "thumb"\n')
+                  for block in range(64):
+                      offset = ((block + function * 131) & 31) << 6
+                      mix = (block * 37 + function * 59) & 0xFF
+                      # LDR, EORS, ADDS, CMP, ADCS, ORRS, STR, ADDS.
+                      data.extend(struct.pack("<8H", 0x6820 | offset, 0x4048, 0x3000 | mix,
+                                              0x2800 | (mix ^ 0xA5), 0x4148, 0x4310,
+                                              0x6020 | offset, 0x3101))
+                  data.extend(struct.pack("<H", 0x4770))  # BX LR
+              cart = dest / "synthetic cart.gba"
+              cart.write_bytes(data)
+              config = dest / "synthetic cart.toml"
+              config.write_text(
+                  f'[program]\nname = "Public compile fixture"\nid = "compile_fixture"\n'
+                  f'size = {len(data)}\nload_address = {base}\nentry_pc = {base}\ncodegen_shards = 4\n'
+                  f'[identity]\nsha1 = "{hashlib.sha1(data).hexdigest()}"\n' + "\n".join(functions),
+                  encoding="ascii",
+              )
+              return cart, config
+          
+          work = Path(sys.argv[1]).resolve()
+          work.mkdir()
+          cache = work / "downloads"
+          cache.mkdir()
+          packager = runpy.run_path("scripts/package-release.py")
+          # Bootstrap the package launcher with the verified WinLibs compiler. Its temporary root has no spaces.
+          compiler_zip, = packager["fetch_tools"](cache, packager["WIN_TOOLS"][2:3])
+          bootstrap = work / "bootstrap"
+          bootstrap.mkdir()
+          subprocess.run(["tar.exe", "-xf", str(compiler_zip), "-C", str(bootstrap)], check=True)
+          build_dir = work / "package build"
+          build_dir.mkdir()
+          packager["assemble"]("windows", "v0.0-compile-bench", build_dir, cache,
+                               str(bootstrap / "mingw64/bin/g++.exe"), None, None)
+          archive, = build_dir.glob("*.zip")
+          unpacked = work / "unpacked with spaces"
+          with zipfile.ZipFile(archive) as source:
+              source.extractall(unpacked)
+          install = unpacked / "Breath of Fire Recomp"
+          profile = install / "LocalBuild/profiles/usa"
+          profile.mkdir(parents=True)
+          cart, config = synthetic_cart(profile)
+          prep = install / "preparation"
+          recompiled = profile / "recompiled"
+          cache_script = install / "scripts/cache-codegen.py"
+          cli_zip = prep / "gbarecomp-cli-windows-x86_64.zip"
+          cli = profile / "verified cli"
+          subprocess.run([sys.executable, str(cache_script), "cli", str(cli_zip), str(cli)], check=True)
+          core = cli / "_internal/gba_recompile-core.exe"
+          for kind, source, settings, output in (
+              ("rom", cart, config, recompiled / "generated"),
+              ("bios", prep / "open-gba-bios.bin", prep / "open_bios.reference.toml", recompiled / "bios"),
+          ):
+              subprocess.run([sys.executable, str(cache_script), kind, str(source), str(output),
+                              "--tool", str(core), "--config", str(settings), "--runtime", str(cli_zip)], check=True)
+          
+          '@ | python - $env:BOF1R_BENCH_ROOT
+
+      - name: Verify cancellation of a disposable setup build
+        shell: powershell
+        run: |
+          $launcher = Join-Path $env:BOF1R_BENCH_ROOT 'unpacked with spaces/Breath of Fire Recomp/BOF1R.exe'
+          .\scripts\check-windows-build-cancel.ps1 -Launcher $launcher
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BOF1R-build-cancel
+          path: ${{ runner.temp }}/bof1r-build-cancel.png
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Configure the shipped tools like game setup
+        shell: powershell
+        run: |
+          $install = Join-Path $env:BOF1R_BENCH_ROOT 'unpacked with spaces/Breath of Fire Recomp'
+          $prep = Join-Path $install 'preparation'
+          $localBuild = Join-Path $install 'LocalBuild'
+          $fixture = Join-Path $localBuild 'profiles/usa'
+          $output = Join-Path $fixture 'recompiled'
+          $overlay = Join-Path $install 'overlay_toolchain'
+          New-Item -ItemType Directory -Path $overlay | Out-Null
+          Copy-Item -LiteralPath (Join-Path $prep 'mingw64') -Destination $overlay -Recurse
+          Copy-Item -LiteralPath (Join-Path $prep 'SDL2-2.32.10') -Destination $localBuild -Recurse
+          $ast = [System.Management.Automation.Language.Parser]::ParseFile(
+            (Join-Path $install 'start_bof1r_recomp.ps1'), [ref]$null, [ref]$null)
+          foreach ($name in 'Invoke-Checked', 'Repair-WinLibsManifestSpec') {
+            $fn = $ast.Find({ param($node)
+              $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name
+            }, $false)
+            . ([scriptblock]::Create($fn.Extent.Text))
+          }
+          $compiler = Join-Path $overlay 'mingw64/bin'
+          Repair-WinLibsManifestSpec $compiler
+          $resourceCompiler = (Join-Path $compiler 'windres.exe').Replace('\', '/')
+          Invoke-Checked (Join-Path $prep 'cmake/bin/cmake.exe') @(
+            '-S', $install, '-B', (Join-Path $fixture 'build'), '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release',
+            '-DCMAKE_TRY_COMPILE_CONFIGURATION=Release', '-DBOF1R_OMNI_REGION=usa',
+            "-DBOF1R_RECOMP_OUTPUT=$output", "-DGBARECOMP_GENERATED_BIOS_DIR=$output/bios",
+            "-DGBARECOMP_ROOT=$prep/gbarecomp", "-DCMAKE_MAKE_PROGRAM=$prep/ninja.exe",
+            "-DCMAKE_C_COMPILER=$compiler/gcc.exe", "-DCMAKE_CXX_COMPILER=$compiler/g++.exe",
+            "-DCMAKE_RC_COMPILER:FILEPATH=$resourceCompiler", '-DCMAKE_EXE_LINKER_FLAGS=-static')
+
+      - name: Compare native fresh-object compile and link times
+        shell: pwsh
+        run: |
+          $install = Join-Path $env:BOF1R_BENCH_ROOT 'unpacked with spaces/Breath of Fire Recomp'
+          & (Join-Path $install 'preparation/python/python.exe') scripts/bench-windows-codegen-build.py (Join-Path $install 'LocalBuild/profiles/usa/build') --candidate $env:BOF1R_BENCH_CANDIDATE --jobs 4
