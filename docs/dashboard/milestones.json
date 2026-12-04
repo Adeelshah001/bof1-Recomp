@@ -106,7 +106,7 @@
       "version": null
     },
     {
-      "detail": "Ready for merge: PR #27 restores EU field/battle colors and six EU/JP recruitment records. Both exact ROM preparations, Linux package, and all revised Windows/Linux/macOS CI passed; save paths and legacy identities are retained. The incomplete Japanese palette was removed and remains separate. The flea-market PR #28 is next after #27. Full regional parity, real Windows upgrade, and Mac gameplay remain open. No release.",
+      "detail": "Merged PR #27: EU field/battle palette and six EU/JP recruitment records. Exact ROM preparation and Windows/Linux/macOS CI passed. Saves and legacy identities are retained. The incorrect one-bank Japanese palette is excluded; Astra is verifying a scene-specific fix. Separately staged PR #28 ports flea-market offers; 504 selector checks passed, live purchases pending. Full regional parity, native Windows upgrade and Mac gameplay remain open. Not released.",
       "id": "7.2",
       "progress": 10,
       "status": "active",
@@ -230,5 +230,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T17:02:46.318Z"
+  "updatedAt": "2026-12-04T17:03:25.261Z"
 }
