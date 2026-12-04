@@ -70,6 +70,44 @@ def download(address, limit, path=None):
 
 # Keep the scratch test files so a failure can be inspected.
 root = Path(tempfile.mkdtemp(prefix="bof1r-update-fixture-"))
+publish = api["publish_activation_file"]
+source, target_file = root / "staged-activation.json", root / "active-activation.json"
+source.write_bytes(b"next")
+def windows_rename(src, dst):
+    if dst.exists():
+        raise FileExistsError(dst)
+    src.rename(dst)
+
+for code in (1, 50):
+    unsupported = OSError("hard links not supported")
+    unsupported.winerror = code
+    windows = Mock(name="windows_os", link=Mock(side_effect=unsupported), rename=Mock(side_effect=windows_rename))
+    windows.name = "nt"
+    destination = target_file.with_suffix(f".{code}.json")
+    with patch.dict(publish.__globals__, os=windows):
+        publish(source, destination)
+        assert destination.read_bytes() == b"next"
+        source.write_bytes(b"retry")
+        try:
+            publish(source, destination)
+        except FileExistsError:
+            assert destination.read_bytes() == b"next"
+            assert source.read_bytes() == b"retry"
+        else:
+            raise AssertionError("Activation overwrote an existing receipt")
+    # Restore only the scratch fixture for the other error case.
+    source.write_bytes(b"next")
+
+windows.link.side_effect = FileExistsError(target_file)
+windows.rename.reset_mock()
+with patch.dict(publish.__globals__, os=windows):
+    try:
+        publish(source, target_file)
+    except FileExistsError:
+        windows.rename.assert_not_called()
+    else:
+        raise AssertionError("Hard-link collision was not propagated")
+
 stage = api["stage_zip"]
 patch_name = api["IMPROVED_PATCH"]
 synthetic = b"x" * api["IMPROVED_SIZE"]

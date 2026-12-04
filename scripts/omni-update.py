@@ -355,6 +355,16 @@ def prepare_activation(root, region, source_rom=None):
         return fallback
 
 
+def publish_activation_file(source, destination):
+    try:
+        os.link(source, destination)
+    except OSError as error:
+        # FAT/exFAT can reject hard links. Windows rename on this volume never clobbers.
+        if os.name != "nt" or getattr(error, "winerror", None) not in (1, 50):
+            raise
+        os.rename(source, destination)
+
+
 def activate(root, region, source_rom, profile, suffix, target, receipt, tag, ready):
     work = root / "LocalBuild/update/omni"
     _, archive, expected = prepared_package(root, receipt, target[0], tag)
@@ -423,17 +433,17 @@ def activate(root, region, source_rom, profile, suffix, target, receipt, tag, re
                     resolved = new_profile / relative
                 lines[i] = "path = " + json.dumps(resolved.as_posix(), ensure_ascii=False)
         # The existing game and its save/config/mod directories are never replaced. Publish
-        # the new executable last; profiles with any interrupted staging are not selected.
+        # the activation receipt last; profiles with any interrupted staging are not selected.
         with (verified.parent / "active-profile-config").open("x", encoding="utf-8") as output:
             output.write("\n".join(lines) + "\n")
         token = verified.parent.name.rsplit("-", 1)[-1]
         binary = profile / f"BOF1R-game-{tag}-{token}{suffix}"
         config = profile / f"game-{tag}-{token}.toml"
-        os.link(verified.parent / "active-profile-config", config)
-        os.link(game, binary)
+        publish_activation_file(verified.parent / "active-profile-config", config)
+        publish_activation_file(game, binary)
         with (verified.parent / "activation.json").open("x", encoding="utf-8") as output:
             json.dump({"app": str(verified), "exe": str(binary), "config": str(config)}, output)
-        os.link(verified.parent / "activation.json", profile / f"active-{tag}.json")
+        publish_activation_file(verified.parent / "activation.json", profile / f"active-{tag}.json")
         return verified, binary, config
 
 if __name__ == "__main__":
