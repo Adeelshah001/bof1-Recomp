@@ -80,7 +80,7 @@ def main():
     settings = ["CMAKE_MAKE_PROGRAM", "CMAKE_CXX_COMPILER", "CMAKE_C_COMPILER",
                 "CMAKE_RC_COMPILER", "CMAKE_EXE_LINKER_FLAGS", "SDL2_INCLUDE_DIR", "SDL2_LIBRARY"]
     subprocess.run([cmake, "-S", str(ROOT / "tests/fixtures/one-toolchain"), "-B", str(build),
-                    "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", f"-DGBARECOMP_ROOT={engine}",
+                    "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", f"-DGBARECOMP_ROOT={engine.as_posix()}",
                     *[f"-D{key}={ref[key]}" for key in settings if key in ref]], check=True, timeout=60)
     subprocess.run([cmake, "--build", str(build), "--target", "one-toolchain-probe", "--parallel", "4"],
                    check=True, timeout=300)
