@@ -42,6 +42,41 @@ elseif(WIN32 AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     target_compile_options(gbarecomp_game PRIVATE "$<$<CONFIG:Release>:-O1;-foptimize-sibling-calls>")
 endif()
 
+# Opt-in only. A changed generator may compile successfully with subtly different behavior.
+set(BOF1R_COMPACT_GUEST_PYTHON "" CACHE FILEPATH "Python for optional generated instruction factoring")
+if(BOF1R_COMPACT_GUEST_PYTHON)
+    if(NOT CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang|AppleClang)$")
+        message(FATAL_ERROR "Compact guest code currently requires GCC or Clang")
+    endif()
+    set(guest_wrapper "${CMAKE_CURRENT_SOURCE_DIR}/scripts/compile-guest.py")
+    set(pin_args --pinned-emitter "${GBARECOMP_ROOT}")
+    file(GLOB pinned_emitter_files CONFIGURE_DEPENDS
+        "${GBARECOMP_ROOT}/src/recompile/*.h" "${GBARECOMP_ROOT}/src/recompile/*.cpp"
+        "${GBARECOMP_ROOT}/src/armv4t/*.h" "${GBARECOMP_ROOT}/src/armv4t/*.cpp"
+        "${GBARECOMP_ROOT}/external/arm-recomp-core/profiles/armv4t_gba/*.h"
+        "${GBARECOMP_ROOT}/external/arm-recomp-core/profiles/armv4t_gba/*.cpp")
+    if(WIN32)
+        set(receipt "${RECOMP_OUTPUT}/.generated-bof1r-cache.json")
+        list(APPEND pin_args "${receipt}")
+        if(EXISTS "${receipt}")
+            list(APPEND pinned_emitter_files "${receipt}")
+        endif()
+    endif()
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${guest_wrapper}" ${pinned_emitter_files})
+    execute_process(COMMAND "${BOF1R_COMPACT_GUEST_PYTHON}" "${guest_wrapper}" ${pin_args}
+        RESULT_VARIABLE known_emitter)
+    if(known_emitter STREQUAL "0")
+        if(NOT (WIN32 AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU"))
+            target_compile_options(gbarecomp_game PRIVATE "$<$<CONFIG:Release>:-O1;-foptimize-sibling-calls>")
+        endif()
+        set_property(TARGET gbarecomp_game PROPERTY CXX_COMPILER_LAUNCHER
+            "${BOF1R_COMPACT_GUEST_PYTHON};${guest_wrapper}")
+        set_source_files_properties(${game_sources} PROPERTIES OBJECT_DEPENDS "${guest_wrapper}")
+    else()
+        message(WARNING "Unrecognized guest code generator; compiling its original output without factoring")
+    endif()
+endif()
+
 if(WIN32)
     add_executable(BOF1R WIN32 src/main.cpp)
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/icon.ico")

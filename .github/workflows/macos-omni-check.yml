@@ -1,4 +1,4 @@
-name: macOS Omni verification
+name: macOS and Linux Omni verification
 
 on:
   pull_request:
@@ -25,8 +25,8 @@ jobs:
         include: >-
           ${{ fromJSON(
             (github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false)
-            && '[{"runner":"macos-15","arch":"arm64"},{"runner":"macos-15-intel","arch":"x86_64"}]'
-            || '[{"runner":"macos-15-intel","arch":"x86_64"}]'
+            && '[{"runner":"macos-15","arch":"arm64"},{"runner":"macos-15-intel","arch":"x86_64"},{"runner":"ubuntu-24.04","arch":"x86_64"}]'
+            || '[{"runner":"macos-15-intel","arch":"x86_64"},{"runner":"ubuntu-24.04","arch":"x86_64"}]'
           ) }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 35
@@ -38,17 +38,26 @@ jobs:
         with:
           python-version: '3.12'
       - name: Verify AppleScript accepts dash-prefixed dialog text
+        if: runner.os == 'macOS'
         run: |
           result=$(osascript -e 'on run argv' -e 'return item 1 of argv' -e 'end run' -- '-fixture')
           test "$result" = '-fixture'
-      - name: Install SDL2
+      - name: Install SDL2 on macOS
+        if: runner.os == 'macOS'
         env:
           HOMEBREW_NO_AUTO_UPDATE: '1'
         run: brew list --versions sdl2 || brew install sdl2
-      - name: Compile and check Omni without player files
+      - name: Install SDL2 and Ninja on Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libsdl2-dev ninja-build
+      - name: Verify the packaged guest backend without player files
         env:
           NATIVE_ARCH: ${{ matrix.arch }}
         run: |
+          sdl=/usr
+          if [[ "$RUNNER_OS" == macOS ]]; then sdl=$(brew --prefix sdl2); fi
           python3 scripts/check-host-build.py "${RUNNER_TEMP}/bof1r-fixture" \
             --cache "${RUNNER_TEMP}/bof1r-cache" \
-            --sdl-prefix "$(brew --prefix sdl2)" --expected-arch "$NATIVE_ARCH"
+            --sdl-prefix "$sdl" --expected-arch "$NATIVE_ARCH"

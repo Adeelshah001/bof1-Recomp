@@ -8,10 +8,16 @@ on:
         type: choice
         options: [O1, Og, O2]
         default: O1
+      compact:
+        description: Include experimental instruction folding (O1 only)
+        type: boolean
+        default: false
   pull_request:
     paths:
       - '.github/workflows/launcher-compile-bench.yml'
       - 'scripts/bench-windows-codegen-build.py'
+      - 'scripts/compile-guest.py'
+      - 'scripts/check-compact-codegen.py'
       - 'scripts/check-windows-build-cancel.ps1'
 
 permissions:
@@ -20,8 +26,9 @@ permissions:
 jobs:
   compare:
     runs-on: windows-2025
-    timeout-minutes: 25
+    timeout-minutes: 35
     env:
+      BOF1R_BENCH_COMPACT: ${{ (github.event_name == 'pull_request' || inputs.compact) && '1' || '0' }}
       BOF1R_BENCH_CANDIDATE: ${{ inputs.candidate || 'O1' }}
     steps:
       - uses: actions/checkout@v5
@@ -156,4 +163,18 @@ jobs:
         shell: pwsh
         run: |
           $install = Join-Path $env:BOF1R_BENCH_ROOT 'unpacked with spaces/Breath of Fire Recomp'
-          & (Join-Path $install 'preparation/python/python.exe') scripts/bench-windows-codegen-build.py (Join-Path $install 'LocalBuild/profiles/usa/build') --candidate $env:BOF1R_BENCH_CANDIDATE --jobs 4
+          $extra = @('--summary', "$env:BOF1R_BENCH_ROOT/compile-summary.json")
+          if ($env:BOF1R_BENCH_COMPACT -eq '1') {
+            $extra += '--compact'
+            $env:CXX = Join-Path $install 'overlay_toolchain/mingw64/bin/g++.exe'
+            $env:PATH = "$(Split-Path $env:CXX);$env:PATH"
+            & (Join-Path $install 'preparation/python/python.exe') scripts/check-compact-codegen.py
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          & (Join-Path $install 'preparation/python/python.exe') scripts/bench-windows-codegen-build.py (Join-Path $install 'LocalBuild/profiles/usa/build') --candidate $env:BOF1R_BENCH_CANDIDATE --jobs 4 @extra
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ROM-free-compile-summary
+          path: ${{ runner.temp }}/bof1r-cold-compile/compile-summary.json
+          if-no-files-found: error
+          retention-days: 14

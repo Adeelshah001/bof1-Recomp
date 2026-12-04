@@ -290,7 +290,7 @@ def assemble(platform, version, out, cache, cxx, improved_ips=None, bundled_ips=
     shutil.copytree(ROOT / "src", package / "src")
     shutil.copytree(ROOT / "profiles", package / "profiles")
     (package / "scripts").mkdir()
-    for name in ("prepare-region.py", "prepare-assets.py", "omni-catalog.py", "omni-update.py", "cache-codegen.py"):
+    for name in ("prepare-region.py", "prepare-assets.py", "omni-catalog.py", "omni-update.py", "cache-codegen.py", "compile-guest.py"):
         shutil.copy2(ROOT / "scripts" / name, package / "scripts" / name)
     stage_open_bios(prep)
     # The setup text carries a {version} token in its header; stamp

@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import statistics
 import subprocess
+import sys
 import tempfile
 import time
 
@@ -82,7 +83,11 @@ def main():
     parser.add_argument("--candidate", choices=("Og", "O1", "O2"), default="O1")
     parser.add_argument("--jobs", type=int, choices=(1, 4), default=4)
     parser.add_argument("--reverse", action="store_true", help="run the lower-optimization candidate first")
+    parser.add_argument("--compact", action="store_true", help="also compare opt-in factoring to the same unmodified candidate flags")
+    parser.add_argument("--summary", type=Path, help="write only aggregate timings and compiler identity, never generated output")
     args = parser.parse_args()
+    if args.compact and args.candidate != "O1":
+        parser.error("compact evaluation is supported only against O1 + sibling calls")
 
     reference = args.reference_build.resolve()
     cache = cmake_cache(reference / "CMakeCache.txt")
@@ -111,13 +116,17 @@ def main():
         stats["compiler_sha256"] = hashlib.file_digest(fp, "sha256").hexdigest()
 
     variants = ["O3", args.candidate]
+    if args.compact:
+        variants.append(args.candidate + "-compact")
     if args.reverse:
         variants.reverse()
     for variant in variants:
         build = work / variant
-        candidate = variant != "O3"
+        compact = variant.endswith("-compact")
+        optimization = variant.removesuffix("-compact")
+        candidate = optimization != "O3"
         # Guest tail-dispatch edges must remain sibling calls to avoid stack growth.
-        options = f"-{variant}" + (" -foptimize-sibling-calls" if candidate else "")
+        options = f"-{optimization}" + (" -foptimize-sibling-calls" if candidate else "")
         hook = work / f"{variant}-tail.cmake"
         hook.write_text(
             f"cmake_language(DEFER CALL target_compile_options gbarecomp_game PRIVATE {options})\n",
@@ -128,16 +137,29 @@ def main():
                   "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
                   "-DCMAKE_C_COMPILER_LAUNCHER=", "-DCMAKE_CXX_COMPILER_LAUNCHER=",
                   f"-DCMAKE_RUNTIME_OUTPUT_DIRECTORY={build / 'stage'}", *settings,
-                  f"-DCMAKE_PROJECT_BOF1R_INCLUDE={hook}"]
+                  f"-DCMAKE_PROJECT_BOF1R_INCLUDE={hook}",
+                  f"-DBOF1R_COMPACT_GUEST_PYTHON={sys.executable if compact else ''}"]
         configure_seconds = checked(config, work / f"{variant}-configure.log")
-        shard_flags(build, set(shards), f"-{variant}", candidate)
+        shard_flags(build, set(shards), f"-{optimization}", candidate)
         print(f"Building fresh -{variant} objects with {args.jobs} jobs", flush=True)
+        if compact:
+            os.environ["BOF1R_COMPACT_REPORT"] = "1"
         build_seconds = checked([str(cmake), "--build", str(build), "--target", "BOF1R",
                                  "--parallel", str(args.jobs)], work / f"{variant}-build.log")
+        counts = {}
+        if compact:
+            log = (work / f"{variant}-build.log").read_text(encoding="utf-8", errors="replace")
+            for shard, count in re.findall(r"^BOF1R_COMPACT_OK (recompiled_\d{3}\.cpp) (\d+)\s*$", log, re.MULTILINE):
+                if shard in counts or not int(count):
+                    raise SystemExit(f"Ambiguous or empty compact result for {shard}")
+                counts[shard] = int(count)
+            if set(counts) != set(shards) or "Using original generated source for" in log:
+                raise SystemExit("Experimental wrapper did not successfully fold every synthetic shard")
         times = shard_times(build, set(shards))
         executable = build / "stage/BOF1R.exe"
         stats["runs"].append({
             "generated_optimization": options,
+            "compacted_instruction_counts": counts,
             "configure_seconds": configure_seconds,
             "build_and_link_seconds": build_seconds,
             "shard_seconds": times,
@@ -148,6 +170,9 @@ def main():
         })
         summary = json.dumps(stats, indent=2)
         (work / f"{variant}-summary.json").write_text(summary + "\n", encoding="utf-8")
+    if args.summary:
+        with args.summary.open("x", encoding="utf-8") as out:
+            out.write(summary + "\n")
     print(summary)
 
 
