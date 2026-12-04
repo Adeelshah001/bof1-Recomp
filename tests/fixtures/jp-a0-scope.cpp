@@ -1,17 +1,20 @@
-#include "bof1r_jp_a0_palette.h"
+#include "bof1r_jp_grassland_palette.h"
 
 #include <cassert>
 
-int main() {
-    using namespace bof1r::jp_a0;
+using namespace bof1r::jp_grassland;
+
+void verify(const Group& group) {
+    const auto source = group.source;
     std::array<std::uint8_t, 0x8000> iram{};
+    iram[0x24AB] = group.scene;
     ArmCpuState cpu{};
     cpu.R[13] = 0x03007000;
     auto store = [&](unsigned i, std::uint32_t v) {
         for (unsigned b = 0; b != 4; ++b) iram[0x7000 + i + b] = v >> (8 * b);
     };
     auto check = [&](std::uint32_t address, bool want) {
-        assert(matches(cpu, address, iram.data()) == want);
+        assert(matches(group, cpu, address, iram.data()) == want);
     };
     cpu.R[15] = 0x000002DC;
     cpu.cpsr = 0x1F;
@@ -29,9 +32,9 @@ int main() {
     cpu.R[1] += 32;
     check(source + 64, false);
     cpu.R[1] -= 32;
-    iram[0x24AB] = 1;
+    iram[0x24AB] = group.scene ^ 1u;
     check(source + 64, false);
-    iram[0x24AB] = 0;
+    iram[0x24AB] = group.scene;
     store(36, 8);            // the raw one-bank event loader
     check(source + 64, false);
     store(36, 24);
@@ -59,4 +62,8 @@ int main() {
     check(source + 96, false);
     cpu.R[14] = 0x0802614D;  // raw scripted read through the same BIOS veneer
     check(source, false);
+}
+
+int main() {
+    for (const auto& group : groups) verify(group);
 }
