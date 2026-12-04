@@ -1273,8 +1273,7 @@ all 9 patches build; unpatched-framework numbers in parentheses.
   105 (deliberately not folded into 4.5) plus a horizontal-shake
   sliver. Recorded; gate redesign is out of scope for this
   package unless trivially safe.
-- Queue after Part 4: Part 5 remainder CLOSED by Muse (claim 092fa262; close-out in the same push as the board row update) — see Part 5 entry below. Part 6 next; its items (UPD-01 ClearIfDefault ABFE leftover in main.cpp, UPD-02/03 update_check.h, GLYPH-01, UPD-04/05) were NOT absorbed into this round. Part 5 items #1 (JP Recomp Menu glyph) and #4
-  (POSIX FAT32 gap in omni-update.py) are Dots' — left alone.
+- Queue after Part 4: Part 5 remainder CLOSED by Muse (claim 092fa262; close-out in the same push as the board row update) — see Part 5 entry below. Part 6 CLOSED by Muse as PR #17 (claim 010a9bcf; Ready for merge — see Part 6 entry below). Part 5 items #1 (JP Recomp Menu glyph) and #4 (POSIX FAT32 gap in omni-update.py) are Dots' — left alone; Part 6 items UPD-04 + GLYPH-01 likewise classified to Dots, left alone.
 - Part 5 remainder close-out (Muse): #2 BUG-DEEP-01 lead superseded by Part 4's real torn-veto fix (PR #15); #3 2 Camlon PCs added in Part 4's game.toml change. #1 JP glyph verified STILL LIVE on main: label source is こうしんをチェック (omni-language patch), glyph_index(region==2) maps ェ (U+30A7) to glyph 0xAF, Gemini screenshot shows チュック — Dots'. #4 POSIX FAT/exFAT gap ALREADY FIXED on main: publish_activation_file() in scripts/omni-update.py now falls back to a non-clobbering rename (renameat2 on Linux, renamex_np on macOS) for EPERM/EOPNOTSUPP/ENOSYS; the audit's "rejects all non-Windows fallbacks" no longer holds (most plausibly Dots' Part 3 PR #12 updater work). Caveat: errno tuple has no EXDEV — cross-device link is not the activation scenario (same tree), and ENOTSUP equals EOPNOTSUPP on Linux/macOS. #5 gate recorded above as a deliberate non-fix. This package verified Part 2's fixes 100% on Windows (FULLY_STATIC, 0/0/0 on all three menu routes).
 - Round process notes: Group A's first attempt stopped on a
   transient git fetch exit 128; no risk notice recurred on retry
@@ -1290,3 +1289,97 @@ all 9 patches build; unpatched-framework numbers in parentheses.
   only the 40-byte SHA field at offset 8 in copies (originals
   untouched; no body checksum, only the header gate + structural
   checks).
+
+## v0.4.2 QA Part 6 package round (Muse, 2026-12-03)
+
+Claim 010a9bcf (base d3cb008). Package bof1r-cbff4c1-qa-part6-2026-12-03
+(tested build cbff4c1). Fixes in PR #17 (branch
+`muse/bof1r-v042-qa-part6`, rebased onto main 50a9bd8), board row Ready
+for merge. No roadmap % moved (package round).
+
+- UPD-01 (P2) FIXED in src/main.cpp: ClearIfDefault now uses
+  `std::string(game_code)` for the coverage/miss-frag log paths, the
+  same expression SetDefaultEnv uses 90 lines above. The hardcoded
+  ABFE meant a language switch out of EU/JP never cleared the vars,
+  so the restarted process inherited the old regional profile's
+  logs/ paths. game_code is in scope (same function, main()).
+- UPD-02 (P1) FIXED in src/update_check.h: VersionNumber returns -1
+  when trailing characters remain after the parsed parts, so
+  `v0.0-omni-preview` and `v0.4-rc1` no longer parse as 0 / 4000
+  (harness-proven old behaviour: 0 and 4000). macOS now maps to
+  `macos-universal` instead of `linux`: previously a macOS build
+  queried the Linux ZIP and could be offered it. The mapping is
+  deliberately fail-closed — package-release.py names the macOS asset
+  BOF1R-<tag>-macos-universal.zip (no -x86_64 suffix) and it carries
+  no BOF1R.exe for the helper swap, so ParseLatest matches nothing
+  on macOS and the C++ updater stays silent there; Omni
+  (scripts/omni-update.py) owns macOS updates. Comment in the code
+  records this so a future agent does not "fix" the suffix.
+- UPD-03 (P1) FIXED in src/update_check.h: ApplyUpdate retries the
+  Windows BOF1R.exe copy up to 10x with 100ms sleeps (AV/teardown
+  lock after the game exits); stale BOF1R-update.exe is removed at
+  the start of RunStartupCheck (best-effort, always safe — the
+  running executable is BOF1R.exe, never the helper); stage_root is
+  removed on all three helper-launch failure paths (helper copy,
+  CreateProcessW, fork); the expected zip hash is folded to
+  lowercase before comparing against lowercase HexDigest(). NOT
+  done: verifying extracted files against the inner SHA256SUMS.txt
+  (bigger change, needs design).
+- UPD-05 (P3) FIXED in scripts/prepare-assets.py: the patched-ROM /
+  BIOS write now uses prepare-region.py's atomic pattern (open 'xb'
+  + FileExistsError with is_symlink / st_size / content check)
+  instead of target.exists() + unbounded read_bytes(); CLI arg-count
+  errors now exit cleanly (TypeError added to the except tuple)
+  instead of an uncaught traceback. Ownership call: release-pipeline
+  script (packaged by package-release.py); the launcher only invokes
+  it. End-to-end verified with hash-verified ROM/BIOS/patch: fresh
+  write, idempotent re-run, mismatch rejection, symlink rejection,
+  clean arg-count error (5/5).
+- JP cold-cache: all 110 miss PCs from the Part 6 JP playtest added
+  as [[extra_func]] thumb entries in profiles/jp.toml (exact set
+  match vs the playtest JSON). They live THERE, not in the root
+  game.toml: the root file is the USA (ABFE) profile and these JP
+  (ABFJ) addresses are different code in the USA ROM; the JP build
+  reads profiles/jp.toml as its game.toml (ps1 copies it to the
+  profile dir; setup-linux.sh passes the profile game.toml to
+  cache-codegen). Correction to the task brief: the 13-miss boot
+  baseline was NOT in any game.toml on main (verified by grep), so
+  all 110 were added, including the 13. No JP ROM on this VM, so
+  live cold-cache QA (0 misses / 0 interpreted on Title -> Burning
+  Drogen) needs Gemini's next JP run.
+- UPD-04 — CLASSIFIED TO DOTS (omni-update.py, Part 3 PR #12
+  territory; not edited): verified live on main — check()'s except
+  block never removes `staged` (MAX_ZIP = 1.25 GB leak on download /
+  checksum / stage / receipt failure); activate() failure leaves
+  the `activate-<tag>-XXXXXX/` dir and writes no failure marker, so
+  every launch re-extracts and re-runs the failing build.
+- GLYPH-01 — CLASSIFIED TO DOTS (omni-language patch; not edited):
+  verified live on main — glyph_index(region==2) reuses the
+  hiragana kana string via `c - 0x60`, but JP ROM small katakana are
+  ordered ヮァィゥェォ (0xAB..0xB0), not ァィゥェォヮ like hiragana, so all 6
+  rotate by 1 slot (visible: check-for-update renders
+  こうしんをチゥック); ヴ (U+30F4) maps to U+3094, not in the string,
+  so -1 (blank). The audit's 2-line fix is recorded in the package
+  prompt; Dots owns the patch.
+- NO ACTION: Part 6 corroborated the Part 4 field_view.h fix live
+  (Drogen North 22->0, Camlon 22->0) — already handled by merged
+  PR #15. Task 7 parity tables verified 100% byte-for-byte — no
+  action; the listed parity additions are Dots' Task 7 territory.
+  USA task-2 miss PCs (0x08026D6C, 0x08026DC0) are already in merged
+  PR #15; no new USA PCs in this package.
+- Verification: VersionNumber harness 14/14 pass (Linux g++);
+  MinGW cross-compile syntax check of update_check.h (Windows
+  branches) pass; __APPLE__ branch syntax check pass; full 9-patch
+  rehearsal build on the branch tree (framework pin c1a5fda +
+  all 9 patches; CLI codegen clean; game builds 100%, 0 errors;
+  68 MB exe runs headless 20 s, title run FULLY_STATIC 0 misses /
+  0 interpreted on a cold cache). Rehearsal script quirk, not a
+  code failure: run_v042p6_rehearsal.sh checks for $PROJ/BOF1R but
+  the build outputs BOF1R.exe (same in the Part 4 script's dir);
+  the exe itself is the pass evidence. Save this: the check should
+  look for BOF1R.exe. Evidence dirs: ~/workspace/bof1r-part6-work/
+  (branch), /tmp/p6qa/ (harness + logs — ephemeral), ~/rehearsals/
+  run_v042p6_rehearsal.sh + rv042p6/ (build outputs).
+- Outstanding platform coverage: live JP cold-cache QA (above);
+  real-Windows AV-retry + real-Mac update-silence confirmation
+  (MinGW/Linux checks only); inner-SHA256SUMS verification (above).
