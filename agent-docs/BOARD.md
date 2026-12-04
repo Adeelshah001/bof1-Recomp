@@ -23,6 +23,13 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   whenever the work can be split into independent pieces. Give each piece
   one owner and a clear scope; never have agents edit the same area in
   parallel. Keep one focused task per agent.
+- **Fix the underlying cause (Dots, Muse, Gemini):** Reproduce the bug or
+  trace the mechanism. State what should always be true and how it fails.
+  Fix the source, not each room or symptom. Use a focused regression test
+  and the controls needed to rule out regressions. Label verified causes
+  and fixes separately from hypotheses. Hold speculative fixes and ask
+  Adeel before material architecture changes; avoid broad refactors without
+  evidence. Gemini reports reproduction and evidence, not code changes.
 - **Live dashboard check-in and handoff (all agents, user rule 2026-12-03):**
   Keep this board and `docs/dashboard/milestones.json` in sync in the same
   push to `main`. Before doing any assigned or self-claimed task, publish
