@@ -169,13 +169,16 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   replace locale assets at runtime, and let the original game render them
   where feasible. Do not write to the player's input ROM.
 
-## Backlog (unscheduled — no ID until the user assigns one)
-- **Faster launcher installation** (Dots, top priority, in progress): v0.4.4 fixed a separate codegen validation failure. A cold Windows USA build still spent 124–188 seconds each on its first 12 completed generated C++ units at GCC `-O3`; the build eventually reached the game on the user's machine, but Close was unavailable while compiling. Benchmark faster native compilation, responsive resource use, safe cancellation, and moving ROM-independent work to packaging. Keep ROM-only input on all ports; measure clean Windows setup before marking done. [Draft PR #18](https://github.com/Adeelshah001/bof1-Recomp/pull/18) is in verification.
-- **Smaller Windows install** (backlog): Cold USA install retains two ~406 MiB copies of MinGW, 247 MiB generated C++, 204 MiB build output and a staged game copy. Deduplicate tools first; preserve Retry, updates, runtime code generation, ROMs and saves.
-- **Whole-game performance pass** (backlog): After the launcher rework: profile the runtime end to end on representative hardware; prioritize measured CPU, frame-time, audio and memory bottlenecks without sacrificing correctness.
-- **Edge rendering across the game** (backlog): After the launcher rework: reproduce widescreen edge artifacts seen in the opening gameplay clip, audit other interiors, overworld, battles and transitions, and verify with real before/after captures.
-- **Recomp Menu: Quit Game** (backlog): add a localized action that exits cleanly, with confirmation to avoid accidental loss of unsaved progress.
-- **Recomp Menu: readability over game menus** (backlog): the underlying file-select text and highlight show through the overlay and compete with its labels. Match the Improved menu style, but mask underlying UI when menus overlap; verify title and in-game contexts with real captures.
+## Backlog (unscheduled)
+
+Task IDs are stable references, not release versions or scheduled dates.
+For new backlog tasks, use the next free ID across the roadmap and backlog.
+- **#11 Faster launcher installation** (Dots, top priority, in progress): v0.4.4 fixed a separate codegen validation failure. A cold Windows USA build still spent 124–188 seconds each on its first 12 completed generated C++ units at GCC `-O3`; the build eventually reached the game on the user's machine, but Close was unavailable while compiling. Benchmark faster native compilation, responsive resource use, safe cancellation, and moving ROM-independent work to packaging. Keep ROM-only input on all ports; measure clean Windows setup before marking done. [Draft PR #18](https://github.com/Adeelshah001/bof1-Recomp/pull/18) is in verification.
+- **#12 Smaller Windows install** (backlog): Cold USA install retains two ~406 MiB copies of MinGW, 247 MiB generated C++, 204 MiB build output and a staged game copy. Deduplicate tools first; preserve Retry, updates, runtime code generation, ROMs and saves.
+- **#13 Whole-game performance pass** (backlog): After the launcher rework: profile the runtime end to end on representative hardware; prioritize measured CPU, frame-time, audio and memory bottlenecks without sacrificing correctness.
+- **#14 Edge rendering across the game** (backlog): After the launcher rework: reproduce widescreen edge artifacts seen in the opening gameplay clip, audit other interiors, overworld, battles and transitions, and verify with real before/after captures.
+- **#15 Recomp Menu: Quit Game** (backlog): add a localized action that exits cleanly, with confirmation to avoid accidental loss of unsaved progress.
+- **#16 Recomp Menu: readability over game menus** (backlog): the underlying file-select text and highlight show through the overlay and compete with its labels. Match the Improved menu style, but mask underlying UI when menus overlap; verify title and in-game contexts with real captures.
 
 ## Releases
 - [v0.4.4](https://github.com/Adeelshah001/bof1-Recomp/releases/tag/v0.4.4) (latest stable): launcher codegen hotfix published. All platform assets match the release checksums, and the downloaded Windows ZIP contains the exact validated fix.
