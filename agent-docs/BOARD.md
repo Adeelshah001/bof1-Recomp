@@ -139,7 +139,7 @@ Inventory check (Dec 3, 11:45 p.m. Toronto): completed Parts 1–3 were not in t
 
 | v0.4.4 · Dec 4 · EU Campaign | Unassigned | Available | Stable-release campaign feedback is present and unclaimed. |
 
-| v0.4.4 · Dec 4 · Edge and Progression | Unassigned | Available | Stable-release feedback is present and unclaimed. |
+| v0.4.4 · Dec 4 · Edge and Progression | Muse | Claimed | Claimed by Muse 2026-12-04: EDGE-V044-01/02 field_view.h frontier/mirror fix round starting; claimant owns QA and follow-through. |
 
 | v0.4.4 · Dec 4 · Camlon Shops and Parity | Unassigned | Available | Stable-release feedback is present and unclaimed. |
 
