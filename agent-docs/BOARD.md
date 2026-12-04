@@ -93,6 +93,10 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   workflow, report GitHub build results accurately, and label native
   gameplay/controller/audio coverage pending until someone tests it.
 
+## Release blockers
+
+- **High priority: Windows v0.4.3 setup aborts at 30%.** The new Retry cache rejects valid generated output when the compiler emits `symbol_map.cpp`. Dots is fixing the validator and verifying the bundled Windows compiler contract. Windows package builds alone do not cover this install path.
+
 ## Gemini feedback queue
 
 1. **Inventory before claiming.** At each chime, Dots checks the full Drive
