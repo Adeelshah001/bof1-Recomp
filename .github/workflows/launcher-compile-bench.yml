@@ -18,6 +18,11 @@ on:
       - 'BOF1R.cpp'
       - 'CMakeLists.txt'
       - 'start_bof1r_recomp.ps1'
+      - 'src/main.cpp'
+      - 'scripts/package-release.py'
+      - 'scripts/check-windows-one-toolchain.py'
+      - 'tests/fixtures/one-toolchain/**'
+      - 'patches/gbarecomp-bof1r-overlay-include-root.patch'
       - 'scripts/bench-windows-codegen-build.py'
       - 'scripts/check-windows-guest-replay.py'
       - 'scripts/check-host-build.py'
@@ -143,20 +148,22 @@ jobs:
           $localBuild = Join-Path $install 'LocalBuild'
           $fixture = Join-Path $localBuild 'profiles/usa'
           $output = Join-Path $fixture 'recompiled'
-          $overlay = Join-Path $install 'overlay_toolchain'
-          New-Item -ItemType Directory -Path $overlay | Out-Null
-          Copy-Item -LiteralPath (Join-Path $prep 'mingw64') -Destination $overlay -Recurse
           Copy-Item -LiteralPath (Join-Path $prep 'SDL2-2.32.10') -Destination $localBuild -Recurse
           $ast = [System.Management.Automation.Language.Parser]::ParseFile(
             (Join-Path $install 'start_bof1r_recomp.ps1'), [ref]$null, [ref]$null)
-          foreach ($name in 'Invoke-Checked', 'Repair-WinLibsManifestSpec') {
+          foreach ($name in 'Invoke-Checked', 'Get-PackagedCompiler') {
             $fn = $ast.Find({ param($node)
               $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name
             }, $false)
             . ([scriptblock]::Create($fn.Extent.Text))
           }
-          $compiler = Join-Path $overlay 'mingw64/bin'
-          Repair-WinLibsManifestSpec $compiler
+          $cacheFile = Join-Path $fixture 'build/CMakeCache.txt'
+          $compiler = Get-PackagedCompiler $prep $cacheFile
+          if (-not $compiler) { throw 'Fresh packaged compiler was not selected' }
+          $legacyCache = Join-Path $fixture 'previous-compiler-cache.txt'
+          "CMAKE_CXX_COMPILER:FILEPATH=$install/overlay_toolchain/mingw64/bin/g++.exe" |
+            Set-Content -LiteralPath $legacyCache
+          if (Get-PackagedCompiler $prep $legacyCache) { throw 'An existing legacy cache would switch compilers' }
           $resourceCompiler = (Join-Path $compiler 'windres.exe').Replace('\', '/')
           Invoke-Checked (Join-Path $prep 'cmake/bin/cmake.exe') @(
             '-S', $install, '-B', (Join-Path $fixture 'build'), '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release',
@@ -165,12 +172,20 @@ jobs:
             "-DGBARECOMP_ROOT=$prep/gbarecomp", "-DCMAKE_MAKE_PROGRAM=$prep/ninja.exe",
             "-DCMAKE_C_COMPILER=$compiler/gcc.exe", "-DCMAKE_CXX_COMPILER=$compiler/g++.exe",
             "-DCMAKE_RC_COMPILER:FILEPATH=$resourceCompiler", '-DCMAKE_EXE_LINKER_FLAGS=-static')
+          if ((Get-PackagedCompiler $prep $cacheFile) -ne $compiler) { throw 'Retry changed the packaged compiler' }
+          if (Test-Path -LiteralPath (Join-Path $install 'overlay_toolchain/mingw64')) { throw 'Setup cloned MinGW' }
+
+      - name: Verify shared packaged compiler and real self-heal
+        shell: pwsh
+        run: |
+          $install = Join-Path $env:BOF1R_BENCH_ROOT 'unpacked with spaces/Breath of Fire Recomp'
+          & (Join-Path $install 'preparation/python/python.exe') scripts/check-windows-one-toolchain.py $install
 
       - name: Verify controller settings persistence with the packaged compiler
         shell: pwsh
         run: |
           $install = Join-Path $env:BOF1R_BENCH_ROOT 'unpacked with spaces/Breath of Fire Recomp'
-          $env:CXX = Join-Path $install 'overlay_toolchain/mingw64/bin/g++.exe'
+          $env:CXX = Join-Path $install 'preparation/mingw64/bin/g++.exe'
           & (Join-Path $install 'preparation/python/python.exe') scripts/check-controller-config.py (Join-Path $install 'preparation/gbarecomp')
 
       - name: Verify stock vs compact guest runtime on Windows for USA, EU and JP
@@ -187,7 +202,7 @@ jobs:
           $extra = @('--summary', "$env:BOF1R_BENCH_ROOT/compile-summary.json")
           if ($env:BOF1R_BENCH_COMPACT -eq '1') {
             $extra += '--compact'
-            $env:CXX = Join-Path $install 'overlay_toolchain/mingw64/bin/g++.exe'
+            $env:CXX = Join-Path $install 'preparation/mingw64/bin/g++.exe'
             $env:PATH = "$(Split-Path $env:CXX);$env:PATH"
             & (Join-Path $install 'preparation/python/python.exe') scripts/check-compact-codegen.py
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

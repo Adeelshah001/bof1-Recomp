@@ -21,7 +21,7 @@ TOML = "30172438cee64926dc41fdd9c11fb3ba5b2ba9de"
 PATCHES = (
     "stage2-overlay-76936bd", "hidden-title-startup", "wide-blank-margins",
     "live-widescreen-toggle", "bof1r-fixes", "bof1r-wide-perf", "bof1r-recomp-menu", "bof1r-improved-xp",
-    "bof1r-omni-language", "bof1r-audio-snapshot", "bof1r-input-remap",
+    "bof1r-omni-language", "bof1r-audio-snapshot", "bof1r-input-remap", "bof1r-overlay-include-root",
 )
 WIN_TOOLS = (
     ("mstan/gbarecomp/v0.4.1/gbarecomp-cli-windows-x86_64.zip",
@@ -150,6 +150,21 @@ def stage_mingw(source, dest):
     shutil.copytree(source / libgcc, dest / libgcc,
                     ignore=shutil.ignore_patterns(
                         "finclude", "plugin", "libcaf_*.a"))
+    # Stage the same space-safe spec as the legacy Windows setup, without
+    # writing into the player's packaged compiler tree. The exact pinned
+    # driver's -dumpspecs endfile text is a single NUL-terminated PE string.
+    guard = b"%:if-exists(default-manifest.o%s)"
+    def endfile(driver):
+        matches = [entry for entry in driver.read_bytes().split(b"\0") if guard in entry]
+        if (len(matches) != 1 or not matches[0].isascii() or
+                not matches[0].startswith(b"%{mdaz-ftz:") or not matches[0].endswith(b"crtend.o%s")):
+            raise ValueError(f"Unrecognized WinLibs endfile spec: {driver.name}")
+        return matches[0]
+    spec = endfile(dest / "bin/gcc.exe")
+    if spec != endfile(dest / "bin/g++.exe"):
+        raise ValueError("WinLibs C and C++ endfile specs differ")
+    with (dest / libgcc / "specs").open("xb") as output:
+        output.write(b"*endfile:\n" + spec.replace(guard, b"default-manifest.o%s") + b"\n\n")
     # lib: only the C++ runtime archives — the bundled python (gdb's),
     # yasm and friends are dropped.
     (dest / "lib").mkdir(exist_ok=True)
