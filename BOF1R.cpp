@@ -32,8 +32,10 @@ constexpr COLORREF kMuted = RGB(209, 175, 160);
 constexpr UINT kProgress = WM_APP + 1;
 constexpr UINT kFinished = WM_APP + 2;
 constexpr UINT kCompiling = WM_APP + 3;
+constexpr UINT_PTR kCompileTimer = 1;
 constexpr int kAction = 100;
 constexpr int kBar = 101;
+constexpr int kStatus = 102;
 constexpr int kAssetCount = 4;
 
 struct Asset {
@@ -61,6 +63,7 @@ struct Window {
     bool building = false, ready = false, omni = false;
     HANDLE build_job{};
     bool compiling = false, cancelling = false, close_after_cancel = false;
+    ULONGLONG compile_started{};
     std::wstring omni_arguments;
 };
 
@@ -385,6 +388,17 @@ void SetProgress(int value) {
     InvalidateRect(ui.bar, nullptr, FALSE);
 }
 
+void ShowCompileElapsed() {
+    const auto seconds = (GetTickCount64() - ui.compile_started) / 1000;
+    std::wstring status = L"Building the game... ";
+    if (seconds >= 60) {
+        status += std::to_wstring(seconds / 60) + L"m ";
+        if (seconds % 60 < 10) status += L"0";
+    }
+    status += std::to_wstring(seconds % 60) + L"s elapsed";
+    SetWindowTextW(ui.status, status.c_str());
+}
+
 void RefreshInputs() {
     int found = 0;
     for (int i = 0; i < kAssetCount; ++i) found += HasAsset(i) ? 1 : 0;
@@ -443,6 +457,7 @@ void CancelCompile(bool close_after_cancel) {
     }
     ui.cancelling = true;
     ui.close_after_cancel = close_after_cancel;
+    KillTimer(ui.handle, kCompileTimer);
     EnableWindow(ui.action, FALSE);
     SetWindowTextW(ui.status, L"Stopping the build...");
 }
@@ -544,27 +559,36 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wp, LPARAM lp) {
         case WM_COMMAND:
             if (LOWORD(wp) == kAction && HIWORD(wp) == BN_CLICKED) OnAction();
             return 0;
+        case WM_TIMER:
+            if (wp != kCompileTimer) break;
+            if (ui.compiling && !ui.cancelling) ShowCompileElapsed();
+            return 0;
         case kProgress: {
             std::unique_ptr<std::wstring> status(reinterpret_cast<std::wstring*>(lp));
             if (ui.cancelling) return 0;
             SetProgress(static_cast<int>(wp));
-            if (!status->empty()) SetWindowTextW(ui.status, status->c_str());
+            if (!ui.compiling && !status->empty()) SetWindowTextW(ui.status, status->c_str());
             return 0;
         }
         case kCompiling:
             ui.compiling = wp && ui.build_job;
             if (ui.compiling && !ui.cancelling) {
+                ui.compile_started = GetTickCount64();
+                ShowCompileElapsed();
+                SetTimer(window, kCompileTimer, 1000, nullptr);
                 SetWindowTextW(ui.action, L"Cancel build");
                 ShowWindow(ui.action, SW_SHOW);
                 EnableWindow(ui.action, TRUE);
                 SetFocus(ui.action);
             } else {
+                KillTimer(window, kCompileTimer);
                 EnableWindow(ui.action, FALSE);
                 ShowWindow(ui.action, SW_HIDE);
             }
             return 0;
         case kFinished: {
             std::unique_ptr<std::wstring> status(reinterpret_cast<std::wstring*>(lp));
+            KillTimer(window, kCompileTimer);
             if (ui.build_job) CloseHandle(ui.build_job);
             ui.build_job = nullptr;
             ui.compiling = ui.cancelling = false;
@@ -732,7 +756,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR arguments, int show) {
     ui.caption = control(L"STATIC", L"First-time setup", 0, ui.heading, 30, 78, 420, 32);
     ui.percent = control(L"STATIC", L"", SS_RIGHT, ui.heading, 476, 78, 114, 32);
     ui.bar = control(L"STATIC", L"Installation progress", SS_OWNERDRAW, ui.normal, 30, 120, 560, 30, kBar);
-    ui.status = control(L"STATIC", L"", 0, ui.normal, 30, 163, 400, 44);
+    ui.status = control(L"STATIC", L"", 0, ui.normal, 30, 163, 400, 44, kStatus);
     ui.action = control(L"BUTTON", L"", BS_OWNERDRAW | WS_TABSTOP, ui.normal, 450, 163, 140, 34, kAction);
     std::error_code game_folder_error;
     fs::create_directory(ui.root / L"game", game_folder_error);

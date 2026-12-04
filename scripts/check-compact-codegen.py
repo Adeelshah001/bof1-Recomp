@@ -81,7 +81,9 @@ for wrapped in (False, True):
         "-MF", str(dep), "-c", str(src), "-o", str(obj)]
     run(*command, cwd=folder)
     assert "recompiled.h" in dep.read_text() and "<stdin>" not in dep.read_text()
-    run(compiler, "-std=c++20", "-I", str(srcdir), str(obj), str(harness), "-o", str(exe), cwd=folder)
+    # The portable Windows compiler intentionally ships the static runtime only, just like setup.
+    link = ["-static"] if os.name == "nt" else []
+    run(compiler, *link, "-std=c++20", "-I", str(srcdir), str(obj), str(harness), "-o", str(exe), cwd=folder)
     outputs.append(run(str(exe), cwd=folder))
 assert outputs[0] == outputs[1] and len(outputs[0].splitlines()) == 85
 print("PASS: stock vs compact, 85 yield/trace paths, private source untouched, native compiler/link/dependencies in a spaced path")

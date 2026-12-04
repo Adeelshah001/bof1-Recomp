@@ -15,6 +15,8 @@ public static class BuildCancelProbe {
     [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hwnd);
     [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr hwnd);
     [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr SendMessageTimeout(IntPtr hwnd, uint msg,
+        IntPtr wParam, [Out] StringBuilder text, uint flags, uint timeout, out IntPtr result);
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
     [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr hwnd, uint id, out Rect rect, uint size);
     [StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; }
@@ -88,6 +90,15 @@ function Get-ActionLabel($Window) {
     return $text.ToString()
 }
 
+function Get-SetupStatus($Window) {
+    $status = [BuildCancelProbe]::GetDlgItem($Window, 102)
+    $text = [Text.StringBuilder]::new(128)
+    $length = [IntPtr]::Zero
+    # WM_GETTEXT with SMTO_ABORTIFHUNG reads the native control across processes.
+    [void][BuildCancelProbe]::SendMessageTimeout($status, 0xD, [IntPtr]$text.Capacity, $text, 2, 500, [ref]$length)
+    return $text.ToString()
+}
+
 function Capture-SetupWindow($Window) {
     if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or [BuildCancelProbe]::GetForegroundWindow() -ne $Window) {
         Write-Warning 'The setup window is not foreground on a hosted desktop, so no screenshot was captured.'
@@ -126,6 +137,13 @@ foreach ($mode in 'close', 'button') {
             throw 'Compilation did not yield scheduling priority to foreground apps.'
         }
         if ($mode -eq 'close') {
+            $firstStatus = Get-SetupStatus $window
+            $elapsedPattern = '^Building the game\.\.\. (?:\d+m )?\d+s elapsed$'
+            if ($firstStatus -notmatch $elapsedPattern) { throw 'Active compilation did not show elapsed time.' }
+            Wait-Condition {
+                $status = Get-SetupStatus $window
+                $status -match $elapsedPattern -and $status -ne $firstStatus
+            } 'Elapsed time stopped updating between native compiler messages.'
             Capture-SetupWindow $window
             if (-not [BuildCancelProbe]::PostMessage($window, 0x10, [IntPtr]::Zero, [IntPtr]::Zero)) {
                 throw 'Could not send the window close command.'
@@ -137,6 +155,8 @@ foreach ($mode in 'close', 'button') {
                 throw 'Could not click the native Cancel button.'
             }
             Wait-Condition { (Get-ActionLabel $window) -eq 'Retry' } 'Cancel did not return the window to Retry.'
+            Start-Sleep -Milliseconds 1100
+            if ((Get-SetupStatus $window) -notmatch '^Build canceled') { throw 'The elapsed clock replaced the cancellation status.' }
         }
         foreach ($workload in $workloads) {
             if (-not $workload.WaitForExit(5000)) { throw 'Cancel left a compiler descendant running.' }
