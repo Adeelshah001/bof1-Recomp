@@ -28,9 +28,11 @@ def cli_members(source):
 
 
 def complete_codegen(kind, directory, names):
+    cpp_names = {name for name in names if name.lower().endswith(".cpp")}
+    # The pinned recompiler emits a debug symbol map by default in both modes.
     if kind == "bios":
-        return ({"bios_recompiled.h", "bios_recompiled.cpp", "bios_dispatch_table.cpp"} <= names
-                and sum(name.endswith(".cpp") for name in names) == 2)
+        return ("bios_recompiled.h" in names and cpp_names - {"bios_symbol_map.cpp"}
+                == {"bios_recompiled.cpp", "bios_dispatch_table.cpp"})
     if not {"recompiled.h", "dispatch_table.cpp", "recompiled_000.cpp"} <= names:
         return False
     # The pinned generator reports the total in every shard, including empty shards.
@@ -39,7 +41,7 @@ def complete_codegen(kind, directory, names):
     if not count or not 2 <= int(count[1]) <= 256:
         return False
     expected = {"dispatch_table.cpp"} | {f"recompiled_{i:03}.cpp" for i in range(int(count[1]))}
-    return {name for name in names if name.endswith(".cpp")} == expected
+    return cpp_names - {"symbol_map.cpp"} == expected
 
 
 def stamp_for(output):
