@@ -48,9 +48,17 @@ RECRUITMENT_ROWS = (
      "00a3049f4d64011bfe4dc50a0216eda1d1b62d63fd9146bffd05a2c15159bc13"),
 )
 
+# Each regional selector reads the same 3 phases × 14 offer slots.
+FLEA_MARKET = (
+    0x100E74, {'eu': 0x188B88, 'jp': 0x101C60}, 84,
+    '028721a27d1931de16207eff4cdc51fb83c4d0b520d5253fcade819a82baaa19',
+    '75bd71058c8612d09a341bea9c9bf49ff98faf2fcbd00cc12faf6c45f820fde4',
+)
+
+
 EXPECTED = {
-    'eu': 'a27c6dcbb51790fbe1552e805d1e2c7484533b98',
-    'jp': 'fbf84644f8578ff95a07e500d08eb3c6fc8317dc',
+    'eu': '2c50f6a7b3bd87b7856ee6f5b643f91ca413cae0',
+    'jp': '4ec645733cac3f83d8ae13a76b5de19f6b3d1bcf',
 }
 
 
@@ -261,6 +269,9 @@ def restore_improved_groups(output, region, patch_path):
         offset = first * 48
         group = (source + offset, destinations[region] + offset, count * 48, stock_hash, improved_hash)
         apply_verified_group(output, group, records, 'recruitment records')
+    donor, targets, size, stock_hash, improved_hash = FLEA_MARKET
+    apply_verified_group(output, (donor, targets[region], size, stock_hash, improved_hash),
+                         records, 'flea-market offers')
 
 
 def write_verified(target, output):
