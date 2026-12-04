@@ -17,11 +17,12 @@ reference, with the approved XP correction tracked separately. The later
   seven verified early Japanese battle backgrounds, including the two
   original palette animations. Native Linux matched USA Improved 2.2,
   with Windows/macOS verified by CI, not native JP player playthroughs.
-- [#36](https://github.com/Adeelshah001/bof1-Recomp/pull/36) is a separate
-  review for the upstairs Drogen field palette. On native Linux, both
-  original Japanese bedside pages retained their text while the 224
+- On `main` but not in stable v0.4.6, [#36](https://github.com/Adeelshah001/bof1-Recomp/pull/36)
+  restores the upstairs Drogen field palette. On native Linux, both
+  original Japanese bedside pages retained their text while all 224
   target room palette bytes matched USA Improved. The downstairs map
-  was an unchanged control. This is not a field-wide port.
+  was an unchanged control. Windows/Linux/macOS CI passed; this is not
+  a field-wide port.
 - Next is Drogen downstairs (map 5). The six native source and destination
   copies are matched, and all 224 projected bytes equal the corresponding
   USA Improved ranges. The two original regions can reach different
