@@ -1,9 +1,8 @@
-## Changes since v0.4.4
+## Changes since v0.4.5
 
-- Faster first-time compilation with the bundled tools on Windows, Linux and macOS. In one clean USA-ROM Windows test, compilation fell from 13m 02s to 5m 26s, and the game window opened in 6m 10s. Timing varies by machine.
-- Windows now shows elapsed compile time and lets you cancel a long build.
-- Recomp Menu → Controls lets you remap gamepad buttons, keep your bindings across launches, and restore defaults. A failed save no longer damages existing bindings.
-- Improved updater retries and platform selection. Preview builds no longer offer to install a stable release over themselves.
-- More of the Japanese early-game route compiles ahead of time, reducing interpreter fallback.
+- Restored verified Improved 2.2 field and battle colors in Europe. Japan now uses the complete Improved colors in two matched grassland battle scenes, including the first regular overworld battle. Other Japanese scenes keep their original colors.
+- Brought six Improved 2.2 recruitment records and revised offers at Gobi’s flea markets in Prima and Tunlan to Europe and Japan. Regional dialogue and save paths are unchanged.
+- Added ahead-of-time coverage for more European and Japanese game functions, reducing fallback on the routes covered. Thanks to Muse for these additions.
+- Fresh Windows installs reuse one bundled compiler for setup and runtime repairs, saving about 406 MiB of installed disk space. No existing toolchain is removed; this does not reduce the ZIP download size.
 
-Packages passed Windows, Linux and macOS CI. Physical Mac and controller playtesting is still pending.
+The stable Windows, Linux and macOS downloads require only a supported clean ROM. Europe and Japan are still partial Improved 2.2 previews. The two Japanese palette changes were verified in native Linux gameplay.
