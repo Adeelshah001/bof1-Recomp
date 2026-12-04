@@ -1273,11 +1273,9 @@ all 9 patches build; unpatched-framework numbers in parentheses.
   105 (deliberately not folded into 4.5) plus a horizontal-shake
   sliver. Recorded; gate redesign is out of scope for this
   package unless trivially safe.
-- Queue after Part 4: Part 5 remainder first, then Part 6. Part
-  6's own items (UPD-01 ClearIfDefault ABFE leftover in main.cpp,
-  UPD-02/03 update_check.h, GLYPH-01, UPD-04/05) were NOT absorbed
-  into this round. Part 5 items #1 (JP Recomp Menu glyph) and #4
+- Queue after Part 4: Part 5 remainder CLOSED by Muse (claim 092fa262; close-out in the same push as the board row update) — see Part 5 entry below. Part 6 next; its items (UPD-01 ClearIfDefault ABFE leftover in main.cpp, UPD-02/03 update_check.h, GLYPH-01, UPD-04/05) were NOT absorbed into this round. Part 5 items #1 (JP Recomp Menu glyph) and #4
   (POSIX FAT32 gap in omni-update.py) are Dots' — left alone.
+- Part 5 remainder close-out (Muse): #2 BUG-DEEP-01 lead superseded by Part 4's real torn-veto fix (PR #15); #3 2 Camlon PCs added in Part 4's game.toml change. #1 JP glyph verified STILL LIVE on main: label source is こうしんをチェック (omni-language patch), glyph_index(region==2) maps ェ (U+30A7) to glyph 0xAF, Gemini screenshot shows チュック — Dots'. #4 POSIX FAT/exFAT gap ALREADY FIXED on main: publish_activation_file() in scripts/omni-update.py now falls back to a non-clobbering rename (renameat2 on Linux, renamex_np on macOS) for EPERM/EOPNOTSUPP/ENOSYS; the audit's "rejects all non-Windows fallbacks" no longer holds (most plausibly Dots' Part 3 PR #12 updater work). Caveat: errno tuple has no EXDEV — cross-device link is not the activation scenario (same tree), and ENOTSUP equals EOPNOTSUPP on Linux/macOS. #5 gate recorded above as a deliberate non-fix. This package verified Part 2's fixes 100% on Windows (FULLY_STATIC, 0/0/0 on all three menu routes).
 - Round process notes: Group A's first attempt stopped on a
   transient git fetch exit 128; no risk notice recurred on retry
   and HTTPS clone/fetch worked throughout (coordinator verified
