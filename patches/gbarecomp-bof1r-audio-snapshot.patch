@@ -1,9 +1,7 @@
 diff --git a/src/gba/gba_audio.cpp b/src/gba/gba_audio.cpp
 --- a/src/gba/gba_audio.cpp
 +++ b/src/gba/gba_audio.cpp
-@@ -4,6 +4,11 @@
- #include "gba_audio.h"
-
+@@ -6,2 +6,7 @@
  #include <algorithm>
 +#include <array>
 +#include <cstddef>
@@ -11,11 +9,7 @@ diff --git a/src/gba/gba_audio.cpp b/src/gba/gba_audio.cpp
 +#include <initializer_list>
 +#include <utility>
  #include <cmath>
- #include <cstdio>
- #include <cstdlib>
-@@ -45,11 +50,25 @@
- GbaAudio::~GbaAudio() = default;
-
+@@ -47,7 +52,21 @@
  void GbaAudio::serialize(gbarecomp::debug::SnapshotWriter& w) const {
 -    // Channels + FIFOs are POD nested structs (no pointers); raw bytes
 -    // are stable within a build and the snapshot version gates layout.
@@ -42,11 +36,7 @@ diff --git a/src/gba/gba_audio.cpp b/src/gba/gba_audio.cpp
 +    write_pod(ch3_, {BOF1R_POD_GAP(Sound3, force_volume, frequency),
 +                     BOF1R_POD_GAP(Sound3, wave_pos, length_cycles)});
      w.bytes(&ch4_, sizeof(ch4_));
-     w.bytes(wave_ram_, sizeof(wave_ram_));
-     w.boolean(master_enable_);
-@@ -64,8 +83,12 @@
-     w.boolean(ch4_left_enable_);
-     w.boolean(ch4_right_enable_);
+@@ -66,4 +85,8 @@
      w.u8(dmg_volume_ratio_);
 -    w.bytes(&fifo_a_, sizeof(fifo_a_));
 -    w.bytes(&fifo_b_, sizeof(fifo_b_));
@@ -57,5 +47,3 @@ diff --git a/src/gba/gba_audio.cpp b/src/gba/gba_audio.cpp
 +#undef BOF1R_POD_GAP
 +#undef BOF1R_FIELD_END
      w.boolean(direct_a_left_);
-     w.boolean(direct_a_right_);
-     w.boolean(direct_a_timer1_);
