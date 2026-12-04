@@ -195,8 +195,16 @@
       "progress": 0,
       "id": "16",
       "status": "planned"
+    },
+    {
+      "detail": "Add a normal Save Game action wherever the player can open the in-game menu. Use a persistent save slot that remains available after loading and after quitting or restarting; do not consume the save on load or use the temporary Quick Save path. Preserve existing saves on cancel or write failure. Verify save-anywhere entry points, repeated loads of the same slot, and cross-platform reopen checks.",
+      "id": "17",
+      "progress": 0,
+      "status": "planned",
+      "title": "In-game menu: persistent Save Game",
+      "version": null
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T15:23:22.997Z"
+  "updatedAt": "2026-12-04T15:25:35.306Z"
 }

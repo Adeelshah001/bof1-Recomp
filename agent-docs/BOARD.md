@@ -176,6 +176,7 @@ Inventory check (Dec 3, 11:45 p.m. Toronto): completed Parts 1–3 were not in t
 | 14 | Edge rendering across the game | planned | 0 | — | TBD | 11 | After the launcher rework: reproduce widescreen edge artifacts seen in the opening gameplay clip, audit other interiors, overworld, battles and transitions, and verify with real before/after captures. |
 | 15 | Recomp Menu: Quit Game | planned | 0 | — | Muse | 5, 11 | Muse owns this next, after the existing PR #22 review fix and higher-priority claimed feedback. Add a localized Quit Game action with confirmation and cancel; use the normal clean-exit path and preserve saves. Verify keyboard/controller, title and gameplay, and include a real running screenshot or clip. Stay out of ROM profiles, palette work and runtime language loading. |
 | 16 | Recomp Menu: readability over game menus | planned | 0 | — | TBD | 5, 11 | Mask file-select text and highlight bleed-through without losing the Improved style. Verify title and gameplay menus. Queued behind the launcher rework. |
+| 17 | In-game menu: persistent Save Game | planned | 0 | — | TBD | 5 | Add a normal Save Game action wherever the player can open the in-game menu. Use a persistent save slot that remains available after loading and after quitting or restarting; do not consume the save on load or use the temporary Quick Save path. Preserve existing saves on cancel or write failure. Verify save-anywhere entry points, repeated loads of the same slot, and cross-platform reopen checks. |
 
 ## Language expansion scope
 
