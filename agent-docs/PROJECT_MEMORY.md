@@ -1383,3 +1383,19 @@ for merge. No roadmap % moved (package round).
 - Outstanding platform coverage: live JP cold-cache QA (above);
   real-Windows AV-retry + real-Mac update-silence confirmation
   (MinGW/Linux checks only); inner-SHA256SUMS verification (above).
+
+## Task 5.1 controller remapping — staged in PR (Muse, 2026-12-03)
+
+Staged as [PR #19](https://github.com/Adeelshah001/bof1-Recomp/pull/19) (branch `task-5.1-controller-remapping`), Ready for merge. Dots merges at his chime; task stays active at 90 until it lands.
+
+What it adds: a Controls page in the Recomp Menu — pick a GBA button, press A, then press the controller button, trigger or stick direction to bind it. Bindings persist in keybinds.ini [pad1] (assist encoding, same as the Assist pads) and survive relaunch; Reset defaults restores the stock mapping. Menu navigation always uses the stock buttons. Delivered as patches/gbarecomp-bof1r-input-remap.patch (10th framework patch) + one-line registrations in scripts/package-release.py and start_bof1r_recomp.ps1 + docs (agent-docs/RECOMP_MENU.md, docs/player-setup.txt, docs/release-notes.md).
+
+Four Part 4 P4-03 controller traps, all handled in the patch:
+1. Stick-to-D-pad: binding table + left-stick deadzone fallback for D-pad directions still on their default D-pad button (explicit remap/unbind disables that direction's fallback).
+2. Switch label inversion: SDL_HINT_GAMECONTROLLER_USE_BUTTON_LABELS=0 set before the controller subsystem init, so Switch A/B/X/Y report positionally like Xbox/PS.
+3. First-controller-wins: a pad that has never produced input is treated as a possible ghost device — plugging a real pad in later hands it the slot (close + open on CONTROLLERDEVICEADDED). At launch the first accepted pad still wins; unplug/replug the real pad if a virtual device grabbed the slot.
+4. L2/R2 host-priority + Space collision: guest poll skips bindings equal to the Assist pads; capture refuses both host triggers; new blocked_fast_forward latch mirrors blocked_rewind (Space held while closing the menu no longer engages fast-forward on the next pump).
+
+Verification: base rehearsal build (9 patches) + final rehearsal build (10 patches) on current main, both clean; fb2 standard walk A/B on both builds: 0 px differ on all 15 captures, FULLY_STATIC / 0 misses / 0 interpreted on both (identical step/cycle counters). File-identity check: final tree's patched framework files byte-identical to the previous round's rig-verified copies except the trap additions (host_window.cpp 82 diff lines, menu header 1 field, host_window.h identical), so the interactive rig results carry over (capture button + stick axis, persistence, guest effect, Reset defaults, LT pre-emption). Patch adds no platform-specific APIs; Linux C++20 syntax check clean. Rehearsal-script fix (same round): the scripts' "EXE NOT IN ROOT" check was stale — the project always emits BOF1R.exe; scripts now accept it and copy it to BOF1R for the fb2 rig.
+
+Skipped / unchecked: interactive rig re-run (BOF1R_VPAD_FILE dev hook gone from fw-work source; carried over via file-identity check); Esc-cancel of a capture (no keyboard injection in this VM; 3-line branch mirroring the menu's other Esc handling); Windows-native compile (no Windows toolchain here; MinGW syntax check blocked — no Windows SDL2 headers on this VM; release pipeline + Gemini cover Windows); >=6-controller real-hardware matrix — GEMINI's QA, pending post-merge, never a merge blocker. Known rig quirk (pre-existing, both builds): the fb2 Quick Save check reports sram_exists=false — older fb2 runs show the same; the save path is untouched by this change.
