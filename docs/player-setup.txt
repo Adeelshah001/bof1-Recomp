@@ -17,7 +17,7 @@ also go to FlamePurge (text cleanup), Asaki (color restoration), and
 Bregalad (music restoration). The same bundled patch supplies verified
 regional changes for Europe and Japan. Those versions are still partial:
 Europe has the restored field and battle color tables. Japan uses the
-restored palettes in two verified grassland battle scenes. Other
+restored palettes in three verified battle backgrounds. Other
 Japanese scenes, or builds without the verified palette file, keep the original colors.
 The package includes the MIT-licensed Cult-of-GBA BIOS, not a Nintendo BIOS
 or any ROM.

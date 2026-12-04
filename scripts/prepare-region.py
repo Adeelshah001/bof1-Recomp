@@ -48,7 +48,7 @@ RECRUITMENT_ROWS = (
      "00a3049f4d64011bfe4dc50a0216eda1d1b62d63fd9146bffd05a2c15159bc13"),
 )
 
-# These two JP grassland palette copies use the same verified scene loader.
+# These JP battle palette copies use the same verified scene loader.
 # Keep the regional ROM bytes intact for unrelated raw event-palette readers.
 JP_BATTLE_PALETTES = (
     ('omni-jp-a0.palette', (0x1A1E7C, 0x1A0160, 96,
@@ -57,6 +57,9 @@ JP_BATTLE_PALETTES = (
     ('omni-jp-a4.palette', (0x1A1EDC, 0x1A01C0, 96,
      'ecdacc1cbcaaf117dff4ce7900a8e151e243e2439d61a8a0aa3d38e92e2f92f0',
      '4ccec37099c0caafd0df23e9e56dae435cf05adedd6f12391aa8041a5f3f1d5d')),
+    ('omni-jp-scene6.palette', (0x1A1F9C, 0x1A0280, 96,
+     '24d2476e5bfdd1cc0e95a57cb5f69db81d574f7b27b8a5bd93f646318758577e',
+     '16fa1299dd3296867045f2a1611f9217000bb06e6cb503003bc4cae931f639a2')),
 )
 
 
