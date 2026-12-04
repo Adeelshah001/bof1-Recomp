@@ -122,7 +122,7 @@
       "version": null
     },
     {
-      "detail": "Load official English, French, German and Japanese as runtime language assets on any existing USA, EU or JP build. Extract native text, fonts and localized UI/art without compiling the source ROM or rebuilding the game. Preserve the active gameplay profile and saves; restart only if needed. Work in verified slices, then check all 12 combinations.",
+      "detail": "Any supported USA, EU or JP ROM can be the initial entry point and build. After that, English, French, German and Japanese are runtime text, font and localized UI/art assets for that same installed game. Extract native assets without compiling their source ROM. Switching language must invoke no code generation or compiler, leave the executable, gameplay profile and saves unchanged, and may restart only if needed. Verify all 12 combinations.",
       "id": "8.1",
       "progress": 0,
       "status": "active",
@@ -198,5 +198,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T15:07:24.309Z"
+  "updatedAt": "2026-12-04T15:21:23.363Z"
 }
