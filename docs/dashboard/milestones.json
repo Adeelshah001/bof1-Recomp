@@ -122,10 +122,10 @@
       "version": "v0.4.6 (partial)"
     },
     {
-      "detail": "Remember the last successfully verified ROM and region. On later launches, reuse them without showing the game-version chooser when they are still valid. Prompt if the selection is missing or invalid, or when the player explicitly chooses to change it. Before any language change, explain what will change and offer Confirm or Cancel; Cancel keeps the previous preference. For launcher-text-only changes, state that the ROM, in-game language, saves and compiled game are unchanged. For any existing game-language or region action, show the actual effects, including a restart or rebuild only if required. Reuse the existing game-language behavior: no new language architecture or change to the pending one-click startup decision. Verify repeat launch, invalid input fallback, explicit change, and confirm/cancel on Windows, Linux and macOS.",
+      "detail": "Remember the last successfully verified ROM and region. On later launches, reuse them without showing the game-version chooser when they are still valid. Prompt if the selection is missing or invalid, or when the player explicitly chooses to change it. Before any language change, explain what will change and offer Confirm or Cancel; Cancel keeps the previous preference. For launcher-text-only changes, state that the ROM, in-game language, saves and compiled game are unchanged. For any existing game-language or region action, show the actual effects, including a restart or rebuild only if required. Reuse the existing game-language behavior: no new language architecture or change to the pending one-click startup decision. Verify repeat launch, invalid input fallback, explicit change, and confirm/cancel on Windows, Linux and macOS. Astra Local (Dots) is preparing the source-only remembered-game prototype. No new launcher UI or native validation yet; language confirmation work and the #7.1 one-click decision remain pending.",
       "id": "7.3",
       "progress": 0,
-      "status": "planned",
+      "status": "active",
       "title": "Launcher: remember game selection and confirm language changes",
       "version": null
     },
@@ -262,5 +262,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T19:54:35.531Z"
+  "updatedAt": "2026-12-04T19:57:55.533Z"
 }
