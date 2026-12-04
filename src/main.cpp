@@ -382,7 +382,9 @@ int main(int argc, char** argv) {
     const int result = gbarecomp::run_game(static_cast<int>(args.size()), args.data(), options);
     if (result != 0 || !next_language) return result;
     ClearIfDefault("GBARECOMP_HEAL_CACHE", install / "cache");
-    ClearIfDefault("GBARECOMP_COVERAGE_JSON", logs / "recomp_coverage_ABFE.json");
-    ClearIfDefault("GBARECOMP_MISS_FRAG", logs / "recomp_master_misses_ABFE.toml.frag");
+    ClearIfDefault("GBARECOMP_COVERAGE_JSON",
+                   logs / ("recomp_coverage_" + std::string(game_code) + ".json"));
+    ClearIfDefault("GBARECOMP_MISS_FRAG",
+                   logs / ("recomp_master_misses_" + std::string(game_code) + ".toml.frag"));
     return RestartWithLanguage(launcher, next_language);
 }

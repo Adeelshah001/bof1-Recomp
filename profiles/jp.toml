@@ -27,3 +27,564 @@ skip_intro = true
 type = "sram"
 size = 32768
 path = "Saves/bof1_jp.sav"
+
+# Cold-cache self-heal misses (Gemini v0.4.2 QA Part 6 JP playtest,
+# 2026-12-03): Title -> Burning Drogen house route, 110 distinct miss
+# PCs, 0 failed heals. These live HERE, not in the root game.toml:
+# the root file is the USA (ABFE) profile, and these JP (ABFJ) ROM
+# addresses are different code in the USA ROM. The JP build reads this
+# file as its game.toml (start_bof1r_recomp.ps1 copies
+# profiles/jp.toml to the profile dir; setup-linux.sh passes the
+# profile game.toml to cache-codegen). The 13-miss boot baseline from
+# the prior JP run is included: it was NOT in any game.toml on main
+# (verified by grep), so all 110 are added. Mode is thumb throughout,
+# matching the Part 2 / Part 4 USA entries.
+[[extra_func]]
+addr = 0x0800045C
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x08000478
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x08000480
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x080004A0
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x080004B2
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x080004D8
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x080004E0
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x080004E4
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x080004E8
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x080004EC
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x080005E4
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x08000660
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0800069E
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x080006F2
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0800073A
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x080007E8
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x08000810
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x08000834
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x08000858
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0800087C
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x080008B8
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x080008DA
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x08000908
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x08000E5C
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x08000EB2
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x08000EBC
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x08000F50
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x08000F56
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x08000F5A
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x08006E7C
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x08006E84
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x08006E98
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x08006EB0
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x08006EC8
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x08006EDE
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x08006EE2
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x08006EFC
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x08006F00
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x08006F08
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x08006F28
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x08007660
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0803A500
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0803A530
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0803A534
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0803A56A
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0803A5B4
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0803A66C
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0803A676
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0803A690
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0803A8C4
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0803C42C
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0803C43E
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0803C44E
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0803C460
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0803C488
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0803C4BA
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x08040464
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x08040750
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0804846C
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x08048804
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0804E60C
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0804EC84
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0804EC98
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0804ECD0
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0804ECD8
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0804ECDE
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0804ECE0
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0804ECF4
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0804ECFA
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0804ED12
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0804ED4C
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0804F5DC
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0804F5F0
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x080547B4
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E2B0
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E2C8
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E2DA
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E2DC
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E2E2
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E2E6
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E2E8
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E2F2
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E300
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E306
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E30C
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E330
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E34C
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E358
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E370
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E378
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E394
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E3A6
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E3E4
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E3EA
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E3F8
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E3FE
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E40C
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E426
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E42E
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E436
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E43C
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E442
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E450
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E456
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E464
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E46A
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E478
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E47E
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E48C
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+[[extra_func]]
+addr = 0x0809E492
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
