@@ -219,8 +219,16 @@
       "status": "planned",
       "title": "Recomp Menu: larger layout and scrolling",
       "version": null
+    },
+    {
+      "detail": "Add one global SNES Palette toggle in the Recomp Menu on USA, EU and JP. Switch live between Improved 2.2's SNES-style colors and the original GBA colors without rebuilding, changing language or ROM profile, touching saves, or disabling other Improved changes. Remember the preference across restarts and region switches. Verify field and battle palettes using real before/after captures.",
+      "id": "20",
+      "progress": 0,
+      "status": "planned",
+      "title": "Recomp Menu: global SNES palette toggle",
+      "version": null
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T15:40:05.000Z"
+  "updatedAt": "2026-12-04T15:42:22.209Z"
 }
