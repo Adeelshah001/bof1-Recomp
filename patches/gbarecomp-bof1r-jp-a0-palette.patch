@@ -19,7 +19,7 @@
      // dispatch. Observing only; nothing is installed when the ROM has no MP2K.
 --- /dev/null
 +++ b/src/runtime/bof1r_jp_grassland_palette.h
-@@ -0,0 +1,128 @@
+@@ -0,0 +1,129 @@
 +#pragma once
 +
 +#include "../gba/gba_bus.h"
@@ -39,16 +39,16 @@
 +using Palette = std::array<std::uint8_t, 96>;
 +constexpr std::uint32_t shadow = 0x02020E20u;
 +struct Group {
-+    std::uint8_t scene;
++    std::uint8_t scene_mask;
 +    std::uint32_t source;
 +    const char* companion;
 +    const char* digest;
 +};
-+// A0 and A4 are named for scene-table byte offsets; scene6 is selector 6.
++// Logical selectors 1 and 3 use the same exact palette copy (original A4).
 +inline constexpr std::array groups{
-+    Group{0, 0x081A0160u, "omni-jp-a0.palette", "2d0227471bad023933e32e9f8f467a7f9719e027"},
-+    Group{1, 0x081A01C0u, "omni-jp-a4.palette", "2b3ee161fde2d5031aa0adc61c477be5957706a3"},
-+    Group{6, 0x081A0280u, "omni-jp-scene6.palette", "4d317c35a2970ebb7e9c3711bfc7c7dda7a18f93"},
++    Group{1u << 0, 0x081A0160u, "omni-jp-a0.palette", "2d0227471bad023933e32e9f8f467a7f9719e027"},
++    Group{(1u << 1) | (1u << 3), 0x081A01C0u, "omni-jp-a4.palette", "2b3ee161fde2d5031aa0adc61c477be5957706a3"},
++    Group{1u << 6, 0x081A0280u, "omni-jp-scene6.palette", "4d317c35a2970ebb7e9c3711bfc7c7dda7a18f93"},
 +};
 +using Palettes = std::array<std::optional<Palette>, groups.size()>;
 +inline const Palettes* live = nullptr;
@@ -65,8 +65,9 @@
 +    const auto pc = cpu.R[15];
 +    if (pc != 0x000002DCu && pc != 0x080A0032u) return false;
 +    const auto sp = cpu.R[13];
++    const auto scene = iwram[0x24AB];
 +    if (sp < 0x03000000u || sp > 0x03007FA4u || (sp & 3u) ||
-+        iwram[0x24AB] != group.scene) return false;
++        scene >= 8 || !(group.scene_mask & (1u << scene))) return false;
 +    const auto* stack = iwram + (sp - 0x03000000u);
 +    if (pc == 0x080A0032u) {
 +        // The HLE service reads from local advancing pointers; guest arguments
