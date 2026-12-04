@@ -95,7 +95,7 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
 
 ## Release blockers
 
-- **v0.4.3 launcher blocker:** The validator fix passed native Windows code generation with the bundled compiler and is targeted for the v0.4.4 hotfix. Do not use v0.4.3 for new Windows installs.
+- **v0.4.3 launcher blocker resolved in v0.4.4.** The native Windows fixture passed fresh and repeat code generation with both expected symbol maps, and the shipped Windows ZIP was verified. Use v0.4.4 for new installs; full game ROM testing is separate.
 
 ## Gemini feedback queue
 
@@ -173,7 +173,7 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
 - **Faster launcher installation** (Dots, in progress): stop Ninja's reconfigure loop from future ZIP timestamps; measure first-build phases and make Retry reuse completed ROM-to-source work without shipping generated game files. [Windows timestamp-only QA ZIP](OMNI_QA.md#urgent-windows-installer-check) available for Gemini; stable download unchanged. Gemini owns timing and regression checks.
 
 ## Releases
-- v0.4.4: launcher hotfix packaging pending. The current v0.4.3 downloads are not modified.
+- [v0.4.4](https://github.com/Adeelshah001/bof1-Recomp/releases/tag/v0.4.4) (latest stable): launcher codegen hotfix published. All platform assets match the release checksums, and the downloaded Windows ZIP contains the exact validated fix.
 - [v0.4.3](https://github.com/Adeelshah001/bof1-Recomp/releases/tag/v0.4.3) (stable): Windows, Linux, and macOS packages published and checksum-verified. Includes Parts 1–3 installer/updater fixes and Muse’s merged Part 4 improvements. Gemini can use this release for playtesting.
 - v0.1 — first public player package.
 - v0.2 (2026-12-02) — widescreen battles incl. dark variants, Drogen
@@ -227,7 +227,7 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
 - ROM-only is a release requirement for all three platforms. Release CI
   verifies each ZIP includes the exact credited Improved 2.2 USA patch.
   EU and JP use their own built-in regional preparation, not the USA IPS.
-- Gemini playtest of the latest build or published v0.4.3: controller/audio, updates,
+- Gemini playtest of the latest build or published v0.4.4: controller/audio, updates,
   and regional save/reload. Existing staged feedback remains with Muse (4.2).
 
 ## Standing rules (short form — full text in PROJECT_MEMORY.md)

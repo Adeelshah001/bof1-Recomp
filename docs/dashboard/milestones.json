@@ -96,7 +96,7 @@
       "version": "v0.4.1"
     },
     {
-      "detail": "v0.4.4 launcher hotfix staged. The bundled Windows compiler generated and reused complete ROM and BIOS outputs in native CI. Awaiting the published hotfix packages.",
+      "detail": "v0.4.4 is the latest stable release. The launcher fix passed bundled native Windows code-generation and Retry checks. All three packages are published; the downloaded Windows ZIP contains the exact validated fix. Full gameplay QA follows.",
       "id": "7",
       "progress": 70,
       "status": "active",
@@ -145,5 +145,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T03:56:20.865Z"
+  "updatedAt": "2026-12-04T03:58:45.479Z"
 }
