@@ -139,8 +139,8 @@
     },
     {
       "title": "Faster launcher installation",
-      "detail": "Dots, top priority: native USA compile 13m 02s → 9m 46s; draft PR #18 clean setup opened the game in 10m 25s and Cancel passed. Still too slow; measure the deeper backend candidate and check runtime parity. Next stable release waits for the all-port launcher quality pass. Gemini tests the published stable release only: first install and continued play, one feedback package per chime.",
-      "progress": 40,
+      "detail": "Default launcher candidate PR #20 (aec5291) passed a fresh, ROM-only USA Windows run: 5m 26s compile (v0.4.4: 13m 02s), responsive game window at 6m 10s (#18: 10m 25s), 16 chunks and no reported fallback. Linux real-ROM and Windows/Linux/macOS CI passed. Astra is rehearsing integration with #17 and #19 before the release quality pass; no release yet. Gemini tests the published stable release only.",
+      "progress": 80,
       "id": "11",
       "status": "active"
     },
@@ -181,5 +181,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T12:46:57.312Z"
+  "updatedAt": "2026-12-04T13:17:32.697Z"
 }
