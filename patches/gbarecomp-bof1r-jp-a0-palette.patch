@@ -1,0 +1,115 @@
+--- a/src/runtime/runtime.cpp
++++ b/src/runtime/runtime.cpp
+@@ -22,5 +22,6 @@
+ #include "runtime.h"
+ #include "bof1r_improved_xp.h"
++#include "bof1r_jp_a0_palette.h"
+ #include "suspend_guard.h"
+ #include "multiplayer_launch.h"
+ #include "view_config.h"
+@@ -2006,6 +2007,9 @@
+                               (se && se[0] && se[0] != '0'));
+     }
+     bus.set_rom(rom.data(), rom.size());
++    const bof1r::jp_a0::Session jp_a0_palette(args.rom, !netplay &&
++        rom_sha1 == "4ec645733cac3f83d8ae13a76b5de19f6b3d1bcf" &&
++        bios.sha1_hex() == "2e41f9d30ecdf1c4540edf89ac16f49bf327edb7");
+     // The MP2K audio shadow re-reads the driver's channels once per tick, at
+     // the mixer's entry (SoundMainRAM), which guest code reaches through
+     // dispatch. Observing only; nothing is installed when the ROM has no MP2K.
+--- /dev/null
++++ b/src/runtime/bof1r_jp_a0_palette.h
+@@ -0,0 +1,93 @@
++#pragma once
++
++#include "../gba/gba_bus.h"
++#include "../gba/sha1.h"
++#include "runtime_arm.h"
++#include "runtime_bus_bridge.h"
++
++#include <array>
++#include <cstdint>
++#include <filesystem>
++#include <fstream>
++#include <string>
++
++namespace bof1r::jp_a0 {
++
++using Palette = std::array<std::uint8_t, 96>;
++constexpr std::uint32_t source = 0x081A0160u;
++constexpr std::uint32_t shadow = 0x02020E20u;
++constexpr const char* name = "omni-jp-a0.palette";
++inline const Palette* live = nullptr;
++
++inline std::uint32_t word(const std::uint8_t* p) {
++    return std::uint32_t(p[0]) | std::uint32_t(p[1]) << 8 |
++           std::uint32_t(p[2]) << 16 | std::uint32_t(p[3]) << 24;
++}
++
++inline bool matches(const ArmCpuState& cpu, std::uint32_t address, const std::uint8_t* iwram) {
++    const auto offset = address - source;
++    if (offset >= Palette{}.size() || (offset & 3u) || !iwram) return false;
++    const auto pc = cpu.R[15];
++    if (pc != 0x000002DCu && pc != 0x080A0032u) return false;
++    const auto sp = cpu.R[13];
++    if (sp < 0x03000000u || sp > 0x03007FA4u || (sp & 3u) ||
++        iwram[0x24AB] != 0) return false;
++    const auto* stack = iwram + (sp - 0x03000000u);
++    if (pc == 0x080A0032u) {
++        // The HLE service reads from local advancing pointers; guest arguments
++        // stay at the start of the copy until the whole service returns.
++        return (cpu.cpsr & 0x20u) && cpu.R[14] == 0x08028D7Fu &&
++               cpu.R[0] == source && cpu.R[1] == shadow && cpu.R[2] == 24 &&
++               word(stack + 44) == 0x080285ABu;
++    }
++    // The bundled BIOS's non-fill LDM reads all 8 words before writeback.
++    // The System stack identifies the original service and both JP callers.
++    const auto block = offset & ~31u;
++    return (cpu.cpsr & 0x3Fu) == 0x1Fu &&
++           cpu.R[0] == source + block && cpu.R[1] == shadow + block &&
++           word(stack + 36) == 24 && word(stack + 40) == 0x08028D7Fu &&
++           word(stack + 88) == 0x080285ABu;
++}
++
++inline int read(std::uint32_t address, std::uint32_t, std::uint32_t* out) {
++    if (!live || address - source >= live->size() || !out) return 0;
++    if (g_cpu.R[15] != 0x000002DCu && g_cpu.R[15] != 0x080A0032u) return 0;
++    const auto* bus = gbarecomp::active_bus();
++    if (!bus || !matches(g_cpu, address, bus->iwram_ptr())) return 0;
++    *out = word(live->data() + (address - source));
++    return 1;
++}
++
++// The selected ROM can be inside an updater staging directory, away from
++// the executable. Old installs without this file keep their original colors.
++struct Session {
++    Session(const std::string& rom_path, bool verified) {
++        if (!verified || live || gba::g_rom_read32_override) return;
++        try {
++            const auto path = std::filesystem::path(std::u8string(rom_path.begin(), rom_path.end())).parent_path() / name;
++            if (!std::filesystem::is_regular_file(std::filesystem::symlink_status(path))) return;
++            std::ifstream file(path, std::ios::binary);
++            if (!file.read(reinterpret_cast<char*>(data.data()), data.size()) ||
++                file.peek() != std::char_traits<char>::eof() ||
++                gba::sha1(data.data(), data.size()).hex() !=
++                    "2d0227471bad023933e32e9f8f467a7f9719e027") return;
++            live = &data;
++            gba::g_rom_read32_override = &read;
++        } catch (const std::filesystem::filesystem_error&) {
++            // Unavailable optional data must not block launch.
++        }
++    }
++
++    Session(const Session&) = delete;
++    Session& operator=(const Session&) = delete;
++    ~Session() {
++        if (live == &data) {
++            live = nullptr;
++            if (gba::g_rom_read32_override == &read) gba::g_rom_read32_override = nullptr;
++        }
++    }
++
++    Palette data{};
++};
++
++}  // namespace bof1r::jp_a0
