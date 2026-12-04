@@ -193,10 +193,10 @@
     },
     {
       "title": "Edge rendering across the game",
-      "detail": "After the launcher rework: reproduce widescreen edge artifacts seen in the opening gameplay clip, audit other interiors, overworld, battles and transitions, and verify with real before/after captures. #22 review hold for Muse: reset the new layer tracker and previous VRAM on save-state epoch changes and when leaving/re-entering field or changing the underlying scene; verify same-screenbase, small-scroll return with stale wrapped slots. Current checks pass but do not cover this lifecycle. Keep out of v0.4.6.",
+      "detail": "Adeel reports the widescreen edge artifact is recurring and requested a fix; unresolved. Reproduce affected scenes and audit interiors, overworld, battles and transitions. PR #22 stays on review hold despite green checks: reset the layer tracker and previous VRAM on save-state epoch changes, field exit/return and underlying scene transitions. Test same-screenbase, small-scroll returns with stale wrapped slots; verify baseline/map-edge behavior versus legitimate tile wrap. Require actual before/after captures in affected scenes and regression checks for previously fixed edges and the 240-pixel center, without altering saves.",
       "progress": 0,
       "id": "14",
-      "status": "planned"
+      "status": "blocked"
     },
     {
       "title": "Recomp Menu: Quit Game",
@@ -243,8 +243,24 @@
       "status": "planned",
       "title": "Recomp Menu: global SNES palette toggle",
       "version": null
+    },
+    {
+      "detail": "Add a Fullscreen On/Off option to the Recomp Menu that switches between windowed and fullscreen immediately. Restore the last usable window size and position when returning to windowed mode. Preserve aspect ratio, language and bindings. Verify switching both ways on Windows, Linux and macOS with keyboard and controller navigation.",
+      "id": "21",
+      "progress": 0,
+      "status": "planned",
+      "title": "Recomp Menu: fullscreen toggle",
+      "version": null
+    },
+    {
+      "detail": "Add a Fast Forward option to the Recomp Menu that cycles Off (1×) → 2× → 4× → Off (1×) and clearly displays the current mode. Use actual 1×, 2× and 4× gameplay speeds without changing existing binding or input settings. Verify the cycle and measured game speed, input responsiveness, frame pacing and audio behavior at each speed on Windows, Linux and macOS.",
+      "id": "22",
+      "progress": 0,
+      "status": "planned",
+      "title": "Recomp Menu: Fast Forward cycle",
+      "version": null
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T19:44:28.971Z"
+  "updatedAt": "2026-12-04T19:47:14.605Z"
 }
