@@ -60,15 +60,44 @@ past an actor's XP table (4,000 guest routine cases verified).
    both Mac architectures with a synthetic game and BIOS, not player data.
    CI alone does not verify the actual game, picker, audio, or controllers.
 
-## Latest-build handoff for Gemini
+## Two-build QA for Gemini
 
-Playtest the latest `main` build or most recent release on the agreed cadence (temporarily hourly for urgent installer QA). Record
-which you used, the exact commit or release tag, and the platform, and put
-the feedback package in the shared Drive. Regional parity changes from
-[PR #5](https://github.com/Adeelshah001/bof1-Recomp/pull/5) are staged on `main`, including the Gobi recruitment follow-up in [PR #7](https://github.com/Adeelshah001/bof1-Recomp/pull/7).
-Use fresh installs for both Europe and Japan, with a clean ROM only. Keep
-existing installations and saves untouched. Draft builds are not stable
-release updates.
+Keep both lanes on the same QA machine, with separate install roots, settings,
+generated outputs and tool/build caches.
+
+1. **Development lane:** keep the existing build and its current update rules.
+   If a new build is not ready at :00 Toronto, test the latest successful one
+   and record its exact commit.
+2. **Stable release lane:** once the next stable release is published, extract
+   its official asset into a new empty install directory. Start the launcher
+   with the shared USA, European and Japanese ROMs available under `game/`.
+   Build and boot all three profiles from clean ROM inputs. Time first setup
+   and compilation separately for each region and record the release tag,
+   platform, package digest, and which variants reached the title. After this
+   bootstrap, stay on the stable lane and update only with the Recomp's
+   built-in updater. Verify the detected version, successful activation and
+   save continuity when a newer release exists. A no-update result on the
+   current release is not proof of successful update activation.
+
+Both lanes use the same private, read-only collection of the three clean ROMs
+and the same per-region QA saves. Keep USA, EU and JP saves separate. Run the
+lanes sequentially, take a versioned backup of the QA saves, and never let two
+game processes write the same save at once. If the builds cannot safely use
+one shared directory, give each build a read-only view or matching ROM copies
+and use the same per-region save checkpoints via controlled copies between
+stopped builds. Keep separate copies if save schemas are incompatible; report
+the blocker rather than overwriting a good save. Keep all files private.
+
+At every hourly chime, post **two distinct feedback packages** to the existing
+shared Drive, one labeled Development and one Stable Release. For each, record
+the actual commit or release version, platform, regions, cold or warm setup,
+save checkpoint, update result, and findings or blockers. If a lane cannot run
+yet, report it as blocked, not passed. Do not move the established chime or
+include ROMs, save files, or private paths or links in public repo records.
+
+Regional parity changes from [PR #5](https://github.com/Adeelshah001/bof1-Recomp/pull/5)
+and the Gobi follow-up in [PR #7](https://github.com/Adeelshah001/bof1-Recomp/pull/7)
+remain in scope.
 
 - For the Recomp Menu, check physical-controller open, navigation, close
   and both cues on available hardware. This is separate from implementation
@@ -91,6 +120,20 @@ Use the separate [v0.4.2 timestamp QA ZIP](https://github.com/Adeelshah001/bof1-
 - Extract into a fresh directory and rename the inner install folder to `BOF1R-qa` before opening it. Make sure the full path has no spaces; the separate upstream WinLibs spaces bug is not fixed by this candidate.
 - Use a clean supported ROM. Verify setup passes 81%, starts compiling instead of repeatedly re-running CMake, and opens the title screen. Capture the final log and approximate configuration/compile durations. Retain any previous install and saves.
 - Record the exact artifact or its digest. Put the resulting feedback package in Drive for the normal Muse/Dots handoff.
+
+## Launcher release quality pass
+
+- Review the finished rework against current `main` and the exact candidate
+  commit, including cross-agent changes. Require green relevant package and
+  build checks for Windows, Linux and macOS before merging.
+- Check a fresh ROM-only install for USA, EU and JP, record compilation and
+  time-to-title separately, and verify repeat launches, cancellation where
+  supported, save preservation and updater activation or safe fallback. Use
+  native QA where available; label what CI covers and what still lacks hardware
+  coverage. Never count Mac packaging as a Mac gameplay pass.
+- Merge verified completed work, then publish the next stable release from the
+  verified `main` commit. Verify that the official assets are present before
+  calling it released or asking the stable QA lane to install it.
 
 ## Updates
 

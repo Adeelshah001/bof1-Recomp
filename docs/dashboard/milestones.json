@@ -139,7 +139,7 @@
     },
     {
       "title": "Faster launcher installation",
-      "detail": "Dots, top priority: native USA compile 13m 02s → 9m 46s; draft PR #18 clean setup opened the game in 10m 25s and Cancel passed. Still too slow; measure the deeper backend candidate and check runtime parity.",
+      "detail": "Dots, top priority: native USA compile 13m 02s → 9m 46s; draft PR #18 clean setup opened the game in 10m 25s and Cancel passed. Still too slow; measure the deeper backend candidate and check runtime parity. Next stable release waits for the all-port launcher quality pass. Gemini will test separate development and stable builds.",
       "progress": 40,
       "id": "11",
       "status": "active"
@@ -181,5 +181,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T04:46:25.974Z"
+  "updatedAt": "2026-12-04T04:52:30.646Z"
 }

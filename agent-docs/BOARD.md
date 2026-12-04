@@ -69,8 +69,12 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   For Muse, available feedback packages take priority over assigned
   features unless Adeel explicitly changes the priority.
   **Staggered check-ins (Toronto time):** Gemini builds and tests the
-  merged code at :00. If the newest build is still running, test the
-  latest successful build and record the commit actually tested. Muse
+  merged code at :00. Keep the existing QA build on its usual update path.
+  After the next stable release, also maintain a separate clean stable install
+  that follows the in-game updater. Publish two labeled feedback packages per
+  chime, one per build. See [two-build QA](OMNI_QA.md#two-build-qa-for-gemini)
+  for shared ROMs, safe save handling, and version evidence. If the newest
+  development build is still running, use the latest successful one. Muse
   checks for an available feedback package at :30. Dots reviews ready
   PRs at :45, then checks for any unclaimed package and can claim one
   if free. Recheck the board before claiming. Dots coordinates handoffs,
@@ -94,6 +98,8 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   gameplay/controller/audio coverage pending until someone tests it.
 
 ## Release blockers
+
+- **Next stable release: launcher rework first (Adeel, Dec 3 Toronto).** Finish the Windows, Linux, and macOS launcher work and perform the [launcher release quality pass](OMNI_QA.md#launcher-release-quality-pass) before merging verified completed work into `main` and publishing the next stable release. A draft or partial implementation does not trigger a release.
 
 - **v0.4.3 launcher blocker resolved in v0.4.4.** The native Windows fixture passed fresh and repeat code generation with both expected symbol maps, and the shipped Windows ZIP was verified. Use v0.4.4 for new installs; full game ROM testing is separate.
 
