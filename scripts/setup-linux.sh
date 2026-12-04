@@ -272,10 +272,8 @@ PYBIOS
     python3 scripts/cache-codegen.py rom "$patched" "$generated/generated" --tool "$recompiler" --config "$profile/game.toml"
     python3 scripts/cache-codegen.py bios "$profile/game-data/$bios_name" "$generated/bios" --tool "$recompiler" --config "$bios_config"
     printf '65\n#Building the game\n' >&3
-    guest_python=''
-    if [[ ${BOF1R_EXPERIMENTAL_COMPACT_GUEST:-0} == 1 ]]; then guest_python=$(command -v python3); fi
     cmake -S "$root" -B "$build_dir" -G Ninja -DCMAKE_BUILD_TYPE=Release \
-        -DBOF1R_COMPACT_GUEST_PYTHON:FILEPATH="$guest_python" \
+        -DBOF1R_COMPACT_GUEST_PYTHON:FILEPATH="$(command -v python3)" \
         -DGBARECOMP_ROOT="$framework" -DBOF1R_RECOMP_OUTPUT="$generated" \
         -DBOF1R_OMNI_REGION="$region" -DGBARECOMP_GENERATED_BIOS_DIR="$generated/bios" -DCMAKE_RUNTIME_OUTPUT_DIRECTORY="$stage"
     cmake --build "$build_dir" --target BOF1R --parallel "$jobs"

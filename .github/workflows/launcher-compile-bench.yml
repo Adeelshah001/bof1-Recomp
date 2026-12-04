@@ -15,7 +15,12 @@ on:
   pull_request:
     paths:
       - '.github/workflows/launcher-compile-bench.yml'
+      - 'BOF1R.cpp'
+      - 'CMakeLists.txt'
+      - 'start_bof1r_recomp.ps1'
       - 'scripts/bench-windows-codegen-build.py'
+      - 'scripts/check-windows-guest-replay.py'
+      - 'scripts/check-host-build.py'
       - 'scripts/compile-guest.py'
       - 'scripts/check-compact-codegen.py'
       - 'scripts/check-windows-build-cancel.ps1'

@@ -31,3 +31,6 @@ Keep your ROM available for that build. Preview packages stay on preview.
 
 If setup fails, see LocalBuild/profiles/<region>/setup.log. Keep your
 original games and saves when updating.
+
+Cold install: known release compilers and emitters use compact generated code automatically.
+For a developer comparison, set BOF1R_ORIGINAL_GUEST=1 before building in a fresh folder to use original generated C++. An existing ready game is not rebuilt just by changing this setting.

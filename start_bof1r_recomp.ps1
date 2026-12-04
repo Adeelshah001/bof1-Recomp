@@ -580,8 +580,7 @@ if ($FastBuild -and -not (Test-Path -LiteralPath (Join-Path $build 'CMakeCache.t
 }
 if ($FastBuild) { Write-Output '##PHASE 28 Configuring' } else { Write-Output '##PHASE 66 Configuring' }
 if ($OmniBuild) {
-    $guestPython = if ($env:BOF1R_EXPERIMENTAL_COMPACT_GUEST -eq '1') { $python } else { '' }
-    $configureOptions += "-DBOF1R_COMPACT_GUEST_PYTHON:FILEPATH=$guestPython"
+    $configureOptions += "-DBOF1R_COMPACT_GUEST_PYTHON:FILEPATH=$python"
 }
 Invoke-Checked $cmake (@('-S', $root, '-B', $build, '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release',
     '-DCMAKE_TRY_COMPILE_CONFIGURATION=Release', "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=$buildOutput") + $configureOptions)
