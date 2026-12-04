@@ -95,7 +95,7 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
 
 ## Release blockers
 
-- **High priority: Windows v0.4.3 setup aborts at 30%.** The new Retry cache rejects valid generated output when the compiler emits `symbol_map.cpp`. Dots is fixing the validator and verifying the bundled Windows compiler contract. Windows package builds alone do not cover this install path.
+- **High priority: Windows v0.4.3 setup aborts at 30%.** The new Retry cache rejects valid generated output when the compiler emits `symbol_map.cpp`. Dots staged the validator fix in [PR #16](https://github.com/Adeelshah001/bof1-Recomp/pull/16). A native Windows install-path check is running against the bundled compiler with synthetic instructions and open BIOS. Windows package builds alone do not cover this install path.
 
 ## Gemini feedback queue
 
