@@ -23,11 +23,14 @@ reference, with the approved XP correction tracked separately. The later
   target room palette bytes matched USA Improved. The downstairs map
   was an unchanged control. Windows/Linux/macOS CI passed; this is not
   a field-wide port.
-- Next is Drogen downstairs (map 5). The six native source and destination
-  copies are matched, and all 224 projected bytes equal the corresponding
-  USA Improved ranges. The two original regions can reach different
-  ambient animation phases on the same frame; match that phase before
-  qualifying the live colors and preserve unrelated readers.
+- [#37](https://github.com/Adeelshah001/bof1-Recomp/pull/37) is in native-platform
+  review for downstairs Drogen (map 5). It combines six original terrain
+  copies with the separate three-phase fire reader; both pieces fall back
+  together if the optional data fails verification. Two naturally aligned
+  lighting phases each matched all 224 live USA Improved 2.2 room bytes on
+  Linux with either BIOS path. Japanese lighting timing, upstairs and the
+  natural next map, regional ROMs and saves stayed unchanged. This is not
+  proof of the remaining Japanese field palettes.
 - Wider Japanese field/battle/art families, the audio changes actually
   present in the pinned IPS, regional-safe naming/dialogue or other
   event/code edits, live recruitment/purchases and full populated-save
