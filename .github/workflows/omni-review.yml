@@ -107,3 +107,113 @@ jobs:
             if (-not $manifest.Contains('<longPathAware>true</longPathAware>')) { throw 'Linked program lost its Windows manifest' }
             Invoke-Checked $binary @()
           }
+
+      - name: Verify ROM picker ownership and Cancel on an empty install
+        shell: powershell
+        run: |
+          if (-not [Environment]::UserInteractive) { throw 'Picker probe requires an interactive Windows desktop' }
+          Add-Type -AssemblyName System.Drawing, UIAutomationClient, UIAutomationTypes
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+          public static class PickerProbe {
+              [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string type, string title);
+              [DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr hwnd, uint flags);
+              [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+              [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hwnd);
+              [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint process);
+              [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
+              [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr hwnd, uint id, out Rect rect, uint size);
+              [StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; }
+          }
+          '@
+          $install = Join-Path $env:RUNNER_TEMP 'omni windows updater test/Breath of Fire Recomp'
+          $game = Join-Path $install 'game'
+          New-Item -ItemType Directory -Force -Path $game | Out-Null
+          if (@(Get-ChildItem -LiteralPath $game -Force).Count) { throw 'Picker fixture unexpectedly contains files' }
+
+          $env:BOF1R_NO_UPDATE_CHECK = '1'
+          $process = Start-Process -FilePath (Join-Path $install 'BOF1R.exe') -WorkingDirectory $install -PassThru
+          $setup = $picker = [IntPtr]::Zero
+          try {
+            $deadline = [DateTime]::UtcNow.AddSeconds(35)
+            do {
+              $setup = [PickerProbe]::FindWindow('BOF1RSetup', 'Breath of Fire Recomp')
+              $picker = [PickerProbe]::FindWindow([NullString]::Value, 'Select a clean USA, European, or Japanese ROM')
+              if ($setup -ne [IntPtr]::Zero -and [PickerProbe]::IsWindowVisible($picker)) { break }
+              if ($process.HasExited) { throw "Setup exited before the picker appeared: $($process.ExitCode)" }
+              Start-Sleep -Milliseconds 200
+            } while ([DateTime]::UtcNow -lt $deadline)
+            if ($setup -eq [IntPtr]::Zero -or -not [PickerProbe]::IsWindowVisible($picker)) {
+              throw 'No visible ROM picker on the runner desktop'
+            }
+            [uint32]$setupPid = 0
+            [uint32]$pickerPid = 0
+            [void][PickerProbe]::GetWindowThreadProcessId($setup, [ref]$setupPid)
+            [void][PickerProbe]::GetWindowThreadProcessId($picker, [ref]$pickerPid)
+            # GA_ROOTOWNER = 3. The picker lives in the Windows PowerShell child.
+            if ($setupPid -ne $process.Id -or $pickerPid -eq 0 -or $pickerPid -eq $setupPid -or
+                [PickerProbe]::GetAncestor($picker, 3) -ne $setup) { throw 'ROM picker is not owned by this setup window' }
+            Write-Host 'Verified the visible cross-process ROM picker is owned by setup'
+
+            # Capture only the two window rectangles, never the desktop between them.
+            if ($env:RUNNER_ENVIRONMENT -eq 'github-hosted' -and [PickerProbe]::GetForegroundWindow() -eq $picker) {
+              try {
+                $regions = foreach ($window in $setup, $picker) {
+                  $rect = [PickerProbe+Rect]::new()
+                  # DWMWA_EXTENDED_FRAME_BOUNDS = 9; excludes invisible resize borders.
+                  if ([PickerProbe]::DwmGetWindowAttribute($window, 9, [ref]$rect, 16) -ne 0 -or
+                      $rect.Right -le $rect.Left -or $rect.Bottom -le $rect.Top) { throw 'Visible window bounds unavailable' }
+                  [Drawing.Rectangle]::FromLTRB($rect.Left, $rect.Top, $rect.Right, $rect.Bottom)
+                }
+                $bounds = [Drawing.Rectangle]::Union($regions[0], $regions[1])
+                $bitmap = [Drawing.Bitmap]::new($bounds.Width, $bounds.Height)
+                try {
+                  $graphics = [Drawing.Graphics]::FromImage($bitmap)
+                  try {
+                    foreach ($region in $regions) {
+                      $graphics.CopyFromScreen($region.X, $region.Y, ($region.X - $bounds.X),
+                                               ($region.Y - $bounds.Y), $region.Size)
+                    }
+                  } finally { $graphics.Dispose() }
+                  if ([PickerProbe]::GetForegroundWindow() -eq $picker) {
+                    $bitmap.Save((Join-Path $env:RUNNER_TEMP 'bof1r-picker.png'), [Drawing.Imaging.ImageFormat]::Png)
+                  }
+                } finally { $bitmap.Dispose() }
+              } catch { Write-Warning "Picker verified; screenshot unavailable: $_" }
+            } else { Write-Warning 'Picker verified; skipped screenshot because it is not foreground on a hosted desktop.' }
+
+            $dialog = [Windows.Automation.AutomationElement]::FromHandle($picker)
+            $cancelName = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty, 'Cancel')
+            $button = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty,
+                                                                    [Windows.Automation.ControlType]::Button)
+            $cancel = $dialog.FindFirst([Windows.Automation.TreeScope]::Descendants,
+                                        [Windows.Automation.AndCondition]::new($cancelName, $button))
+            $invoke = $null
+            if ($null -ne $cancel -and $cancel.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern, [ref]$invoke)) {
+              $invoke.Invoke()
+              Write-Host 'Invoked the ROM picker Cancel button'
+            } else {
+              # Send WM_COMMAND/IDCANCEL, the native dialog command for Cancel.
+              if (-not [PickerProbe]::PostMessage($picker, 0x111, [IntPtr]2, [IntPtr]::Zero)) {
+                throw 'Could not send IDCANCEL to the ROM picker'
+              }
+              Write-Host 'Sent the native ROM picker IDCANCEL command'
+            }
+            if (-not $process.WaitForExit(15000) -or $process.ExitCode -ne 0) { throw 'Setup did not exit cleanly after Cancel' }
+            if ((Test-Path -LiteralPath (Join-Path $install 'LocalBuild/profiles')) -or
+                (Test-Path -LiteralPath (Join-Path $install 'LocalBuild/build'))) { throw 'Cancelling the picker started a build' }
+            Write-Host 'Invoked Cancel; setup exited successfully with no build or profile'
+          } finally {
+            if (-not $process.HasExited -and [PickerProbe]::IsWindowVisible($picker)) {
+              [void][PickerProbe]::PostMessage($picker, 0x10, [IntPtr]::Zero, [IntPtr]::Zero)
+            }
+            if (-not $process.WaitForExit(5000)) { $process.Kill() }
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Windows-ROM-picker
+          path: ${{ runner.temp }}/bof1r-picker.png
+          if-no-files-found: ignore
+          retention-days: 14
