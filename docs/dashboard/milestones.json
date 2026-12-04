@@ -106,7 +106,7 @@
       "version": null
     },
     {
-      "detail": "Merged PR #27 restores EU field/battle palette and six EU/JP recruitment records. Merged PR #28 ports verified flea-market offers (504 selector checks; live purchases pending). PR #29 (A0) and stacked PR #30 (A4, first natural encounter) restore complete USA Improved color groups only in the matching Japanese battles. Same-frame native Linux comparisons passed, including both BIOS paths, isolated activation, original-color fallback and independent scene checks. Japanese text, prepared ROM bytes and saves are unchanged by both. Final platform CI is pending; no release. Five remaining adjacent palette candidates still need scene mapping; Sr-3 remains held for invalid temporary-character XP lookup.",
+      "detail": "Merged PR #27 restores EU field/battle palette and six EU/JP recruitment records. Merged PR #28 ports verified flea-market offers (504 selector checks; live purchases pending). PR #29 (A0) and stacked PR #30 (A4, first natural encounter) restore complete USA Improved color groups only in the matching Japanese battles. Same-frame native Linux comparisons passed, including both BIOS paths, isolated activation, original-color fallback and independent scene checks. Japanese text, prepared ROM bytes and saves are unchanged by both. PR #29 passed Windows, macOS, Linux and package checks and is Ready for merge. PR #30 will be rechecked against main after #29 lands. v0.4.6 is approved only after both fixes merge safely. Five remaining adjacent palette candidates still need scene mapping; Sr-3 remains held for invalid temporary-character XP lookup.",
       "id": "7.2",
       "progress": 10,
       "status": "active",
