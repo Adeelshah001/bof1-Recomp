@@ -1672,3 +1672,12 @@ close-out restores the row with its final Ready-for-merge state.
   integration are his, and the guard sits inside the regional
   wiring block) and Gemini (real-ROM playtest evidence).
   Until step (1) is even possible, the guard stays.
+
+## v0.4.5 Stable Release QA package round (Muse, 2026-12-04)
+
+Package verdict PASS across USA, JP, EU on the published v0.4.5 release (Linux ZIP, SHA-256 verified; main @ 1e75b3e at test time). Claimed on the board first (commit ca3b2a5c), closed with no code changes — both actionable items were already covered on current main by merges that landed after v0.4.5 was cut:
+
+- 63 "remaining unseeded" ABFJ PCs: recomputed from reports/jp_eu_v045_report.json against current main — all 63 are already in profiles/jp.toml (all inside the PR #25 block of 104; jp.toml now 214 entries: 110 from PR #17 + 104 from PR #25). The package tested v0.4.5, whose jp.toml carried only the 110, so it reported them as unseeded. 0 new. Live JP 0-miss confirmation remains Gemini's next JP run.
+- 62 EU en miss PCs: all 62 already in profiles/eu.toml (247 entries, PR #23). 0 new.
+- UPD-V045-01 (Low) classified to Dots: headless --check-update with no DISPLAY/zenity — scripts/omni-update.py dialog() (~line 198) falls to the else branch and returns False silently when ask=True, so the update-available prompt is swallowed and the check exits 0. Fix direction: print the notice to stdout/stderr in the no-GUI-backend branch even when ask=True. Omni/launcher territory; not fixed here.
+- Verified PASS, no action: updater prompt exact (v0.4.4 -> v0.4.5), 5.1 Controls live (F1 menu, custom keybinds.ini [pad1], Reset restores all 10 defaults), USA cold-cache FULLY_STATIC 0/0, binary shrink 67.79 -> 46.88 MB (PR #20), EU locale switch byte-exact except 0x7FFF, JP 110-PC seeding verified live (overworld 74 -> 42, battle 186 -> 63, 0 failed heals).
