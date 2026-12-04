@@ -258,6 +258,11 @@ struct LayerLatch {
     // tracker statics; meaningful only while tracked is true.
     bool tracked = false;
     int abs_tx = 0;
+    // Review P2: whether this layer has streamed since its last
+    // domain reset (see LayerTrack). When true the provider compares
+    // absolute columns exactly; when false it compares modulo 64
+    // (legitimate wrap on a wholesale-loaded 512-wide map).
+    bool streamed = false;
     const int (*written)[64] = nullptr;
     const bool (*known)[64] = nullptr;
 };
@@ -304,6 +309,24 @@ inline std::uint16_t entry_at(const LayerLatch& layer, const std::uint8_t* vram,
 // as one large diff). Cells never observed written for their current
 // column keep the pre-amendment mirror/clip behaviour, so the
 // streaming frontier is handled exactly as in 3.8.
+//
+// Review P2 amendment: the provider used to compare columns modulo
+// the 64-tile ring, which makes a stale ring cell indistinguishable
+// from its current occupant once the camera has travelled a full
+// ring cycle (origin 33 exposing absolute column 65 in a slot last
+// written for column 1). The tracker therefore also records, per
+// layer, whether the ring has been observed streaming since its last
+// domain reset (LayerTrack::streamed): a slot rewritten for a
+// different absolute column, or a first mark outside the load
+// frame's 64-column span, proves the ring is reused for new map
+// content. The provider then compares absolute columns exactly on
+// streamed layers and keeps the modulo comparison only on layers
+// that have never streamed (wholesale load — the legitimate
+// bounded-map wrap). One residual the tracker cannot close from a
+// single frame: at a cold start (first field frame, e.g. a
+// savestate load) a streamed map's ring is already fully populated,
+// so the antipode slot is still trusted until the first streaming
+// write proves the layer streams; the first scroll step closes it.
 struct LayerTrack {
     bool valid = false;
     unsigned screenbase = 0;
@@ -312,6 +335,15 @@ struct LayerTrack {
     int abs_tx = 0;     // absolute map column of win_col 0
     int written[64][64];  // [tx][ty] absolute column last written for
     bool known[64][64];
+    // Review P2: whether this layer has been observed streaming new
+    // map content since its last domain reset (a slot rewritten for
+    // a different absolute column, or a first mark outside the load
+    // frame's 64-column span). While false the ring is a wholesale
+    // load and columns repeat every 64 (legitimate wrap); once true
+    // the provider must compare absolute columns exactly.
+    bool streamed = false;
+    int load_min = 0;  // absolute columns spanned by the load frame
+    int load_max = 0;  // (abs_tx - 32 .. abs_tx + 31 at reset)
 };
 inline LayerTrack layer_track[4];
 inline std::uint8_t prev_vram[65536];
@@ -342,12 +374,14 @@ inline void track_layers(const gbarecomp::ExtendedViewFrameInfo& frame,
         const unsigned screenbase = ((cnt >> 8) & 0x1Fu) * 0x800u;
         const unsigned scroll_x = read16(io, 0x10 + layer * 4) & 0x1FFu;
         const int origin = static_cast<int>(scroll_x >> 3);
+        bool reset_frame = false;  // this frame (re)loaded the domain
         if (!track.valid || track.screenbase != screenbase ||
             track.tall != tall) {
             // New content domain: forget the old map's records and
             // rebase the absolute frame on this origin.
             std::memset(track.known, 0, sizeof(track.known));
             track.abs_tx = origin;
+            reset_frame = true;
         } else {
             int d = (origin - track.origin_tx) & 63;
             if (d >= 32) d -= 64;
@@ -355,6 +389,7 @@ inline void track_layers(const gbarecomp::ExtendedViewFrameInfo& frame,
                 // Teleport / map jump: same reset as a domain change.
                 std::memset(track.known, 0, sizeof(track.known));
                 track.abs_tx = origin;
+                reset_frame = true;
             } else {
                 track.abs_tx += d;
             }
@@ -363,6 +398,15 @@ inline void track_layers(const gbarecomp::ExtendedViewFrameInfo& frame,
         track.screenbase = screenbase;
         track.tall = tall;
         track.origin_tx = origin;
+        if (reset_frame) {
+            // A fresh content domain: nothing has streamed yet, and
+            // the ring spans exactly the 64 absolute columns around
+            // the load origin. Later marks outside that span prove
+            // the ring is being reused for new columns (streaming).
+            track.streamed = false;
+            track.load_min = track.abs_tx - 32;
+            track.load_max = track.abs_tx + 31;
+        }
         // Cold start (prev_vram_valid false, once per process): the
         // first field scene's VRAM was put there by the game's own
         // boot/load path, but with no previous frame there is no
@@ -417,7 +461,23 @@ inline void track_layers(const gbarecomp::ExtendedViewFrameInfo& frame,
                 }
                 int w = (static_cast<int>(tx) - origin) & 63;
                 if (w >= 32) w -= 64;
-                track.written[tx][ty] = track.abs_tx + w;
+                const int fresh = track.abs_tx + w;
+                if (!reset_frame) {
+                    // Streaming proof (review P2): a slot rewritten
+                    // for a different absolute column, or a first
+                    // mark for a column outside the load frame's
+                    // 64-column span, means the ring is being reused
+                    // for new map content — this layer streams, so
+                    // absolute-column identity must be exact from
+                    // here on. Same-column rewrites (tile animation,
+                    // a door opening) are not streaming.
+                    if (track.known[tx][ty]) {
+                        if (track.written[tx][ty] != fresh) track.streamed = true;
+                    } else if (fresh < track.load_min || fresh > track.load_max) {
+                        track.streamed = true;
+                    }
+                }
+                track.written[tx][ty] = fresh;
                 track.known[tx][ty] = true;
             }
         }
@@ -465,11 +525,21 @@ inline int tilemap_provider(int bg_index, int hw_x, int screen_y,
     if (layer.tracked) {
         const int tx = (origin_tx + win_col) & 63;
         const int ty = row & (layer.tall ? 63 : 31);
-        // Columns compare modulo the 64-tile ring: the slot exactly
+        const int current = layer.abs_tx + win_col;
+        // Absolute-column provenance (review P2): on a layer that
+        // has streamed, the ring is reused for new map columns, so
+        // only an exact match is genuine — a modulo match is a stale
+        // cell from 64 columns ago (origin 33 exposing column 65 in
+        // a slot last written for column 1). On a layer that has
+        // never streamed (wholesale load, e.g. a 512-wide room),
+        // columns repeat every 64 by construction: the slot exactly
         // opposite the origin is the same cell at win_col +32 and
-        // -32, and on a 512-wide map those are the same map column.
+        // -32, and there those are the same map column, so the
+        // modulo match is the legitimate wrap.
         if (layer.known[tx][ty] &&
-            ((layer.written[tx][ty] - layer.abs_tx - win_col) & 63) == 0) {
+            (layer.streamed
+                 ? (layer.written[tx][ty] == current)
+                 : ((layer.written[tx][ty] - current) & 63) == 0)) {
             return gba::kWsTilemapKeepWrapped;
         }
     }
@@ -578,6 +648,7 @@ inline void build_provider_latch(const gbarecomp::ExtendedViewFrameInfo& frame,
                       track.tall == out.tall;
         if (out.tracked) {
             out.abs_tx = track.abs_tx;
+            out.streamed = track.streamed;
             out.written = track.written;
             out.known = track.known;
         }
