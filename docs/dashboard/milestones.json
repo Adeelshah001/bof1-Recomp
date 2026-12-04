@@ -122,7 +122,7 @@
       "version": null
     },
     {
-      "detail": "Full playthrough on real Windows: all areas, battles, save/load, endings; fix list fed back as fix tasks. v0.4.4 EU Campaign, Edge and Progression, Camlon Shops and Parity, and CLI Parity and Rollup feedback (Dec 4) inventoried and available; no claim. Shop INI and SRAM feedback inventoried. EU Campaign PR #23 under merge review.",
+      "detail": "Full playthrough on real Windows: all areas, battles, save/load, endings; fix list fed back as fix tasks. v0.4.4 EU Campaign, Edge and Progression, Camlon Shops and Parity, and CLI Parity and Rollup feedback (Dec 4) inventoried and available; no claim. Shop INI and SRAM feedback inventoried. EU Campaign PR #23 merged; 247 European cold-cache entries added.",
       "id": "9",
       "progress": 0,
       "status": "planned",
@@ -147,7 +147,7 @@
     },
     {
       "title": "Smaller Windows release and install",
-      "detail": "Astra is investigating now that v0.4.5 shipped. Measure the Windows release ZIP and installed footprint separately. Investigate duplicate ~406 MiB MinGW trees, generated C++, build outputs and staged copies. Preserve Retry, updates, runtime code generation, ROMs and saves. Further compile-time tuning closed for now: headers did not give a repeatable gain, and 32 smaller chunks were about 9% slower than 16 in the real USA Linux setup test. No speed changes shipped. No new release without Adeel's go-ahead. Measured baseline: 124.80 MiB public ZIP, 473.01 MiB extracted software, and 406.11 MiB of byte-identical duplicate compiler data added during setup. One-copy setup is staged in PR #24. Native Windows cold and warm overlay, retry, cancellation and regional replay passed with one packaged compiler. Apple Silicon check and final review pending; hold from merge. No existing install cleanup. This saves install space, not download size.",
+      "detail": "Astra is investigating now that v0.4.5 shipped. Measure the Windows release ZIP and installed footprint separately. Investigate duplicate ~406 MiB MinGW trees, generated C++, build outputs and staged copies. Preserve Retry, updates, runtime code generation, ROMs and saves. Further compile-time tuning closed for now: headers did not give a repeatable gain, and 32 smaller chunks were about 9% slower than 16 in the real USA Linux setup test. No speed changes shipped. No new release without Adeel's go-ahead. Measured baseline: 124.80 MiB public ZIP, 473.01 MiB extracted software, and 406.11 MiB of byte-identical duplicate compiler data added during setup. One-copy setup is staged in PR #24. Ready for merge: native Windows, Linux, Intel and Apple Silicon Mac checks green; review found no blockers. No release. No existing install cleanup. This saves install space, not download size.",
       "progress": 0,
       "id": "12",
       "status": "active"
@@ -182,5 +182,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T14:41:34.271Z"
+  "updatedAt": "2026-12-04T14:43:12.806Z"
 }
