@@ -16,8 +16,8 @@ Breath of Fire Improved 2.2 patch by ThegreatBen to the USA ROM. Credits
 also go to FlamePurge (text cleanup), Asaki (color restoration), and
 Bregalad (music restoration). The same bundled patch supplies verified
 regional changes for Europe and Japan. Those versions are still partial:
-Europe has the field and battle color tables, while restored Japanese field
-colors are limited to the verified grassland ground palette. The package
+Europe has the restored field and battle color tables. Japanese battle
+palette restoration is not included; its existing regional colors remain. The package
 includes the MIT-licensed Cult-of-GBA BIOS, not a Nintendo BIOS or any ROM.
 
 Open the Recomp Menu with F1 or the left trigger and select Language.

@@ -83,7 +83,7 @@ def main():
         candidate = PREP["regional_preview"](stock, profile)
         if profile == "jp":
             PREP["fix_jp_level_99"](candidate)
-        assert hashlib.sha1(candidate).hexdigest() == PREP["EXPECTED"][profile]
+        assert hashlib.sha1(candidate).hexdigest() == PREP["LEGACY_EXPECTED"][profile]
         assert candidate[base:base + 60] == table
         assert cases(stock, profile) == baseline
         assert cases(candidate, profile) == baseline

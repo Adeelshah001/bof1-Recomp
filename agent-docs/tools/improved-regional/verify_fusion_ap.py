@@ -76,7 +76,7 @@ def main():
         candidate = PREP["regional_preview"](stock, profile)
         if profile == "jp":
             PREP["fix_jp_level_99"](candidate)
-        assert hashlib.sha1(candidate).hexdigest() == PREP["EXPECTED"][profile]
+        assert hashlib.sha1(candidate).hexdigest() == PREP["LEGACY_EXPECTED"][profile]
         for locale in ((1, 2, 3) if profile == "eu" else (None,)):
             cases(stock, profile, STOCK, locale)
             cases(candidate, profile, IMPROVED, locale)

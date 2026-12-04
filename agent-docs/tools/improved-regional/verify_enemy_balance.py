@@ -62,7 +62,7 @@ def main():
         candidate = PREP["regional_preview"](stock, profile)
         if profile == "jp":
             PREP["fix_jp_level_99"](candidate)
-        assert hashlib.sha1(candidate).hexdigest() == PREP["EXPECTED"][profile]
+        assert hashlib.sha1(candidate).hexdigest() == PREP["LEGACY_EXPECTED"][profile]
         baseline, patched = table(stock, profile), table(candidate, profile)
         assert {i for i, pair in enumerate(zip(baseline, patched, strict=True))
                 if pair[0] != pair[1]} == set(changes)

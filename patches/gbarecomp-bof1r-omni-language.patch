@@ -22,7 +22,7 @@
 +        rom_sha1 == "a261a079b51c88459590cdd4926be1aebc20b27f" ? 1 :
 +        rom_sha1 == "30395f34276eb24fb94c569fce0543354c7bfdea" ? 2 :
 +        rom_sha1 == "a27c6dcbb51790fbe1552e805d1e2c7484533b98" ? 1 :
-+        rom_sha1 == "2d68593c5462663cde75e2d130ef30af1143924f" ? 2 : -1;
++        rom_sha1 == "fbf84644f8578ff95a07e500d08eb3c6fc8317dc" ? 2 : -1;
      if (improved_usa && !netplay) {
          // Keep the verified input file untouched; replay and cache identity
          // must describe the effective bytes the guest actually executes.

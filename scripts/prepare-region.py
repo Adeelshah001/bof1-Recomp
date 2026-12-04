@@ -27,18 +27,13 @@ LEGACY_EXPECTED = {
 }
 
 
-# Only confirmed BGR555 groups, reconstructed from the exact bundled IPS.
-# EU: all 55 field/battle blocks match stock USA. JP: caller A0 maps the
-# first source bank to grassland ground; its commands and 79 indexed tiles
-# match. Keep the two adjacent banks that regional zone variants also use.
-FIELD_PALETTES = {
-    'eu': (0x1A0C7C, 0x266CB4, 0x6E00,
-           'a13b2eb120266be6d43768768ff4af8fe9963c415db011c53e975631c6fe5a86',
-           'e4ccf07a22638f6eec4f1920883ace99b13b426c0e175125a2e10f07d4c70866'),
-    'jp': (0x1A1E7C, 0x1A0160, 0x0020,
-           '26d2621ae639f45c04c9b8ab275e98822150ffbf5b146d096dcc40d2e633e40d',
-           'b07d8ee8e989393ed7909e08c63f7b1b5eccf103de5ac52082626cfb6e763c37'),
-}
+# All 55 EU field/battle blocks match stock USA; all three JP A0
+# banks must be handled together in their proven scene context.
+EU_FIELD_PALETTE = (
+    0x1A0C7C, 0x266CB4, 0x6E00,
+    'a13b2eb120266be6d43768768ff4af8fe9963c415db011c53e975631c6fe5a86',
+    'e4ccf07a22638f6eec4f1920883ace99b13b426c0e175125a2e10f07d4c70866',
+)
 
 
 # The original Thumb initializer in each region reads the same stat schema.
@@ -55,7 +50,7 @@ RECRUITMENT_ROWS = (
 
 EXPECTED = {
     'eu': 'a27c6dcbb51790fbe1552e805d1e2c7484533b98',
-    'jp': '2d68593c5462663cde75e2d130ef30af1143924f',
+    'jp': 'fbf84644f8578ff95a07e500d08eb3c6fc8317dc',
 }
 
 
@@ -259,7 +254,8 @@ def restore_improved_groups(output, region, patch_path):
     assets = runpy.run_path(str(pathlib.Path(__file__).with_name('prepare-assets.py')))
     patch = assets['verify'](patch_path.read_bytes(), assets['PATCH_SHA1'], assets['PATCH'])
     records = tuple(assets['ips_records'](patch, SIZE))
-    apply_verified_group(output, FIELD_PALETTES[region], records, 'field palette')
+    if region == 'eu':
+        apply_verified_group(output, EU_FIELD_PALETTE, records, 'field palette')
     source, destinations = RECRUITMENT_BASE
     for first, count, stock_hash, improved_hash in RECRUITMENT_ROWS:
         offset = first * 48
