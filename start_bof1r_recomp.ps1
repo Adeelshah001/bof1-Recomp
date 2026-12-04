@@ -453,6 +453,27 @@ Invoke-Checked $core @('--bios', $bios, '--config', $biosConfig, '--out', $biosO
 Write-Output '##PHASE 58 BIOS recompiled'
 }
 
+function Repair-WinLibsManifestSpec($Compiler) {
+    $toolchain = Split-Path -Parent $Compiler
+    $libgcc = Join-Path $toolchain 'lib/gcc/x86_64-w64-mingw32/16.2.0'
+    $specs = Join-Path $libgcc 'specs'
+    $manifest = Join-Path $toolchain 'x86_64-w64-mingw32/lib/default-manifest.o'
+    if ((Test-Path -LiteralPath $specs) -or
+        -not (Test-Path -LiteralPath $libgcc -PathType Container) -or
+        -not (Test-Path -LiteralPath $manifest -PathType Leaf)) { return }
+
+    $stock = @(Invoke-Checked (Join-Path $Compiler 'gcc.exe') @('-dumpspecs'))
+    $line = [Array]::IndexOf($stock, '*endfile:') + 1
+    if ($line -eq 0 -or $line -ge $stock.Count) { throw 'WinLibs endfile spec not found.' }
+    # The stock if-exists function reparses spaces in the resolved path. Let %s resolve it as one argument.
+    $fixed = $stock[$line].Replace('%:if-exists(default-manifest.o%s)', 'default-manifest.o%s')
+    if ($fixed -ne $stock[$line]) {
+        $staged = "$specs.$([Guid]::NewGuid().ToString('N')).tmp"
+        [IO.File]::WriteAllText($staged, "*endfile:`n$fixed`n`n")
+        [IO.File]::Move($staged, $specs)
+    }
+}
+
 # Use the same portable GCC for the game build and runtime overlay compiler.
 # The player package stages a pruned MinGW tree (preparation/mingw64:
 # the drivers, C/C++ front-ends, binutils and libraries the build and
@@ -488,6 +509,7 @@ if ($portable) {
     $cmake = Join-Path $preparation 'cmake/bin/cmake.exe'
     $ninja = Join-Path $preparation 'ninja.exe'
     $compiler = Join-Path $overlay 'mingw64/bin'
+    Repair-WinLibsManifestSpec $compiler
     $configureOptions += @("-DCMAKE_MAKE_PROGRAM=$ninja",
         "-DCMAKE_C_COMPILER=$(Join-Path $compiler 'gcc.exe')",
         "-DCMAKE_CXX_COMPILER=$(Join-Path $compiler 'g++.exe')",

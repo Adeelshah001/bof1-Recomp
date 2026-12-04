@@ -81,3 +81,29 @@ jobs:
           $log = Get-Content (Join-Path $install 'LocalBuild/setup.log') -Raw
           if ($p.ExitCode -ne 0 -or $log -notmatch 'OMNI_MANUAL_FIXTURE') { throw 'Manual updater route did not invoke Python helper' }
           if ((Test-Path (Join-Path $install 'LocalBuild/update')) -or (Test-Path (Join-Path $install 'LocalBuild/profiles'))) { throw 'Preview update check staged or built files' }
+
+      - name: Link with the bundled WinLibs in a path with spaces
+        shell: powershell
+        run: |
+          $install = Join-Path $env:RUNNER_TEMP 'omni windows updater test/Breath of Fire Recomp'
+          $script = Join-Path $install 'start_bof1r_recomp.ps1'
+          $ast = [System.Management.Automation.Language.Parser]::ParseFile($script, [ref]$null, [ref]$null)
+          foreach ($name in 'Invoke-Checked', 'Repair-WinLibsManifestSpec') {
+            $fn = $ast.Find({ param($node)
+              $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name
+            }, $false)
+            . ([scriptblock]::Create($fn.Extent.Text))
+          }
+          $compiler = Join-Path $install 'preparation/mingw64/bin'
+          Repair-WinLibsManifestSpec $compiler
+          Repair-WinLibsManifestSpec $compiler
+          foreach ($language in 'c', 'cpp') {
+            $source = Join-Path $install "link probe.$language"
+            $binary = Join-Path $install "link probe-$language.exe"
+            Set-Content -LiteralPath $source -Encoding ascii -Value 'int main(void) { return 0; }'
+            $driver = if ($language -eq 'c') { 'gcc.exe' } else { 'g++.exe' }
+            Invoke-Checked (Join-Path $compiler $driver) @($source, '-static', '-o', $binary)
+            $manifest = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($binary))
+            if (-not $manifest.Contains('<longPathAware>true</longPathAware>')) { throw 'Linked program lost its Windows manifest' }
+            Invoke-Checked $binary @()
+          }
