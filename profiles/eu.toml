@@ -41,8 +41,12 @@ path = "Saves/bof1_eu.sav"
 # setup-linux.sh passes the profile game.toml to cache-codegen). Mode is
 # thumb throughout, matching the Part 2 / Part 4 USA entries and the Part 6 JP
 # entries in profiles/jp.toml. 247 of the 248 are added below; the one
-# exception is 0x08B18EC3, recorded in PROJECT_MEMORY (mirror alias outside
-# the 4 MB ROM; appears only in the aggregate list, in no stage log).
+# exception is 0x08B18EC3 — RESOLVED 2026-12-04 (v0.4.5 Level-up/controls QA):
+# false positive, NOT a PC. It is the 32-bit hex hash of the Stage-2 self-heal
+# cache filename 08082E8C_08B18EC3_t.{c,dll,log} for genuine Thumb function
+# 0x08082E8C (already declared below); a cache-filename regex mistook it for a
+# PC because the hash starts with 08. It never appeared in any runtime miss log.
+# Drop it permanently from ABFP seed lists.
 # The 3 jump-table candidate PCs in [0x080B64D4, 0x080B65A2] are declared as
 # [[extra_func]] per the USA game.toml jump-table-cluster precedent (e.g.
 # 0x08068D78/94/A6, 0x08068E10/30/34/3C); a sized [[jump_table]] would need
@@ -907,6 +911,11 @@ note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04).
 addr = 0x080823A4
 mode = "thumb"
 note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0808240A
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.5 Level-up Controls and EU/JP QA, 2026-12-04; battle flee-exit)."
 
 [[extra_func]]
 addr = 0x0808291C
