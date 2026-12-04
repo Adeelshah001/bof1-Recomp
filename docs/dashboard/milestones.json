@@ -106,9 +106,9 @@
       "version": null
     },
     {
-      "detail": "Finish Improved 2.2 behavior on USA, EU and JP. USA remains the reference with deliberate corrections; map the SNES-style world and battle colors first, then the remaining gameplay, art and localizable changes. Preserve regional source language and saves. Verify mapped changes and real gameplay before claiming full parity.",
+      "detail": "Merged PR #27: EU field/battle palette and six EU/JP recruitment records. Exact ROM preparation and Windows/Linux/macOS CI passed. Saves and legacy identities are retained. The incorrect one-bank Japanese palette is excluded; Astra is verifying a scene-specific fix. Separately staged PR #28 ports flea-market offers; 504 selector checks passed, live purchases pending. Full regional parity, native Windows upgrade and Mac gameplay remain open. Not released.",
       "id": "7.2",
-      "progress": 0,
+      "progress": 10,
       "status": "active",
       "title": "Improved 2.2 full regional parity",
       "version": null
@@ -219,8 +219,16 @@
       "status": "planned",
       "title": "Recomp Menu: larger layout and scrolling",
       "version": null
+    },
+    {
+      "detail": "Add one global SNES Palette toggle in the Recomp Menu on USA, EU and JP. Switch live between Improved 2.2's SNES-style colors and the original GBA colors without rebuilding, changing language or ROM profile, touching saves, or disabling other Improved changes. Remember the preference across restarts and region switches. Verify field and battle palettes using real before/after captures.",
+      "id": "20",
+      "progress": 0,
+      "status": "planned",
+      "title": "Recomp Menu: global SNES palette toggle",
+      "version": null
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T15:34:51.310Z"
+  "updatedAt": "2026-12-04T17:03:25.261Z"
 }
