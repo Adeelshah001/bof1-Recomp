@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Smoke-test a stable Omni update with a fully synthetic release and save."""
+import errno
 import hashlib
 import io
 import json
@@ -57,8 +58,9 @@ release = {"tag_name": tag, "draft": False, "prerelease": False,
                       for name in (asset, "SHA256SUMS.txt")]}
 
 
-def download(address, limit, path=None):
+def download(address, limit, path=None, *, timeout=8):
     if address == api["API"]:
+        assert timeout == 4
         return json.dumps(release).encode()
     if address.endswith("/SHA256SUMS.txt"):
         return f"{digest}  ./{asset}\n".encode()
@@ -108,6 +110,35 @@ with patch.dict(publish.__globals__, os=windows):
     else:
         raise AssertionError("Hard-link collision was not propagated")
 
+# Exercise the real native no-clobber rename while simulating an unsupported hard link.
+posix_dest = target_file.with_suffix(".posix.json")
+with patch.object(os, "link", side_effect=OSError(errno.EOPNOTSUPP, "mock exFAT")):
+    publish(source, posix_dest)
+    assert posix_dest.read_bytes() == b"next"
+    source.write_bytes(b"retry")
+    try:
+        publish(source, posix_dest)
+    except FileExistsError:
+        assert source.read_bytes() == b"retry" and posix_dest.read_bytes() == b"next"
+    else:
+        raise AssertionError("Native exclusive rename clobbered the original")
+
+begin_attempt = api["begin_attempt"]
+request_retry = api["request_retry"]
+attempt, retry = root / "attempt", root / "retry"
+assert begin_attempt(attempt)
+assert not begin_attempt(attempt)
+assert not begin_attempt(attempt, retry)
+os.utime(attempt, ns=(2_000_000_000, 2_000_000_000))
+for attempts in (1, 2):
+    for _ in range(attempts):
+        request_retry(retry)
+    os.utime(retry, ns=(2_000_000_000, 2_000_000_000))
+    assert retry.stat().st_mtime_ns == attempt.stat().st_mtime_ns
+    assert begin_attempt(attempt, retry)
+    assert not begin_attempt(attempt, retry)
+assert len(list(root.glob("attempt-*"))) == 2, "Rapid retry clicks should coalesce"
+
 stage = api["stage_zip"]
 patch_name = api["IMPROVED_PATCH"]
 synthetic = b"x" * api["IMPROVED_SIZE"]
@@ -150,6 +181,14 @@ with patch.dict(os.environ, {}, clear=True):
     no_prompt = Mock(side_effect=AssertionError("Stable startup required a prompt"))
     with patch.dict(check.__globals__, download=download, dialog=no_prompt):
         check(root, manual=False)
+    activation = api["activate"]
+    broken_build = Mock(side_effect=RuntimeError("synthetic build failure"))
+    with patch.object(activation.__globals__["subprocess"], "run", broken_build):
+        assert activate(root, "eu", rom) is None
+        assert activate(root, "eu", rom) is None
+        assert broken_build.call_count == 1, "A failed archive rebuilt on the next launch"
+    work = root / "LocalBuild/update/omni"
+    request_retry(work / f"verified-{tag}-{target}.retry")
     app, game, config = activate(root, "eu", rom)
     assert game.read_bytes() == b"new game"
     assert b"Saves/my save.sav" in config.read_bytes()

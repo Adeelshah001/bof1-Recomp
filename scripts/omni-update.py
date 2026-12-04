@@ -3,6 +3,7 @@
 import argparse
 import ctypes
 from contextlib import contextmanager
+import errno
 import hashlib
 import json
 import os
@@ -17,6 +18,7 @@ import tempfile
 import time
 import urllib.parse
 import urllib.request
+import uuid
 import zipfile
 
 REPO = "Adeelshah001/bof1-Recomp"
@@ -171,11 +173,11 @@ class GitHubRedirect(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(request, fp, code, msg, headers, url)
 
 
-def download(url, limit, path=None):
+def download(url, limit, path=None, *, timeout=8):
     deadline = time.monotonic() + 180
     opener = urllib.request.build_opener(GitHubRedirect)
     request = urllib.request.Request(url, headers={"User-Agent": "BOF1R-Omni"})
-    with opener.open(request, timeout=8) as response:
+    with opener.open(request, timeout=timeout) as response:
         if path is None:
             data = response.read(limit + 1)
             if len(data) > limit:
@@ -210,6 +212,31 @@ def dialog(message, ask=False):
     return subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
 
 
+def request_retry(journal):
+    if journal.is_symlink():
+        raise ValueError("Update retry journal is a symbolic link")
+    with journal.open("ab") as output:
+        output.write(uuid.uuid4().hex.encode("ascii") + b"\n")
+
+
+def begin_attempt(marker, retry=None):
+    if retry is not None and retry.is_file():
+        token = None
+        with retry.open("rb") as journal:
+            for line in journal:
+                if re.fullmatch(rb"[0-9a-f]{32}\n", line):
+                    token = line[:-1].decode("ascii")
+        if token:
+            # A unique, exclusive marker works even if the filesystem rounds both times alike.
+            marker = marker.with_name(f"{marker.name}-{token}")
+    try:
+        with marker.open("xb"):
+            pass
+    except FileExistsError:
+        return False
+    return True
+
+
 def check(root, manual):
     if os.environ.get("BOF1R_NO_UPDATE_CHECK") == "1" or os.environ.get("BOF1R_OMNI_HEADLESS") == "1":
         return
@@ -242,7 +269,7 @@ def check(root, manual):
         return
     last.touch()
     try:
-        latest = release_assets(json.loads(download(API, 1_000_000)), current, target[0])
+        latest = release_assets(json.loads(download(API, 1_000_000, timeout=8 if manual else 4)), current, target[0])
         if not latest:
             if manual:
                 dialog("No newer stable Omni package was found for this platform.")
@@ -250,8 +277,8 @@ def check(root, manual):
         tag, asset, asset_url, sums_url = latest
         receipt = work / f"verified-{tag}-{target[0]}.json"
         if receipt.is_file():
-            if manual:
-                dialog(f"{tag} is already downloaded. Its verified archive and package are listed in:\n{receipt}")
+            if manual and dialog(f"{tag} is already verified. Retry applying it the next time you launch?", ask=True):
+                request_retry(receipt.with_suffix(".retry"))
             return
         if manual and not dialog(f"{tag} is available (installed: {current_tag}).\n\nDownload it for this platform? "
                       "Your current installation, ROMs, saves, and settings won’t be changed.", ask=True):
@@ -259,9 +286,15 @@ def check(root, manual):
         payload = read_sums(download(sums_url, 65_536), release=True)
         if asset not in payload:
             raise ValueError("No checksum for this package")
+        digest = payload[asset]
+        attempt = work / f"attempt-download-{tag}-{target[0]}-{digest}"
+        if not begin_attempt(attempt) and not manual:
+            return
+        if os.name == "nt":
+            print("##PHASE 5-20 Downloading verified update", flush=True)
         staged = Path(tempfile.mkdtemp(prefix=f"{tag}-", dir=work))
         source = staged / asset
-        if download(asset_url, MAX_ZIP, source) != payload[asset]:
+        if download(asset_url, MAX_ZIP, source) != digest:
             raise ValueError("Update archive checksum did not match")
         package = staged / ROOT_NAME
         stage_zip(source, package, tag, target[1])
@@ -298,7 +331,10 @@ def prepared_package(root, path, target, tag):
             archive.parent != package.parent or archive.name != f"BOF1R-{tag}-{target}.zip" or
             not archive.is_file() or not package.is_dir() or package.is_symlink()):
         raise ValueError("Update receipt escaped staging")
-    return package, archive, raw["sha256"]
+    expected = raw["sha256"]
+    if not isinstance(expected, str) or not re.fullmatch(r"[0-9a-f]{64}", expected):
+        raise ValueError("Invalid update receipt checksum")
+    return package, archive, expected
 
 
 def prepare_activation(root, region, source_rom=None):
@@ -359,10 +395,25 @@ def publish_activation_file(source, destination):
     try:
         os.link(source, destination)
     except OSError as error:
-        # FAT/exFAT can reject hard links. Windows rename on this volume never clobbers.
-        if os.name != "nt" or getattr(error, "winerror", None) not in (1, 50):
+        # FAT/exFAT can reject hard links. Never use a clobbering rename here.
+        if os.name == "nt":
+            if getattr(error, "winerror", None) not in (1, 50):
+                raise
+            os.rename(source, destination)
+            return
+        if error.errno not in (errno.EPERM, errno.EOPNOTSUPP, errno.ENOSYS):
             raise
-        os.rename(source, destination)
+        libc = ctypes.CDLL(None, use_errno=True)
+        src, dst = os.fsencode(source), os.fsencode(destination)
+        if sys.platform == "linux" and hasattr(libc, "renameat2"):
+            result = libc.renameat2(-100, src, -100, dst, 1)  # AT_FDCWD, RENAME_NOREPLACE
+        elif sys.platform == "darwin" and hasattr(libc, "renamex_np"):
+            result = libc.renamex_np(src, dst, 4)  # RENAME_EXCL
+        else:
+            raise
+        if result != 0:
+            code = ctypes.get_errno()
+            raise OSError(code, os.strerror(code), source, None, destination)
 
 
 def activate(root, region, source_rom, profile, suffix, target, receipt, tag, ready):
@@ -385,6 +436,9 @@ def activate(root, region, source_rom, profile, suffix, target, receipt, tag, re
     with activation_lock(work / "activate.lock"):
         if result := ready(tag):
             return result
+        attempt = profile / f"attempt-activate-{tag}-{expected}"
+        if not begin_attempt(attempt, receipt.with_suffix(".retry")):
+            return None
         # Recheck the exact archive before executing any script from the download.
         with archive.open("rb") as raw:
             digest = hashlib.sha256()
@@ -404,6 +458,8 @@ def activate(root, region, source_rom, profile, suffix, target, receipt, tag, re
         else:
             command = ["bash", str(verified / "scripts/setup-linux.sh"), "--region", region, "--rom", str(source_rom)]
         log = verified.parent / "build.log"
+        if os.name == "nt":
+            print("##PHASE 25-90 Building verified update alongside the current install", flush=True)
         with log.open("xb") as output:
             subprocess.run(command, cwd=verified, env=env, stdout=output, stderr=subprocess.STDOUT,
                            check=True, timeout=900)

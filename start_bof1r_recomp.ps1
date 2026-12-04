@@ -240,7 +240,9 @@ if ($OmniLaunch) {
             try {
                 $updateArgs = @($updater, $root, '--activate', $Region, '--json')
                 if ($RomPath) { $updateArgs += @('--rom', $RomPath) }
-                $updated = & $python @updateArgs
+                $updated = & $python @updateArgs | ForEach-Object {
+                    if ($_ -like '##PHASE *') { Write-Host $_ } else { $_ }
+                }
                 if ($updated) {
                     $app, $exe, $config = ConvertFrom-Json -InputObject $updated
                     if ((Test-Path -LiteralPath $exe -PathType Leaf) -and
