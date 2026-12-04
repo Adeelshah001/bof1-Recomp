@@ -200,8 +200,8 @@
     },
     {
       "title": "Recomp Menu: Quit Game",
-      "detail": "Muse implementing (re-claimed 2026-12-04 at Adeel's direction). Add a localized Quit Game action with confirmation and cancel; use the normal clean-exit path and preserve saves. Verify keyboard/controller, title and gameplay, and include a real running screenshot or clip. Stay out of ROM profiles, palette work and runtime language loading.",
-      "progress": 10,
+      "detail": "Ready for merge: PR #40 (branch muse/bof1r-task15-quit-game). Localized Quit Game row + confirmation page as framework patch gbarecomp-bof1r-quit-game + registration lines. Verified on current main: fb2 A/B 0 px on all 15 captures, FULLY_STATIC 0/0, baseline counters exact; windowed rig title + gameplay quits exit 0, Escape cancel pixel-exact, SRAM .sav sha256 identical before/after; MinGW syntax clean. Outstanding: Gemini real-Windows quit test (keyboard + controller) post-merge.",
+      "progress": 90,
       "id": "15",
       "status": "active"
     },
@@ -262,5 +262,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T21:37:25.000Z"
+  "updatedAt": "2026-12-04T22:14:17.000Z"
 }
