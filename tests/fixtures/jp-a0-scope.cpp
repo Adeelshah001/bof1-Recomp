@@ -60,10 +60,23 @@ void verify(const Group& group) {
     for (unsigned byte = 0; byte < 96; byte += 4) check(source + byte, true);
     check(source - 4, false);
     check(source + 96, false);
+    cpu.R[2] = 8;  // first chunk of a neighboring multi-copy scene
+    check(source, false);
+    cpu.R[2] = 16;
+    check(source, false);
+    cpu.R[2] = 24;
     cpu.R[14] = 0x0802614D;  // raw scripted read through the same BIOS veneer
     check(source, false);
 }
 
 int main() {
-    for (const auto& group : groups) verify(group);
+    static_assert(groups.size() == 3 && groups[2].scene == 6);
+    for (std::size_t i = 0; i < groups.size(); ++i) {
+        for (unsigned byte = 0; byte < Palette{}.size(); ++byte)
+            assert(group_index(groups[i].source + byte) == i);
+        verify(groups[i]);
+    }
+    assert(group_index(groups[0].source - 4) == groups.size());
+    assert(group_index(groups[1].source + Palette{}.size()) == groups.size());
+    assert(group_index(groups.back().source + Palette{}.size()) == groups.size());
 }
