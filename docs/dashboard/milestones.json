@@ -211,8 +211,16 @@
       "status": "planned",
       "title": "Recomp Menu: live resolution scaling",
       "version": null
+    },
+    {
+      "detail": "Center the Recomp Menu and make its panel cover at least 80% of the visible game area. When the options exceed the visible space, scroll up and down with keyboard or controller, keep the selected option visible, and make every option reachable. Verify with long menus at different window sizes and in widescreen/fullscreen using real captures.",
+      "id": "19",
+      "progress": 0,
+      "status": "planned",
+      "title": "Recomp Menu: larger layout and scrolling",
+      "version": null
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T15:31:11.111Z"
+  "updatedAt": "2026-12-04T15:32:11.638Z"
 }
