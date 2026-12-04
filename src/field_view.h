@@ -228,6 +228,22 @@ inline unsigned qualify(const gbarecomp::ExtendedViewFrameInfo& frame,
 // disabled — with authored margins the provider is the only window
 // gate out there, so it replicates that one gate itself.
 // Kill switch: GBARECOMP_BOF1R_FIELD_FRONTIER=0 (frontier_enabled()).
+//
+// EDGE-V044-01/02 amendment (v0.4.4 QA): the "never trust the ring"
+// rule above is wrong for cells the game HAS loaded for the position
+// they now show. Bounded maps (interiors, Camlon Castle) are loaded
+// wholesale on entry, so their frontier cells hold genuine art — the
+// mirror erased a real staircase and stone wall and duplicated
+// boulders — and a genuine empty cell past a room's wall (tile 0 in
+// the loaded map) was misread as a frontier hole, painting a phantom
+// wall and a third bed outside the room. The provider therefore
+// tracks, per layer and cell, the absolute map column the cell was
+// last seen being WRITTEN for (VRAM diffed frame over frame in
+// track_layers below): a cell written for the very column it now
+// maps to is genuine and always KeepWrapped, zero or not. Only cells
+// never written for their current column — the streaming frontier
+// and stale ring slots — take the mirror/clip rules above, which
+// remain exactly as measured in 3.8 for the overworld coast.
 
 struct LayerLatch {
     bool present = false;  // enabled and 512-wide in this frame
@@ -236,6 +252,14 @@ struct LayerLatch {
     unsigned screenbase = 0;
     unsigned scroll_x = 0;
     unsigned scroll_y = 0;
+    // EDGE-V044 write tracking (see track_layers): the absolute map
+    // column of win_col 0, and per-cell records of the absolute
+    // column each ring cell was last written for. Pointers into the
+    // tracker statics; meaningful only while tracked is true.
+    bool tracked = false;
+    int abs_tx = 0;
+    const int (*written)[64] = nullptr;
+    const bool (*known)[64] = nullptr;
 };
 
 struct ProviderLatch {
@@ -260,6 +284,148 @@ inline std::uint16_t entry_at(const LayerLatch& layer, const std::uint8_t* vram,
         (((mty & 31u) * 32u + (mtx & 31u)) * 2u)) & 0xFFFFu;
     if (off + 2 > vram_size) return 0;
     return read16(vram, off);
+}
+
+// ---- EDGE-V044: write tracking ---------------------------------------
+// A ring cell is genuine iff the game wrote it for the map column it
+// maps to NOW. The game reveals this itself: it writes the tilemap
+// when it loads a map (wholesale, on room entry) and when it streams
+// columns during scroll. track_layers diffs each present layer's
+// tilemap against the previous frame's VRAM; a changed cell was
+// written this frame for the column it currently maps to, so it is
+// genuine for that column until the ring wraps a full cycle and the
+// slot is rewritten for another column (also observed). Absolute
+// columns are tracked in a per-layer accumulated frame (abs_tx = the
+// absolute column of win_col 0) so a slot reused 64 columns later is
+// not mistaken for its previous tenant. A scroll jump (> 8 tiles in
+// one frame), a screenbase/size change, or a layer vanishing resets
+// that layer's records; the same frame's diff then re-marks whatever
+// the jump changed (a map load and a savestate restore both arrive
+// as one large diff). Cells never observed written for their current
+// column keep the pre-amendment mirror/clip behaviour, so the
+// streaming frontier is handled exactly as in 3.8.
+struct LayerTrack {
+    bool valid = false;
+    unsigned screenbase = 0;
+    bool tall = false;
+    int origin_tx = 0;  // previous frame's ring origin tile
+    int abs_tx = 0;     // absolute map column of win_col 0
+    int written[64][64];  // [tx][ty] absolute column last written for
+    bool known[64][64];
+};
+inline LayerTrack layer_track[4];
+inline std::uint8_t prev_vram[65536];
+inline bool prev_vram_valid = false;
+
+// Byte offset of ring cell (tx, ty) — the same addressing entry_at
+// uses, without the VRAM read.
+inline std::size_t cell_offset(unsigned screenbase, bool tall, int tx,
+                               int ty) {
+    const unsigned mtx = static_cast<unsigned>(tx) & 63u;
+    const unsigned mty = static_cast<unsigned>(ty) & (tall ? 63u : 31u);
+    return (screenbase + (mtx >= 32 ? 0x800u : 0u) +
+            (tall && mty >= 32 ? 0x1000u : 0u) +
+            (((mty & 31u) * 32u + (mtx & 31u)) * 2u)) & 0xFFFFu;
+}
+
+inline void track_layers(const gbarecomp::ExtendedViewFrameInfo& frame,
+                         const std::uint8_t* vram, std::size_t vram_size) {
+    const auto* io = frame.io;
+    const std::uint16_t dispcnt = read16(io, 0x00);
+    for (unsigned layer = 0; layer < 4; ++layer) {
+        LayerTrack& track = layer_track[layer];
+        if (!(dispcnt & (0x100u << layer))) { track.valid = false; continue; }
+        const std::uint16_t cnt = read16(io, 0x08 + layer * 2);
+        const unsigned size = (cnt >> 14) & 3u;
+        if (size != 1u && size != 3u) { track.valid = false; continue; }
+        const bool tall = size == 3u;
+        const unsigned screenbase = ((cnt >> 8) & 0x1Fu) * 0x800u;
+        const unsigned scroll_x = read16(io, 0x10 + layer * 4) & 0x1FFu;
+        const int origin = static_cast<int>(scroll_x >> 3);
+        if (!track.valid || track.screenbase != screenbase ||
+            track.tall != tall) {
+            // New content domain: forget the old map's records and
+            // rebase the absolute frame on this origin.
+            std::memset(track.known, 0, sizeof(track.known));
+            track.abs_tx = origin;
+        } else {
+            int d = (origin - track.origin_tx) & 63;
+            if (d >= 32) d -= 64;
+            if (d > 8 || d < -8) {
+                // Teleport / map jump: same reset as a domain change.
+                std::memset(track.known, 0, sizeof(track.known));
+                track.abs_tx = origin;
+            } else {
+                track.abs_tx += d;
+            }
+        }
+        track.valid = true;
+        track.screenbase = screenbase;
+        track.tall = tall;
+        track.origin_tx = origin;
+        // Cold start (prev_vram_valid false, once per process): the
+        // first field scene's VRAM was put there by the game's own
+        // boot/load path, but with no previous frame there is no
+        // diff to learn from, so trust is rationed by shape. A
+        // nonzero cell was certainly written by someone. A zero
+        // cell is trusted only when the ring looks like one whole
+        // wrapped map — loaded content in BOTH frontier zones,
+        // the mark of a 512-wide room whose ring is the entire
+        // map: its zeros are genuine empty cells. A streamed map
+        // (overworld coast) has an all-zero frontier zone on the
+        // unstreamed side; those zeros stay untrusted and keep
+        // the mirror, exactly as before this amendment. Later
+        // frames all learn from real diffs.
+        bool cold_whole = false;
+        if (!prev_vram_valid) {
+            const unsigned rows0 = tall ? 64u : 32u;
+            int east_nz = 0, west_nz = 0;
+            for (unsigned ty = 0; ty < rows0; ++ty) {
+                for (int c = 32; c < 40; ++c) {
+                    const std::size_t off = cell_offset(
+                        screenbase, tall, (origin + c) & 63,
+                        static_cast<int>(ty));
+                    if (off + 2 <= vram_size &&
+                        (read16(vram, off) & 0x3FFu) != 0) ++east_nz;
+                }
+                for (int c = -9; c < -2; ++c) {
+                    const std::size_t off = cell_offset(
+                        screenbase, tall, (origin + c) & 63,
+                        static_cast<int>(ty));
+                    if (off + 2 <= vram_size &&
+                        (read16(vram, off) & 0x3FFu) != 0) ++west_nz;
+                }
+            }
+            cold_whole = east_nz >= 8 && west_nz >= 8;
+        }
+        const unsigned rows = tall ? 64u : 32u;
+        for (unsigned ty = 0; ty < rows; ++ty) {
+            for (unsigned tx = 0; tx < 64u; ++tx) {
+                const std::size_t off = cell_offset(screenbase, tall,
+                                                    static_cast<int>(tx),
+                                                    static_cast<int>(ty));
+                if (off + 2 > vram_size || off + 2 > sizeof(prev_vram)) {
+                    continue;
+                }
+                if (prev_vram_valid) {
+                    if (read16(vram, off) == read16(prev_vram, off)) {
+                        continue;
+                    }
+                } else if (!cold_whole &&
+                           (read16(vram, off) & 0x3FFu) == 0) {
+                    continue;  // cold zero on a streamed map: unproven
+                }
+                int w = (static_cast<int>(tx) - origin) & 63;
+                if (w >= 32) w -= 64;
+                track.written[tx][ty] = track.abs_tx + w;
+                track.known[tx][ty] = true;
+            }
+        }
+    }
+    if (vram_size >= sizeof(prev_vram)) {
+        std::memcpy(prev_vram, vram, sizeof(prev_vram));
+        prev_vram_valid = true;
+    }
 }
 
 inline int tilemap_provider(int bg_index, int hw_x, int screen_y,
@@ -290,6 +456,23 @@ inline int tilemap_provider(int bg_index, int hw_x, int screen_y,
     const int row = (static_cast<int>(layer.scroll_y) + screen_y) >> 3;
     const std::uint8_t* vram = latch.vram;
     const std::size_t vram_size = latch.vram_size;
+    // EDGE-V044: a cell the game wrote for the very column it now
+    // maps to is genuine loaded art (or a genuine empty cell) —
+    // always keep the wrapped entry, on dense and sparse layers
+    // alike. Only never-written-for-this-column cells (streaming
+    // frontier, stale ring slots) fall through to the mirror/clip
+    // rules below.
+    if (layer.tracked) {
+        const int tx = (origin_tx + win_col) & 63;
+        const int ty = row & (layer.tall ? 63 : 31);
+        // Columns compare modulo the 64-tile ring: the slot exactly
+        // opposite the origin is the same cell at win_col +32 and
+        // -32, and on a 512-wide map those are the same map column.
+        if (layer.known[tx][ty] &&
+            ((layer.written[tx][ty] - layer.abs_tx - win_col) & 63) == 0) {
+            return gba::kWsTilemapKeepWrapped;
+        }
+    }
     if (!layer.dense) {
         // Sparse overlay: streamed band renders as today; past the
         // frontier it draws nothing instead of wrapped garbage.
@@ -390,6 +573,14 @@ inline void build_provider_latch(const gbarecomp::ExtendedViewFrameInfo& frame,
                                         static_cast<int>(out.scroll_x),
                                         out.scroll_y, native_width,
                                         out.tall) >= 60;
+        const LayerTrack& track = layer_track[layer];
+        out.tracked = track.valid && track.screenbase == out.screenbase &&
+                      track.tall == out.tall;
+        if (out.tracked) {
+            out.abs_tx = track.abs_tx;
+            out.written = track.written;
+            out.known = track.known;
+        }
     }
 }
 
@@ -482,6 +673,18 @@ inline void update_field_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
             bus ? bus->vram_read_view().data() : nullptr);
         in_field = sides != field_view_v2::not_field;
         if (!in_field) sides = 0;
+        if (in_field && field_view_v2::frontier_enabled()) {
+            // EDGE-V044: keep the write tracker's history current on
+            // every field frame (also while both sides are closed),
+            // so the provider can tell genuine loaded cells from
+            // stale ring slots whenever a side is open.
+            const auto view = bus ? bus->vram_read_view()
+                                  : std::span<const std::uint8_t>{};
+            if (!view.empty()) {
+                field_view_v2::track_layers(*frame, view.data(),
+                                            view.size());
+            }
+        }
     }
     if (!expanded || !in_field) {
         // Leaving the field (menu, transition, battle, forced blank):
