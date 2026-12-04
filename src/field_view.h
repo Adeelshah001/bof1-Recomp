@@ -392,6 +392,27 @@ inline void reset_tracking() {
     prev_vram_valid = false;
 }
 
+// Map identity (task 14 refinement of the hold): a same-mode map
+// change that never leaves the field — no transition frame, no
+// epoch change, possibly the same screenbase and a small scroll —
+// exposes exactly one signal field_view can see: the scene
+// record's MAP_ID (u16 at IWRAM 0x2484, the same identity
+// battle_view keys its looks on). update_field_view feeds every
+// field frame's MAP_ID here; a change resets the tracker before
+// that frame's diff is read, so the new map re-proves its ring
+// instead of inheriting the old map's records. Screenbase and
+// scroll are never treated as map identity.
+inline std::uint32_t last_map_id = ~0u;
+
+inline void note_map_id(const std::uint8_t* iwram) {
+    if (!iwram) return;
+    const std::uint32_t id = read16(iwram, 0x2484);
+    if (id != last_map_id) {
+        last_map_id = id;
+        reset_tracking();
+    }
+}
+
 // Byte offset of ring cell (tx, ty) — the same addressing entry_at
 // uses, without the VRAM read.
 inline std::size_t cell_offset(unsigned screenbase, bool tall, int tx,
@@ -838,10 +859,14 @@ inline void update_field_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
             // EDGE-V044: keep the write tracker's history current on
             // every field frame (also while both sides are closed),
             // so the provider can tell genuine loaded cells from
-            // stale ring slots whenever a side is open.
+            // stale ring slots whenever a side is open. A map change
+            // that never left the field resets the tracker first
+            // (note_map_id, above).
             const auto view = bus ? bus->vram_read_view()
                                   : std::span<const std::uint8_t>{};
             if (!view.empty()) {
+                field_view_v2::note_map_id(bus ? bus->iwram_ptr()
+                                               : nullptr);
                 field_view_v2::track_layers(*frame, view.data(),
                                             view.size());
             }
