@@ -94,7 +94,7 @@ def main():
     cache = work / "cold overlay cache"
     env = dict(os.environ)
     # Don't let the hosted runner's own compiler/DLLs mask a missing file.
-    system_dir = Path(env["SystemRoot"])
+    system_dir = Path(os.environ["SystemRoot"])
     env["PATH"] = os.pathsep.join((str(system_dir / "System32"), str(system_dir)))
     for key in ("GBARECOMP_HEAL_BACKEND", "GBARECOMP_HEAL_CXX", "GBARECOMP_HEAL_INCLUDE_ROOT"):
         env.pop(key, None)
