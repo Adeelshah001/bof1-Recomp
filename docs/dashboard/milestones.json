@@ -106,7 +106,7 @@
       "version": null
     },
     {
-      "detail": "Merged PR #27 restores EU field/battle palette and six EU/JP recruitment records. Merged PR #28 ports verified flea-market offers (504 selector checks; live purchases pending). PR #29 (A0) and stacked PR #30 (A4, first natural encounter) restore complete USA Improved color groups only in the matching Japanese battles. Same-frame native Linux comparisons passed, including both BIOS paths, isolated activation, original-color fallback and independent scene checks. Japanese text, prepared ROM bytes and saves are unchanged by both. Merged PR #29 after Windows, macOS, Linux and package checks. PR #30 targets main and is running final integrated checks. v0.4.6 is approved only after both fixes merge safely. Five remaining adjacent palette candidates still need scene mapping; Sr-3 remains held for invalid temporary-character XP lookup.",
+      "detail": "Merged PR #27 restores EU field/battle colors and six EU/JP recruitment records; merged PR #28 ports verified flea-market offers (504 selector checks; live purchases pending). PR #29 (A0) merged after Windows, macOS, Linux and package checks. PR #30 (A4, first natural encounter) is ready for review; exact package/Windows codegen/updater checks passed, and integrated Apple Silicon/Intel/Linux verification is running. Same-frame genuine Linux gameplay verified both Japanese palettes, both BIOS paths, staged activation and independent fallback without changing Japanese dialogue, prepared ROM bytes or saves. v0.4.6 is approved only after both fixes merge safely. Five adjacent JP palette candidates still need scene mapping; Sr-3 is held for invalid temporary-character XP status.",
       "id": "7.2",
       "progress": 10,
       "status": "active",
@@ -230,5 +230,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T17:28:43.077Z"
+  "updatedAt": "2026-12-04T18:50:20.431Z"
 }
