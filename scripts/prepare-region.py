@@ -51,16 +51,57 @@ RECRUITMENT_ROWS = (
 # These JP battle palette copies use the same verified scene loader.
 # Keep the regional ROM bytes intact for unrelated raw event-palette readers.
 JP_BATTLE_PALETTES = (
-    ('omni-jp-a0.palette', (0x1A1E7C, 0x1A0160, 96,
-     '53c8e300e98e09daa5317526254ddc4b620090a7eb667f34d7547ba7ce237cd3',
-     'af16c78131cec0b1f92a5362e77887c9a26afd7728510b138a01b99a4dae9760')),
-    ('omni-jp-a4.palette', (0x1A1EDC, 0x1A01C0, 96,
-     'ecdacc1cbcaaf117dff4ce7900a8e151e243e2439d61a8a0aa3d38e92e2f92f0',
-     '4ccec37099c0caafd0df23e9e56dae435cf05adedd6f12391aa8041a5f3f1d5d')),
-    ('omni-jp-scene6.palette', (0x1A1F9C, 0x1A0280, 96,
-     '24d2476e5bfdd1cc0e95a57cb5f69db81d574f7b27b8a5bd93f646318758577e',
-     '16fa1299dd3296867045f2a1611f9217000bb06e6cb503003bc4cae931f639a2')),
+    ('omni-jp-a0.palette', (
+        (0x1A1E7C, 0x1A0160, 96,
+         '53c8e300e98e09daa5317526254ddc4b620090a7eb667f34d7547ba7ce237cd3',
+         'af16c78131cec0b1f92a5362e77887c9a26afd7728510b138a01b99a4dae9760'),
+    )),
+    ('omni-jp-a4.palette', (
+        (0x1A1EDC, 0x1A01C0, 96,
+         'ecdacc1cbcaaf117dff4ce7900a8e151e243e2439d61a8a0aa3d38e92e2f92f0',
+         '4ccec37099c0caafd0df23e9e56dae435cf05adedd6f12391aa8041a5f3f1d5d'),
+    )),
+    ('omni-jp-scene6.palette', (
+        (0x1A1F9C, 0x1A0280, 96,
+         '24d2476e5bfdd1cc0e95a57cb5f69db81d574f7b27b8a5bd93f646318758577e',
+         '16fa1299dd3296867045f2a1611f9217000bb06e6cb503003bc4cae931f639a2'),
+    )),
+    ('omni-jp-scene2.palette', (
+        (0x1A721C, 0x1A5500, 32,
+         'ff60bfce1251fd7627b82af661a64e40df0a6fa15b9fd511700692f7021272af',
+         'c32a5480c0f35329095f5e49f2d341f15c369d055529786c1f0391265a16f0fa'),
+        (0x1A40FC, 0x1A23E0, 64,
+         '8226199ace4db13a19a8be5032f3033d3d6acca3bddeda809e6589aee88c02e3',
+         'ade5c25c6a43d414d6a88358ca7bb2978ce04350693d60c800af032727e67c7e'),
+    )),
+    ('omni-jp-scene4.palette', (
+        (0x1A1EDC, 0x1A01C0, 32,
+         'e5ffc168ac7859ae321ec150837906abbbfe38bbe2a0911266f1addd607be93a',
+         '88673881d1d8fc2706b9233f4be30233276d7add0aa3f5c16d1d8d1f921584b8'),
+        (0x1A1F3C, 0x1A0220, 64,
+         'a2a87d2837d24f8f338024f2f72bc0faab7b2f05e6785d54ccc1ebdb0110f95b',
+         '7cd093b2f2909b3ef45928d9a8e743d300ddb8e329523769ea671f199cf0c4aa'),
+    )),
+    ('omni-jp-scene5.palette', (
+        (0x1A1EDC, 0x1A01C0, 32,
+         'e5ffc168ac7859ae321ec150837906abbbfe38bbe2a0911266f1addd607be93a',
+         '88673881d1d8fc2706b9233f4be30233276d7add0aa3f5c16d1d8d1f921584b8'),
+        (0x1A1F7C, 0x1A0260, 32,
+         'd2fdb5e0b0fa7f37d43442dda1274c221f4838c26ba992c13950c0a294c62021',
+         'bc91e2af1d2fd3cc7d2b1e44ca6487adecf24abdff4044d5d0e57548e64ef3ed'),
+        (0x1A1F1C, 0x1A0200, 32,
+         'ec5a4c2dd4b617a57ea3a53fa9620247b8a2ff58ea91da3b46d3d88152f802da',
+         '8b082f258917d0bc7c3cc78984ce18a3fd231212de8d5745bc3da29d6e32b21d'),
+    )),
 )
+
+# These two scenes also read the same rotating four-color table directly.
+JP_BATTLE_CYCLE = (
+    0x1AB814, 0x1A98F8, 14,
+    '5e6a1b90ad269494feb0b69c15958a8d938f270b0d0c0d75532514c64a1e1058',
+    'e0e8bcf83a1d7deba5a12ead7a5dc3a06d93efad7d1c57efb9162a2c3b337fd5',
+)
+JP_BATTLE_CYCLE_START = {'omni-jp-scene2.palette': 88, 'omni-jp-scene4.palette': 56}
 
 
 # Each regional selector reads the same 3 phases × 14 offer slots.
@@ -294,9 +335,14 @@ def restore_improved_groups(output, region, patch_path):
                          records, 'flea-market offers')
     palettes = []
     if region == 'jp':
-        for name, group in JP_BATTLE_PALETTES:
+        for name, parts in JP_BATTLE_PALETTES:
             try:
-                palettes.append((name, verified_group(output, group, records, name)))
+                palette = b"".join(verified_group(output, part, records, name) for part in parts)
+                if (start := JP_BATTLE_CYCLE_START.get(name)) is not None:
+                    colors = palette[start:start + 8]
+                    if verified_group(output, JP_BATTLE_CYCLE, records, name) != colors + colors[:6]:
+                        raise ValueError("Unexpected Japanese battle animation colors.")
+                palettes.append((name, palette))
             except ValueError:
                 print(f'Using original Japanese colors: {name} did not verify.', file=sys.stderr)
     return palettes

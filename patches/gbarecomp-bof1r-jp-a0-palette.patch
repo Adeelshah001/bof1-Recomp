@@ -19,7 +19,7 @@
      // dispatch. Observing only; nothing is installed when the ROM has no MP2K.
 --- /dev/null
 +++ b/src/runtime/bof1r_jp_grassland_palette.h
-@@ -0,0 +1,129 @@
+@@ -0,0 +1,192 @@
 +#pragma once
 +
 +#include "../gba/gba_bus.h"
@@ -38,17 +38,33 @@
 +
 +using Palette = std::array<std::uint8_t, 96>;
 +constexpr std::uint32_t shadow = 0x02020E20u;
++struct Copy {
++    std::uint32_t source;
++    std::uint8_t start;
++    std::uint8_t bytes;
++};
 +struct Group {
 +    std::uint8_t scene_mask;
-+    std::uint32_t source;
 +    const char* companion;
 +    const char* digest;
++    std::array<Copy, 3> copies;
++    std::uint8_t cycle = 0;
 +};
-+// Logical selectors 1 and 3 use the same exact palette copy (original A4).
++// Logical selectors 1 and 3 share the original A4. Logical 4 uses a
++// different two-copy recipe, even though its first source is shared.
 +inline constexpr std::array groups{
-+    Group{1u << 0, 0x081A0160u, "omni-jp-a0.palette", "2d0227471bad023933e32e9f8f467a7f9719e027"},
-+    Group{(1u << 1) | (1u << 3), 0x081A01C0u, "omni-jp-a4.palette", "2b3ee161fde2d5031aa0adc61c477be5957706a3"},
-+    Group{1u << 6, 0x081A0280u, "omni-jp-scene6.palette", "4d317c35a2970ebb7e9c3711bfc7c7dda7a18f93"},
++    Group{1u << 0, "omni-jp-a0.palette", "2d0227471bad023933e32e9f8f467a7f9719e027",
++        {Copy{0x081A0160u, 0, 96}}},
++    Group{(1u << 1) | (1u << 3), "omni-jp-a4.palette", "2b3ee161fde2d5031aa0adc61c477be5957706a3",
++        {Copy{0x081A01C0u, 0, 96}}},
++    Group{1u << 6, "omni-jp-scene6.palette", "4d317c35a2970ebb7e9c3711bfc7c7dda7a18f93",
++        {Copy{0x081A0280u, 0, 96}}},
++    Group{1u << 2, "omni-jp-scene2.palette", "8a0c9424dcb0a436258458214c3bc150e12b13d8",
++        {Copy{0x081A5500u, 0, 32}, Copy{0x081A23E0u, 32, 64}}, 88},
++    Group{1u << 4, "omni-jp-scene4.palette", "8836f173739ebeb262bad47a52dc972abfea7e40",
++        {Copy{0x081A01C0u, 0, 32}, Copy{0x081A0220u, 32, 64}}, 56},
++    Group{1u << 5, "omni-jp-scene5.palette", "83586fc6f0ecc7ca638dece2effb79f50c6c3ec1",
++        {Copy{0x081A01C0u, 0, 32}, Copy{0x081A0260u, 32, 32}, Copy{0x081A0200u, 64, 32}}},
 +};
 +using Palettes = std::array<std::optional<Palette>, groups.size()>;
 +inline const Palettes* live = nullptr;
@@ -58,12 +74,18 @@
 +           std::uint32_t(p[2]) << 16 | std::uint32_t(p[3]) << 24;
 +}
 +
-+inline bool matches(const Group& group, const ArmCpuState& cpu, std::uint32_t address,
-+                    const std::uint8_t* iwram) {
-+    const auto offset = address - group.source;
-+    if (offset >= Palette{}.size() || (offset & 3u) || !iwram) return false;
++constexpr bool copy_pc(std::uint32_t pc) {
++    return pc == 0x000002DCu || pc == 0x080A0032u;
++}
++
++inline bool matches(const Group& group, const Copy& copy, const ArmCpuState& cpu,
++                    std::uint32_t address, const std::uint8_t* iwram) {
++    const auto offset = address - copy.source;
++    if (offset >= copy.bytes || (offset & 3u) || !iwram) return false;
++    const auto dest = shadow + copy.start;
++    const auto words = copy.bytes / 4u;
 +    const auto pc = cpu.R[15];
-+    if (pc != 0x000002DCu && pc != 0x080A0032u) return false;
++    if (!copy_pc(pc)) return false;
 +    const auto sp = cpu.R[13];
 +    const auto scene = iwram[0x24AB];
 +    if (sp < 0x03000000u || sp > 0x03007FA4u || (sp & 3u) ||
@@ -73,33 +95,69 @@
 +        // The HLE service reads from local advancing pointers; guest arguments
 +        // stay at the start of the copy until the whole service returns.
 +        return (cpu.cpsr & 0x20u) && cpu.R[14] == 0x08028D7Fu &&
-+               cpu.R[0] == group.source && cpu.R[1] == shadow && cpu.R[2] == 24 &&
++               cpu.R[0] == copy.source && cpu.R[1] == dest && cpu.R[2] == words &&
 +               word(stack + 44) == 0x080285ABu;
 +    }
 +    // The bundled BIOS's non-fill LDM reads all 8 words before writeback.
 +    // The System stack identifies the original service and both JP callers.
 +    const auto block = offset & ~31u;
 +    return (cpu.cpsr & 0x3Fu) == 0x1Fu &&
-+           cpu.R[0] == group.source + block && cpu.R[1] == shadow + block &&
-+           word(stack + 36) == 24 && word(stack + 40) == 0x08028D7Fu &&
++           cpu.R[0] == copy.source + block && cpu.R[1] == dest + block &&
++           word(stack + 36) == words && word(stack + 40) == 0x08028D7Fu &&
 +           word(stack + 88) == 0x080285ABu;
 +}
 +
-+constexpr std::size_t group_index(std::uint32_t address) {
-+    for (std::size_t i = 0; i < groups.size(); ++i)
-+        if (address - groups[i].source < Palette{}.size()) return i;
-+    return groups.size();
++inline int read(std::uint32_t address, std::uint32_t, std::uint32_t* out) {
++    if (!live || !out || address < 0x081A0160u || address >= 0x081A5520u ||
++        !copy_pc(g_cpu.R[15])) return 0;
++    const auto* bus = gbarecomp::active_bus();
++    if (!bus) return 0;
++    for (std::size_t i = 0; i < groups.size(); ++i) {
++        const auto& palette = (*live)[i];
++        if (!palette) continue;
++        for (const auto& copy : groups[i].copies) {
++            if (!matches(groups[i], copy, g_cpu, address, bus->iwram_ptr())) continue;
++            *out = word(palette->data() + copy.start + (address - copy.source));
++            return 1;
++        }
++    }
++    return 0;
 +}
 +
-+inline int read(std::uint32_t address, std::uint32_t, std::uint32_t* out) {
-+    if (!live || !out) return 0;
-+    const auto i = group_index(address);
-+    if (i == groups.size() || !(*live)[i]) return 0;
-+    const auto& group = groups[i];
++constexpr std::uint32_t cycle_source = 0x081A98F8u;
++inline bool cycle_read(std::uint32_t pc, std::uint32_t address, std::uint32_t width) {
++    return width == 1u && address - cycle_source < 14u &&
++           pc == ((address & 1u) ? 0x080355F0u : 0x080355EAu);
++}
++
++inline bool matches_cycle(const Group& group, const ArmCpuState& cpu, std::uint32_t pc,
++                          std::uint32_t address, std::uint32_t width, const std::uint8_t* iwram) {
++    if (!group.cycle || !iwram || !cycle_read(pc, address, width) ||
++        (cpu.cpsr & 0x3Fu) != 0x3Fu) return false;
++    const auto scene = iwram[0x24AB];
++    const auto entry = cpu.R[4];
++    if (scene >= 8 || !(group.scene_mask & (1u << scene)) ||
++        entry > 6 || (entry & 1u) || address - cycle_source - entry >= 8u ||
++        cpu.R[3] != 0x081A8C94u || cpu.R[5] != 0x03000894u ||
++        cpu.R[6] != 0x02020FC0u || cpu.R[9] != 0x02020DC0u ||
++        cpu.R[(address & 1u) ? 0 : 1] != address ||
++        (cpu.R[14] != 0x08035523u && cpu.R[14] != 0x08035619u)) return false;
++    return (iwram[0x894] | (std::uint32_t(iwram[0x895]) << 8)) ==
++           0x60u + group.cycle + entry;
++}
++
++inline int read_cycle(std::uint32_t pc, std::uint32_t address, std::uint32_t width,
++                      std::uint32_t, std::uint32_t* out) {
++    if (!live || !out || !cycle_read(pc, address, width)) return 0;
 +    const auto* bus = gbarecomp::active_bus();
-+    if (!bus || !matches(group, g_cpu, address, bus->iwram_ptr())) return 0;
-+    *out = word((*live)[i]->data() + (address - group.source));
-+    return 1;
++    if (!bus) return 0;
++    for (std::size_t i = 0; i < groups.size(); ++i) {
++        const auto& palette = (*live)[i];
++        if (!palette || !matches_cycle(groups[i], g_cpu, pc, address, width, bus->iwram_ptr())) continue;
++        *out = (*palette)[groups[i].cycle + ((address - cycle_source) & 7u)];
++        return 1;
++    }
++    return 0;
 +}
 +
 +inline std::optional<Palette> load(const std::filesystem::path& path, const char* digest) {
@@ -124,13 +182,17 @@
 +        try {
 +            const auto folder = std::filesystem::path(std::u8string(rom_path.begin(), rom_path.end())).parent_path();
 +            bool any = false;
++            bool animated = false;
 +            for (std::size_t i = 0; i < groups.size(); ++i) {
++                if (groups[i].cycle && g_runtime_bus_read_override) continue;
 +                data[i] = load(folder / groups[i].companion, groups[i].digest);
 +                any |= data[i].has_value();
++                animated |= groups[i].cycle && data[i].has_value();
 +            }
 +            if (!any) return;
 +            live = &data;
 +            gba::g_rom_read32_override = &read;
++            if (animated) g_runtime_bus_read_override = &read_cycle;
 +        } catch (const std::filesystem::filesystem_error&) {
 +            // Unavailable optional data must not block launch.
 +        }
@@ -142,6 +204,7 @@
 +        if (live == &data) {
 +            live = nullptr;
 +            if (gba::g_rom_read32_override == &read) gba::g_rom_read32_override = nullptr;
++            if (g_runtime_bus_read_override == &read_cycle) g_runtime_bus_read_override = nullptr;
 +        }
 +    }
 +
