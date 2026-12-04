@@ -115,65 +115,143 @@ void verify_cycle(const Group& group, std::uint8_t scene) {
     }
 }
 
-void verify_bedroom() {
+void verify_field(unsigned index) {
     std::array<std::uint8_t, 0x8000> iram{};
     constexpr unsigned sp = 0x7000;
-    iram[0x24A4] = 6;
+    const auto map = first_field_map + index;
+    iram[0x24A4] = map;
+    Fields data;
+    for (std::size_t i = 0; i < data.size(); ++i) {
+        auto& colors = data[i].emplace();
+        for (std::size_t b = 0; b < colors.size(); ++b) colors[b] = b + 17u * i;
+    }
     ArmCpuState cpu{};
     cpu.R[13] = 0x03000000u + sp;
     auto store = [&](unsigned offset, std::uint32_t value) {
         for (unsigned b = 0; b < 4; ++b) iram[sp+offset+b] = value >> (8*b);
     };
+    auto check = [&](std::uint32_t address, bool expected, unsigned want_index, unsigned offset) {
+        std::uint32_t out = 0xDEADBEEFu;
+        assert(read_field(data, cpu, address, iram.data(), out) == expected);
+        assert(out == (expected ? 0x03020100u + 0x01010101u * (offset + 17u * want_index)
+                               : 0xDEADBEEFu));
+    };
     unsigned sum = 0;
-    for (const auto& copy : bedroom_copies) {
+    for (const auto& copy : field_groups[index].copies) {
+        if (!copy.bytes) continue;
         assert(sum == copy.start);
         sum += copy.bytes;
         const auto dest = 0x02020DE0u + copy.start;
-        cpu.R[15] = 0x000002DCu;
-        cpu.cpsr = 0x1F;
-        store(36, copy.bytes / 4u);
-        store(40, 0x08028D7Fu);
-        store(88, 0x08028773u);
-        for (unsigned b = 0; b < copy.bytes; b += 4) {
-            cpu.R[0] = copy.source + (b & ~31u);
-            cpu.R[1] = dest + (b & ~31u);
-            assert(matches_bedroom(copy, cpu, copy.source+b, iram.data()));
-            iram[0x24A4] = 5;
-            assert(!matches_bedroom(copy, cpu, copy.source+b, iram.data()));
-            iram[0x24A4] = 6;
+        for (bool hle : {false, true}) {
+            cpu.R[15] = hle ? 0x080A0032u : 0x000002DCu;
+            cpu.cpsr = hle ? 0x3F : 0x1F;
+            cpu.R[2] = copy.bytes / 4u;
+            cpu.R[14] = 0x08028D7Fu;
+            store(36, copy.bytes / 4u);
+            store(40, 0x08028D7Fu);
+            const unsigned caller = hle ? 44 : 88;
+            store(caller, 0x08028773u);
+            for (unsigned b = 0; b < copy.bytes; b += 4) {
+                const unsigned block = hle ? 0 : b & ~31u;
+                cpu.R[0] = copy.source + block;
+                cpu.R[1] = dest + block;
+                check(copy.source+b, true, index, copy.start+b);
+            }
+            cpu.R[0] = copy.source;
+            cpu.R[1] = dest;
+            iram[0x24A4] = first_field_map + (index ^ 1);
+            const bool shared = copy.source == 0x0819FDC0u || copy.source == 0x0819FE00u;
+            check(copy.source, shared, index ^ 1, copy.start);
+            iram[0x24A4] = 7;
+            check(copy.source, false, index, 0);
+            iram[0x24A4] = map;
+            auto original = data[index];
+            data[index].reset();
+            check(copy.source, false, index, 0);  // No borrowing the other map's companion.
+            data[index] = original;
+            iram[0x24A5] = 1;
+            check(copy.source, false, index, 0);
+            iram[0x24A5] = 0;
+            iram[0x24AB] = 1;
+            check(copy.source, false, index, 0);
+            iram[0x24AB] = 0;
+            cpu.R[1] += 32;
+            check(copy.source, false, index, 0);
+            cpu.R[1] = dest;
+            cpu.R[2] += 8;
+            store(36, cpu.R[2]);
+            check(copy.source, false, index, 0);
+            cpu.R[2] = copy.bytes / 4u;
+            store(36, cpu.R[2]);
+            store(caller, 0x080285ABu);
+            check(copy.source, false, index, 0);  // Battle reader, including overlap envelope.
+            store(caller, 0x08028773u);
+            cpu.R[15] = 0x08026070;
+            check(copy.source, false, index, 0);  // Unrelated raw reader at the same address.
         }
-        cpu.R[15] = 0x080A0032u;
-        cpu.cpsr = 0x3F;
-        cpu.R[0] = copy.source;
-        cpu.R[1] = dest;
-        cpu.R[2] = copy.bytes / 4u;
-        cpu.R[14] = 0x08028D7F;
-        store(44, 0x08028773u);
-        for (unsigned b = 0; b < copy.bytes; b += 4)
-            assert(matches_bedroom(copy, cpu, copy.source+b, iram.data()));
-        iram[0x24A4] = 5;
-        assert(!matches_bedroom(copy, cpu, copy.source, iram.data()));
-        iram[0x24A4] = 6;
-        iram[0x24A5] = 1;
-        assert(!matches_bedroom(copy, cpu, copy.source, iram.data()));
-        iram[0x24A5] = 0;
-        iram[0x24AB] = 1;
-        assert(!matches_bedroom(copy, cpu, copy.source, iram.data()));
-        iram[0x24AB] = 0;
-        cpu.R[1] += 32;
-        assert(!matches_bedroom(copy, cpu, copy.source, iram.data()));
-        cpu.R[1] = dest;
-        cpu.R[2] += 8;
-        assert(!matches_bedroom(copy, cpu, copy.source, iram.data()));
-        cpu.R[2] = copy.bytes / 4u;
-        store(44, 0x080285ABu);
-        assert(!matches_bedroom(copy, cpu, copy.source, iram.data()));
     }
-    assert(sum == BedroomPalette{}.size());
+    assert(sum == field_copy_bytes);
+}
+
+void verify_downstairs_cycle() {
+    std::array<std::uint8_t, 0x8000> iram{};
+    iram[0x24A4] = first_field_map;
+    ArmCpuState cpu{};
+    cpu.cpsr = 0x3F;
+    cpu.R[5] = 0x03000894u;
+    cpu.R[6] = 0x02020FC0u;
+    cpu.R[7] = 0x081A8C94u;
+    iram[0x893] = 0x0B;
+    for (unsigned phase = 0; phase < downstairs_cycle_bytes; phase += 8) {
+        iram[0x892] = 0x68u + phase;
+        for (unsigned entry = 0; entry < 8; entry += 2) {
+            iram[0x894] = 0x76u + entry;
+            cpu.R[4] = entry;
+            cpu.R[14] = entry == 6 ? 0x0803552Bu : 0x08035573u;
+            for (unsigned lane : {0u, 1u}) {
+                const auto pc = lane ? 0x08035562u : 0x0803555Cu;
+                const auto addr = downstairs_cycle + phase + entry + lane;
+                cpu.R[lane] = addr;
+                auto check = [&] { return matches_downstairs_cycle(cpu, pc, addr, 1, iram.data()); };
+                assert(check());
+                assert(!matches_downstairs_cycle(cpu, pc ^ 2u, addr, 1, iram.data()));
+                assert(!matches_downstairs_cycle(cpu, pc, addr, 2, iram.data()));
+                assert(!matches_downstairs_cycle(cpu, pc, downstairs_cycle + downstairs_cycle_bytes, 1, iram.data()));
+                iram[0x24A4] = 6;
+                assert(!check());
+                iram[0x24A4] = first_field_map;
+                iram[0x24A5] = 1;
+                assert(!check());
+                iram[0x24A5] = 0;
+                iram[0x24AB] = 1;
+                assert(!check());
+                iram[0x24AB] = 0;
+                iram[0x892] ^= 8;
+                assert(!check());
+                iram[0x892] ^= 8;
+                iram[0x894] ^= 2;
+                assert(!check());
+                iram[0x894] ^= 2;
+                cpu.R[6] += 32;
+                assert(!check());
+                cpu.R[6] -= 32;
+                cpu.R[lane] += 2;
+                assert(!check());
+                cpu.R[lane] -= 2;
+                cpu.R[14] ^= 2;
+                assert(!check());
+                cpu.R[14] ^= 2;
+            }
+        }
+    }
 }
 
 int main() {
-    verify_bedroom();
+    verify_downstairs_cycle();
+    static_assert(field_groups.size() == 2 && first_field_map == 5 &&
+                  field_groups[0].bytes == FieldPalette{}.size() &&
+                  field_groups[1].bytes == field_copy_bytes);
+    for (unsigned i = 0; i < field_groups.size(); ++i) verify_field(i);
     static_assert(groups.size() == 6 && groups[0].scene_mask == 0x01 &&
                   groups[1].scene_mask == 0x0A && groups[2].scene_mask == 0x40 &&
                   groups[3].scene_mask == 0x04 && groups[4].scene_mask == 0x10 &&

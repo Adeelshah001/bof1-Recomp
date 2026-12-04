@@ -19,7 +19,7 @@
      // dispatch. Observing only; nothing is installed when the ROM has no MP2K.
 --- /dev/null
 +++ b/src/runtime/bof1r_jp_grassland_palette.h
-@@ -0,0 +1,229 @@
+@@ -0,0 +1,286 @@
 +#pragma once
 +
 +#include "../gba/gba_bus.h"
@@ -69,13 +69,28 @@
 +using Palettes = std::array<std::optional<Palette>, groups.size()>;
 +inline const Palettes* live = nullptr;
 +
-+using BedroomPalette = std::array<std::uint8_t, 224>;
-+inline constexpr std::array bedroom_copies{
-+    Copy{0x0819FE40u, 0, 32}, Copy{0x0819FEA0u, 32, 64},
-+    Copy{0x0819FDC0u, 96, 64}, Copy{0x0819FE80u, 160, 32},
-+    Copy{0x0819FE00u, 192, 32},
++constexpr std::size_t field_copy_bytes = 224;
++constexpr std::size_t downstairs_cycle_bytes = 24;
++using FieldPalette = std::array<std::uint8_t, field_copy_bytes + downstairs_cycle_bytes>;
++struct FieldGroup {
++    const char* companion;
++    const char* digest;
++    std::array<Copy, 6> copies;
++    std::size_t bytes = field_copy_bytes;
 +};
-+inline const BedroomPalette* live_bedroom = nullptr;
++constexpr std::uint32_t first_field_map = 5;
++inline constexpr std::array field_groups{
++    // Downstairs and upstairs Drogen share several exact copy operations.
++    FieldGroup{"omni-jp-drogen-downstairs.palette", "cf2b8ee9b55a9cb692d06e765bbd74834079d69c",
++        {Copy{0x0819FD60u, 0, 32}, Copy{0x0819FEA0u, 32, 32}, Copy{0x081A2640u, 64, 32},
++         Copy{0x0819FDC0u, 96, 64}, Copy{0x0819FE20u, 160, 32}, Copy{0x0819FE00u, 192, 32}},
++        field_copy_bytes + downstairs_cycle_bytes},
++    FieldGroup{"omni-jp-drogen-bedroom.palette", "406a8ac38f0dac769346b5fcc9711a840888318c",
++        {Copy{0x0819FE40u, 0, 32}, Copy{0x0819FEA0u, 32, 64},
++         Copy{0x0819FDC0u, 96, 64}, Copy{0x0819FE80u, 160, 32}, Copy{0x0819FE00u, 192, 32}}},
++};
++using Fields = std::array<std::optional<FieldPalette>, field_groups.size()>;
++inline const Fields* live_fields = nullptr;
 +
 +inline std::uint32_t word(const std::uint8_t* p) {
 +    return std::uint32_t(p[0]) | std::uint32_t(p[1]) << 8 |
@@ -122,32 +137,34 @@
 +           matches_copy(copy, cpu, address, iwram, shadow, 0x080285ABu);
 +}
 +
-+inline bool matches_bedroom(const Copy& copy, const ArmCpuState& cpu,
-+                            std::uint32_t address, const std::uint8_t* iwram) {
-+    // The downstairs map shares several sources and the same caller.
-+    return iwram && iwram[0x24AB] == 0 && iwram[0x24A4] == 6 && iwram[0x24A5] == 0 &&
-+           matches_copy(copy, cpu, address, iwram, 0x02020DE0u, 0x08028773u);
++inline bool read_field(const Fields& fields, const ArmCpuState& cpu, std::uint32_t address,
++                       const std::uint8_t* iwram, std::uint32_t& out) {
++    if (!iwram || iwram[0x24AB] != 0) return false;
++    const auto map = std::uint32_t(iwram[0x24A4]) | std::uint32_t(iwram[0x24A5]) << 8u;
++    const auto index = map - first_field_map;
++    if (index >= fields.size() || !fields[index]) return false;
++    for (const auto& copy : field_groups[index].copies) {
++        if (!matches_copy(copy, cpu, address, iwram, 0x02020DE0u, 0x08028773u)) continue;
++        out = word(fields[index]->data() + copy.start + (address - copy.source));
++        return true;
++    }
++    return false;
 +}
 +
 +inline int read(std::uint32_t address, std::uint32_t, std::uint32_t* out) {
-+    if (!live || !out || address < 0x0819FDC0u || address >= 0x081A5520u ||
++    if (!live || !out || address < 0x0819FD60u || address >= 0x081A5520u ||
 +        !copy_pc(g_cpu.R[15])) return 0;
 +    const auto* bus = gbarecomp::active_bus();
 +    if (!bus) return 0;
-+    if (address < 0x081A0160u) {
-+        if (!live_bedroom) return 0;
-+        for (const auto& copy : bedroom_copies) {
-+            if (!matches_bedroom(copy, g_cpu, address, bus->iwram_ptr())) continue;
-+            *out = word(live_bedroom->data() + copy.start + (address - copy.source));
-+            return 1;
-+        }
-+        return 0;
-+    }
++    const auto* iwram = bus->iwram_ptr();
++    if (live_fields && address < 0x081A2660u && read_field(*live_fields, g_cpu, address, iwram, *out))
++        return 1;
++    if (address < 0x081A0160u) return 0;
 +    for (std::size_t i = 0; i < groups.size(); ++i) {
 +        const auto& palette = (*live)[i];
 +        if (!palette) continue;
 +        for (const auto& copy : groups[i].copies) {
-+            if (!matches(groups[i], copy, g_cpu, address, bus->iwram_ptr())) continue;
++            if (!matches(groups[i], copy, g_cpu, address, iwram)) continue;
 +            *out = word(palette->data() + copy.start + (address - copy.source));
 +            return 1;
 +        }
@@ -177,11 +194,43 @@
 +           0x60u + group.cycle + entry;
 +}
 +
++constexpr std::uint32_t downstairs_cycle = 0x081A97FCu;
++inline bool downstairs_cycle_read(std::uint32_t pc, std::uint32_t address, std::uint32_t width) {
++    return width == 1u && address - downstairs_cycle < downstairs_cycle_bytes &&
++           pc == ((address & 1u) ? 0x08035562u : 0x0803555Cu);
++}
++
++inline bool matches_downstairs_cycle(const ArmCpuState& cpu, std::uint32_t pc,
++                                    std::uint32_t address, std::uint32_t width,
++                                    const std::uint8_t* iwram) {
++    if (!downstairs_cycle_read(pc, address, width) || !iwram ||
++        iwram[0x24A4] != first_field_map || iwram[0x24A5] != 0 || iwram[0x24AB] != 0 ||
++        (cpu.cpsr & 0x3Fu) != 0x3Fu) return false;
++    const auto entry = cpu.R[4];
++    const auto lane = address & 1u;
++    const auto offset = address - downstairs_cycle;
++    // Keep the original selector and its destination in palette bank 3. The
++    // game still advances each of the three phases and applies its own blend.
++    return entry <= 6 && !(entry & 1u) && (offset & 7u) == entry + lane &&
++           cpu.R[5] == 0x03000894u && cpu.R[6] == 0x02020FC0u &&
++           cpu.R[7] == 0x081A8C94u && cpu.R[lane] == address &&
++           cpu.R[14] == (entry == 6 ? 0x0803552Bu : 0x08035573u) &&
++           (word(iwram + 0x892) & 0xFFFFu) == 0xB68u + (offset & ~7u) &&
++           (word(iwram + 0x894) & 0xFFFFu) == 0x76u + entry;
++}
++
 +inline int read_cycle(std::uint32_t pc, std::uint32_t address, std::uint32_t width,
 +                      std::uint32_t, std::uint32_t* out) {
-+    if (!live || !out || !cycle_read(pc, address, width)) return 0;
++    if (!live || !out) return 0;
++    const bool field = live_fields && (*live_fields)[0] && downstairs_cycle_read(pc, address, width);
++    if (!field && !cycle_read(pc, address, width)) return 0;
 +    const auto* bus = gbarecomp::active_bus();
 +    if (!bus) return 0;
++    if (field) {
++        if (!matches_downstairs_cycle(g_cpu, pc, address, width, bus->iwram_ptr())) return 0;
++        *out = (*live_fields)[0].value()[field_copy_bytes + (address - downstairs_cycle)];
++        return 1;
++    }
 +    for (std::size_t i = 0; i < groups.size(); ++i) {
 +        const auto& palette = (*live)[i];
 +        if (!palette || !matches_cycle(groups[i], g_cpu, pc, address, width, bus->iwram_ptr())) continue;
@@ -192,14 +241,15 @@
 +}
 +
 +template<class Colors>
-+inline std::optional<Colors> load(const std::filesystem::path& path, const char* digest) {
++inline std::optional<Colors> load(const std::filesystem::path& path, const char* digest,
++                                  std::size_t bytes = Colors{}.size()) {
 +    try {
 +        if (!std::filesystem::is_regular_file(std::filesystem::symlink_status(path))) return {};
 +        std::ifstream file(path, std::ios::binary);
 +        Colors data{};
-+        if (!file.read(reinterpret_cast<char*>(data.data()), data.size()) ||
++        if (bytes > data.size() || !file.read(reinterpret_cast<char*>(data.data()), bytes) ||
 +            file.peek() != std::char_traits<char>::eof() ||
-+            gba::sha1(data.data(), data.size()).hex() != digest) return {};
++            gba::sha1(data.data(), bytes).hex() != digest) return {};
 +        return data;
 +    } catch (const std::filesystem::filesystem_error&) {
 +        return {};
@@ -221,11 +271,18 @@
 +                any |= data[i].has_value();
 +                animated |= groups[i].cycle && data[i].has_value();
 +            }
-+            bedroom = load<BedroomPalette>(folder / "omni-jp-drogen-bedroom.palette",
-+                                           "406a8ac38f0dac769346b5fcc9711a840888318c");
-+            if (!any && !bedroom) return;
++            bool field = false;
++            for (std::size_t i = 0; i < field_groups.size(); ++i) {
++                const auto& group = field_groups[i];
++                const bool needs_cycle = group.bytes > field_copy_bytes;
++                if (needs_cycle && g_runtime_bus_read_override) continue;
++                fields[i] = load<FieldPalette>(folder / group.companion, group.digest, group.bytes);
++                field |= fields[i].has_value();
++                animated |= needs_cycle && fields[i].has_value();
++            }
++            if (!any && !field) return;
 +            live = &data;
-+            if (bedroom) live_bedroom = &*bedroom;
++            if (field) live_fields = &fields;
 +            gba::g_rom_read32_override = &read;
 +            if (animated) g_runtime_bus_read_override = &read_cycle;
 +        } catch (const std::filesystem::filesystem_error&) {
@@ -238,14 +295,14 @@
 +    ~Session() {
 +        if (live == &data) {
 +            live = nullptr;
-+            live_bedroom = nullptr;
++            live_fields = nullptr;
 +            if (gba::g_rom_read32_override == &read) gba::g_rom_read32_override = nullptr;
 +            if (g_runtime_bus_read_override == &read_cycle) g_runtime_bus_read_override = nullptr;
 +        }
 +    }
 +
 +    Palettes data{};
-+    std::optional<BedroomPalette> bedroom;
++    Fields fields{};
 +};
 +
 +}  // namespace bof1r::jp_grassland
