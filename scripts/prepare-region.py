@@ -48,13 +48,15 @@ RECRUITMENT_ROWS = (
      "00a3049f4d64011bfe4dc50a0216eda1d1b62d63fd9146bffd05a2c15159bc13"),
 )
 
-# The JP A0 donor stays out of the prepared ROM: raw event readers still
-# use the original 96 bytes. The runtime scopes the companion to A0 only.
-JP_A0_PALETTE = "omni-jp-a0.palette"
-JP_A0_GROUP = (
-    0x1A1E7C, 0x1A0160, 96,
-    '53c8e300e98e09daa5317526254ddc4b620090a7eb667f34d7547ba7ce237cd3',
-    'af16c78131cec0b1f92a5362e77887c9a26afd7728510b138a01b99a4dae9760',
+# These two JP grassland palette copies use the same verified scene loader.
+# Keep the regional ROM bytes intact for unrelated raw event-palette readers.
+JP_BATTLE_PALETTES = (
+    ('omni-jp-a0.palette', (0x1A1E7C, 0x1A0160, 96,
+     '53c8e300e98e09daa5317526254ddc4b620090a7eb667f34d7547ba7ce237cd3',
+     'af16c78131cec0b1f92a5362e77887c9a26afd7728510b138a01b99a4dae9760')),
+    ('omni-jp-a4.palette', (0x1A1EDC, 0x1A01C0, 96,
+     'ecdacc1cbcaaf117dff4ce7900a8e151e243e2439d61a8a0aa3d38e92e2f92f0',
+     '4ccec37099c0caafd0df23e9e56dae435cf05adedd6f12391aa8041a5f3f1d5d')),
 )
 
 
@@ -287,11 +289,14 @@ def restore_improved_groups(output, region, patch_path):
     donor, targets, size, stock_hash, improved_hash = FLEA_MARKET
     apply_verified_group(output, (donor, targets[region], size, stock_hash, improved_hash),
                          records, 'flea-market offers')
+    palettes = []
     if region == 'jp':
-        try:
-            return verified_group(output, JP_A0_GROUP, records, 'A0 palette')
-        except ValueError:
-            print('Using original Japanese A0 colors: no verified palette.', file=sys.stderr)
+        for name, group in JP_BATTLE_PALETTES:
+            try:
+                palettes.append((name, verified_group(output, group, records, name)))
+            except ValueError:
+                print(f'Using original Japanese colors: {name} did not verify.', file=sys.stderr)
+    return palettes
 
 
 def write_verified(target, output):
@@ -318,15 +323,15 @@ def prepare(region, stock, target, patch_path=None):
                              else 'improved-2.2.bofpatch')
     if not patch_path.is_file():
         raise ValueError('The bundled Improved 2.2 patch is missing. Extract the complete release ZIP.')
-    palette = restore_improved_groups(output, region, patch_path)
+    palettes = restore_improved_groups(output, region, patch_path)
     if hashlib.sha1(output).hexdigest() != EXPECTED[region]:
         raise ValueError('Unexpected regional Improved 2.2 patch result.')
     write_verified(target, output)
-    if palette is not None:
+    for name, palette in palettes:
         try:
-            write_verified(target.with_name(JP_A0_PALETTE), palette)
+            write_verified(target.with_name(name), palette)
         except (OSError, ValueError):
-            print('Could not save the optional Japanese A0 palette; leaving files intact.', file=sys.stderr)
+            print(f'Could not save optional {name}; leaving files intact.', file=sys.stderr)
 
 
 def main():
