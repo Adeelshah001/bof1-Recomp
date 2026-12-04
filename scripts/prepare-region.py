@@ -117,6 +117,14 @@ JP_SCENE_PALETTES = (
          'a7aa69214e2015dc3a65ae4e3e1cdf4a89356678b7ce67d495c7a542801737a1',
          '28e2df38ad87788c9a11bfe6817c9f93fb04125564ed359c1d108780a5e68182'),
     )),
+    ('omni-jp-drogen-exterior.palette', (
+        (0x1A18FC, 0x19FBE0, 32,
+         'b2c2ba969495ef668ce1a92c054f250d316096aa2bb37b51d46fca5ef8d0dab0',
+         '4270e0f4b7be53fafff84fd9577ec449a231827480f9bc57b5997bd7cdb8295b'),
+        (0x1A149C, 0x19F780, 192,
+         'b1a24bffade7ac763d0d2f053d6c6f5ac148488d0146ce57e40a75aca95f9031',
+         '18fa9caf4c87cf60d5ab10672bbc113f085271fa2aad0e87189f00b96029fdca'),
+    )),
     ('omni-jp-drogen-bedroom.palette', (
         (0x1A1B5C, 0x19FE40, 32,
          'ff4f5d18ab5661ff2b6185ce183a9d078dbf470962ed30568c3b72f3d652a352',
