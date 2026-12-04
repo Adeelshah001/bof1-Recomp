@@ -170,7 +170,9 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   where feasible. Do not write to the player's input ROM.
 
 ## Backlog (unscheduled — no ID until the user assigns one)
-- **Faster launcher installation** (Dots, top priority, in progress): v0.4.4 fixed a separate codegen validation failure. A cold Windows USA build still spent 124–188 seconds each on its first 12 completed generated C++ units at GCC `-O3`; the user later saw 92%, and the window refused Close while compiling. Benchmark faster native compilation, responsive resource use, safe cancellation, and moving ROM-independent work to packaging. Keep ROM-only input on all ports; measure clean Windows setup before marking done.
+- **Faster launcher installation** (Dots, top priority, in progress): v0.4.4 fixed a separate codegen validation failure. A cold Windows USA build still spent 124–188 seconds each on its first 12 completed generated C++ units at GCC `-O3`; the build eventually reached the game on the user's machine, but Close was unavailable while compiling. Benchmark faster native compilation, responsive resource use, safe cancellation, and moving ROM-independent work to packaging. Keep ROM-only input on all ports; measure clean Windows setup before marking done.
+- **Recomp Menu: Quit Game** (backlog): add a localized action that exits cleanly, with confirmation to avoid accidental loss of unsaved progress.
+- **Recomp Menu: readability over game menus** (backlog): the underlying file-select text and highlight show through the overlay and compete with its labels. Match the Improved menu style, but mask underlying UI when menus overlap; verify title and in-game contexts with real captures.
 
 ## Releases
 - [v0.4.4](https://github.com/Adeelshah001/bof1-Recomp/releases/tag/v0.4.4) (latest stable): launcher codegen hotfix published. All platform assets match the release checksums, and the downloaded Windows ZIP contains the exact validated fix.

@@ -4,6 +4,16 @@
       "title": "Faster launcher installation",
       "detail": "Dots, top priority: 124–188 s per generated C++ unit at GCC -O3 in a cold Windows install. Benchmark faster builds, add safe cancellation, and verify clean ROM-only setup. v0.4.4 remains stable.",
       "progress": 20
+    },
+    {
+      "title": "Recomp Menu: Quit Game",
+      "detail": "Localized clean exit with confirmation; preserve saves. Queued behind the launcher rework.",
+      "progress": 0
+    },
+    {
+      "title": "Recomp Menu: readability over game menus",
+      "detail": "Mask file-select text and highlight bleed-through without losing the Improved style. Verify title and gameplay menus. Queued behind the launcher rework.",
+      "progress": 0
     }
   ],
   "milestones": [
@@ -145,5 +155,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T04:13:22.658Z"
+  "updatedAt": "2026-12-04T04:17:55.715Z"
 }
