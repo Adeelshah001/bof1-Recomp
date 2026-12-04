@@ -106,6 +106,14 @@
       "version": null
     },
     {
+      "detail": "Finish Improved 2.2 behavior on USA, EU and JP. USA remains the reference with deliberate corrections; map the SNES-style world and battle colors first, then the remaining gameplay, art and localizable changes. Preserve regional source language and saves. Verify mapped changes and real gameplay before claiming full parity.",
+      "id": "7.2",
+      "progress": 0,
+      "status": "active",
+      "title": "Improved 2.2 full regional parity",
+      "version": null
+    },
+    {
       "detail": "EN/FR/DE/JP selector and localized menu on main. Full regional playthroughs remain open. Cross-variant language support and new packs are tracked separately below.",
       "id": "8",
       "progress": 60,
@@ -114,10 +122,10 @@
       "version": null
     },
     {
-      "detail": "Make English, French, German and Japanese available on every existing USA, EU and JP build as runtime language assets. Extract the native text, fonts and localized UI/art from supported source ROMs without compiling those ROMs. Installing or switching language assets must not rebuild the game or change its gameplay profile or saves; a restart is acceptable if needed. Verify all 12 game/locale pairings.",
+      "detail": "Load official English, French, German and Japanese as runtime language assets on any existing USA, EU or JP build. Extract native text, fonts and localized UI/art without compiling the source ROM or rebuilding the game. Preserve the active gameplay profile and saves; restart only if needed. Work in verified slices, then check all 12 combinations.",
       "id": "8.1",
       "progress": 0,
-      "status": "planned",
+      "status": "active",
       "title": "Official languages across all variants",
       "version": null
     },
@@ -190,5 +198,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T14:56:15.829Z"
+  "updatedAt": "2026-12-04T15:07:24.309Z"
 }
