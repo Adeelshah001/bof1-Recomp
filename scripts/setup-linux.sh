@@ -7,10 +7,11 @@ local_build="$root/LocalBuild"
 framework="$root/preparation/gbarecomp"
 patch='Breath of Fire Improved 2.2.ips'
 gui=tty
-if [[ "$(uname -s)" == Darwin ]] && command -v osascript >/dev/null; then gui=mac
+system=$(uname -s)
+if [[ "$system" == Darwin ]] && command -v osascript >/dev/null; then gui=mac
 elif [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] && command -v zenity >/dev/null; then gui=zenity; fi
 [[ "${BOF1R_OMNI_HEADLESS:-}" != 1 && "${BOF1R_OMNI_BUILD_ONLY:-}" != 1 ]] || gui=tty
-if [[ "$(uname -s)" == Darwin ]]; then
+if [[ "$system" == Darwin ]]; then
     export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
     if command -v brew >/dev/null; then
         sdl=$(brew --prefix sdl2 2>/dev/null || true)
@@ -22,15 +23,23 @@ title='Breath of Fire Recomp'
 message() {
     case "$gui" in
         zenity) zenity --error --title="$title" --text="$1" || true ;;
-        mac) osascript -e 'on run argv' -e 'display alert "Breath of Fire Recomp" message (item 1 of argv)' -e 'end run' "$1" || true ;;
+        mac) osascript -e 'on run argv' -e 'display alert "Breath of Fire Recomp" message (item 1 of argv)' -e 'end run' -- "$1" || true ;;
         *) printf '%s\n' "$1" >&2 ;;
     esac
+}
+
+require_command_line_tools() {
+    local developer_dir
+    if ! developer_dir=$(xcode-select -p 2>/dev/null) || [[ ! -d "$developer_dir" ]]; then
+        message 'Install Apple Command Line Tools with xcode-select --install, then try again.'
+        exit 1
+    fi
 }
 
 pick() {
     case "$gui" in
         zenity) zenity --file-selection --title="$1" ;;
-        mac) osascript -e 'on run argv' -e 'return POSIX path of (choose file with prompt (item 1 of argv))' -e 'end run' "$1" ;;
+        mac) osascript -e 'on run argv' -e 'return POSIX path of (choose file with prompt (item 1 of argv))' -e 'end run' -- "$1" ;;
         *)
             if [[ ! -t 0 ]]; then message "$1. Launch from a terminal or install Zenity."; return 1; fi
             local selected
@@ -60,6 +69,9 @@ case "$region" in ''|usa|eu|jp) ;; *) message 'Select region usa, eu, or jp.'; e
 case "$language" in ''|en|fr|de|ja) ;; *) message 'Select language en, fr, de, or ja.'; exit 2;; esac
 if [[ -z "$region" ]]; then
     case "$language" in fr|de) region=eu;; ja) region=jp;; esac
+fi
+if [[ "$system" == Darwin && "$(command -v python3)" == /usr/bin/python3 ]]; then
+    require_command_line_tools
 fi
 for tool in python3; do
     if ! command -v "$tool" >/dev/null; then message "Missing $tool. See README.txt for package requirements."; exit 1; fi
@@ -118,7 +130,7 @@ else
             mac)
                 items=()
                 for ((i=0; i<${#labels[@]}; i+=2)); do items+=("${labels[i]}: ${labels[i+1]}"); done
-                response=$(osascript -e 'on run argv' -e 'set ch to choose from list argv with prompt "Choose a Breath of Fire game"' -e 'if ch is false then error number -128' -e 'return item 1 of ch' -e 'end run' "${items[@]}") || exit 0
+                response=$(osascript -e 'on run argv' -e 'set ch to choose from list argv with prompt "Choose a Breath of Fire game"' -e 'if ch is false then error number -128' -e 'return item 1 of ch' -e 'end run' -- "${items[@]}") || exit 0
                 selected=${response%%:*} ;;
             *)
                 for ((i=0; i<${#labels[@]}; i+=2)); do printf '%s: %s\n' "${labels[i]}" "${labels[i+1]}" >&2; done
@@ -173,6 +185,7 @@ launch() {
     exec "$game_exe" "${args[@]}"
 }
 if [[ -x "$game_exe" && -f "$profile/game.toml" ]]; then launch; fi
+if [[ "$system" == Darwin ]]; then require_command_line_tools; fi
 for tool in cmake ninja c++; do
     if ! command -v "$tool" >/dev/null; then message "Missing $tool. See README.txt for package requirements."; exit 1; fi
 done
