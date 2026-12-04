@@ -1,6 +1,6 @@
 Breath of Fire Recomp {version}
 
-Extract the entire ZIP into a writable folder. Drop your clean USA, European,
+Extract the entire ZIP into a new writable folder. Drop your clean USA, European,
 or Japanese Breath of Fire GBA ROM (.gba or a ZIP containing the ROM) into
 game/, or pick it at launch. With multiple ROMs, choose the game you want.
 Each verified game compiles on this machine the first time you open it.
@@ -14,8 +14,10 @@ Line Tools and the Python, CMake, Ninja and SDL2 packages from Homebrew.
 Your clean ROM is the only game file you need. Omni applies the bundled
 Breath of Fire Improved 2.2 patch by ThegreatBen to the USA ROM. Credits
 also go to FlamePurge (text cleanup), Asaki (color restoration), and
-Bregalad (music restoration). Europe and Japan use their own built-in
-regional preparation and remain partial Improved previews. The package
+Bregalad (music restoration). The same bundled patch supplies verified
+regional changes for Europe and Japan. Those versions are still partial:
+Europe has the field and battle color tables, while restored Japanese field
+colors are limited to the verified grassland ground palette. The package
 includes the MIT-licensed Cult-of-GBA BIOS, not a Nintendo BIOS or any ROM.
 
 Open the Recomp Menu with F1 or the left trigger and select Language.
@@ -33,7 +35,8 @@ also moves your character by default.
 The menu shows the running version and has a Check for Update option.
 That option does not quit the game. Stable installs check on launch,
 verify new packages, and use a side-by-side build when an update is ready.
-Keep your ROM available for that build. Preview packages stay on preview.
+Keep your ROM available for that build. For a manual install, use a new
+folder rather than extracting over the existing LocalBuild.
 
 If setup fails, see LocalBuild/profiles/<region>/setup.log. Keep your
 original games and saves when updating.

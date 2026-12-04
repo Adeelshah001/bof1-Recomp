@@ -34,6 +34,9 @@ jobs:
       - name: Exercise the ROM-free setup retry cache
         if: matrix.platform == 'linux'
         run: python3 scripts/check-cache-codegen.py
+      - name: Verify regional patch projection and legacy identities without game assets
+        if: matrix.platform == 'linux'
+        run: python3 scripts/check-regional-improved.py
       - name: Install Windows cross compiler
         if: matrix.platform == 'windows'
         run: |
