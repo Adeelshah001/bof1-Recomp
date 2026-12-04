@@ -2,12 +2,22 @@
   "backlog": [
     {
       "title": "Faster launcher installation",
-      "detail": "Dots, top priority: 124–188 s per generated C++ unit at GCC -O3 in a cold Windows install. Benchmark faster builds, add safe cancellation, and verify clean ROM-only setup. v0.4.4 remains stable.",
+      "detail": "Dots, top priority: 124–188 s per generated C++ unit at GCC -O3 in a cold Windows install. Benchmark faster builds, add safe cancellation, and verify clean ROM-only setup. v0.4.4 remains stable. Draft PR #18 is in verification.",
       "progress": 20
     },
     {
       "title": "Smaller Windows install",
       "detail": "Cold USA install retains two ~406 MiB copies of MinGW, 247 MiB generated C++, 204 MiB build output and a staged game copy. Deduplicate tools first; preserve Retry, updates, runtime code generation, ROMs and saves.",
+      "progress": 0
+    },
+    {
+      "title": "Whole-game performance pass",
+      "detail": "After the launcher rework: profile the runtime end to end on representative hardware; prioritize measured CPU, frame-time, audio and memory bottlenecks without sacrificing correctness.",
+      "progress": 0
+    },
+    {
+      "title": "Edge rendering across the game",
+      "detail": "After the launcher rework: reproduce widescreen edge artifacts seen in the opening gameplay clip, audit other interiors, overworld, battles and transitions, and verify with real before/after captures.",
       "progress": 0
     },
     {
@@ -160,5 +170,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T04:18:39.569Z"
+  "updatedAt": "2026-12-04T04:20:53.958Z"
 }
