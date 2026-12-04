@@ -275,12 +275,22 @@ int main(int argc, char** argv) {
     // The runtime's self-heal coverage / miss-proposal logs honour
     // these env paths; left unset they land in the caller's working
     // directory. Default them into logs/ (same filenames the runtime
-    // itself picks for this game's code, ABFE); a caller's own
-    // setting still wins.
+    // itself picks for this game's code); a caller's own setting
+    // still wins. The code is the profile's game code (ABFE USA,
+    // ABFP Europe, ABFJ Japan).
+#if defined(BOF1R_REGIONAL_PROFILE) && BOF1R_REGIONAL_PROFILE == 1
+    const char* const game_code = "ABFP";
+#elif defined(BOF1R_REGIONAL_PROFILE) && BOF1R_REGIONAL_PROFILE == 2
+    const char* const game_code = "ABFJ";
+#else
+    const char* const game_code = "ABFE";
+#endif
     SetDefaultEnv("GBARECOMP_COVERAGE_JSON",
-                  PathString(logs / "recomp_coverage_ABFE.json"));
+                  PathString(logs / ("recomp_coverage_" +
+                                     std::string(game_code) + ".json")));
     SetDefaultEnv("GBARECOMP_MISS_FRAG",
-                  PathString(logs / "recomp_master_misses_ABFE.toml.frag"));
+                  PathString(logs / ("recomp_master_misses_" +
+                                     std::string(game_code) + ".toml.frag")));
 #ifdef _WIN32
     const auto omni_root = EnvPath("BOF1R_OMNI_ROOT", L"BOF1R_OMNI_ROOT");
     const auto tools = omni_root.empty() ? install : omni_root;

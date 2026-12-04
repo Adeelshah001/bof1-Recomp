@@ -306,12 +306,12 @@ inline int tilemap_provider(int bg_index, int hw_x, int screen_y,
     if (east_side) {
         if (win_col < 30) return gba::kWsTilemapUnavailable;  // scroll guard
         if (win_col <= 31 &&
-            entry_at(layer, vram, vram_size, origin_tx + win_col, row) != 0) {
+            (entry_at(layer, vram, vram_size, origin_tx + win_col, row) & 0x3FFu) != 0) {
             return gba::kWsTilemapKeepWrapped;  // genuine streamed cell
         }
         int f = -1;
         for (int c = 31; c >= 24; --c) {
-            if (entry_at(layer, vram, vram_size, origin_tx + c, row) != 0) {
+            if ((entry_at(layer, vram, vram_size, origin_tx + c, row) & 0x3FFu) != 0) {
                 f = c;
                 break;
             }
@@ -334,12 +334,12 @@ inline int tilemap_provider(int bg_index, int hw_x, int screen_y,
         return gba::kWsTilemapKeepWrapped;
     }
     if (win_col >= -2 &&
-        entry_at(layer, vram, vram_size, origin_tx + win_col, row) != 0) {
+        (entry_at(layer, vram, vram_size, origin_tx + win_col, row) & 0x3FFu) != 0) {
         return gba::kWsTilemapKeepWrapped;  // genuine streamed cell
     }
     int f = 100;
     for (int c = -2; c <= 5; ++c) {
-        if (entry_at(layer, vram, vram_size, origin_tx + c, row) != 0) {
+        if ((entry_at(layer, vram, vram_size, origin_tx + c, row) & 0x3FFu) != 0) {
             f = c;
             break;
         }

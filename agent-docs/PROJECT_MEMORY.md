@@ -1080,3 +1080,43 @@ header byte-identically.
   FULLY_STATIC, 0 misses, 0 interpreted insns. Syntax pass
   with the project's exact flags clean. One release-notes
   bullet added (scripted battles widescreen).
+
+## v0.4.2 QA Part 2 package round (Muse, 2026-12-03)
+
+Package verdict was PASS_WITH_NEW_COLD_CACHE_FINDINGS. The PASS
+sections (4.2 title intro, 3.8 frontier scenes, 4.5 scripted
+battles, JP omni profile) needed no action. Three code findings,
+all verified real against main and all fixed in this push:
+
+- game.toml: 7 field-menu thumb PCs that bridged on a cold heal
+  cache are now declared [[extra_func]]: 0x08066C34, 0x08066C3E,
+  0x08068E10, 0x08068E30, 0x08068E34, 0x08068E3C (Item -> Rare,
+  incl. the jump-table cluster) and 0x08063B60 (Gear/Info). QA on
+  the fixed build with the heal cache deleted: Item -> Rare
+  (open, DOWN, A inside Rare), Gear and Info character/detail
+  screens all run FULLY_STATIC — 0 dispatch misses, 0 interpreted
+  insns, 0 healed (package baseline: 6 misses / 17,089 insns for
+  Rare, 1 miss / 22,691 insns for Gear/Info). Caveat: the QA
+  save's Rare list was empty; the PCs are compiled into the
+  dispatch table (verified in the generated symbol map), so any
+  dispatch to them is native by construction.
+- src/field_view.h: the four window-edge presence checks now
+  mask the tile index ((entry & 0x3FFu) != 0) like the
+  mirror-source checks already did, so a tile-0 entry carrying
+  flip/palette bits is no longer read as present. A/B pixel QA
+  (same interior state, baseline vs fixed build, 80 walk frames
+  + rest): margins identical everywhere; the only differing
+  pixels were a transient NPC sprite phase at the left edge in
+  2 frames. The package's saved 3.8 states no longer load on the
+  current program identity, so the coast scene was not re-run;
+  nonzero entries take the identical code path as before.
+- src/main.cpp: the default coverage / miss-frag log filenames
+  now use the regional profile's game code (ABFE USA, ABFP
+  Europe, ABFJ Japan, selected by BOF1R_REGIONAL_PROFILE)
+  instead of always ABFE. Verified at preprocessor level for
+  all three profiles.
+
+Build note: the launcher script's framework patch list has 9
+patches; any older 5-patch rehearsal copy is stale (the build
+fails without gbarecomp-bof1r-omni-language: RunOptions has no
+bof1r_version member).

@@ -370,3 +370,40 @@ note = "Field Menu self-heal miss (Gemini v0.3.7 playtest, 2026-12-03): Row / It
 addr = 0x08068DA6
 mode = "thumb"
 note = "Field Menu self-heal miss (Gemini v0.3.7 playtest, 2026-12-03): Row / Item -> Rare jump-table cluster."
+
+# Field Menu self-heal misses (Gemini v0.4.2 QA Part 2 playtest, 2026-12-03):
+# Item -> Rare (DOWN+A inside Rare) and Gear/Info bridged these on cold cache.
+[[extra_func]]
+addr = 0x08066C34
+mode = "thumb"
+note = "Field Menu self-heal miss (Gemini v0.4.2 QA Part 2 playtest, 2026-12-03): Item -> Rare."
+
+[[extra_func]]
+addr = 0x08066C3E
+mode = "thumb"
+note = "Field Menu self-heal miss (Gemini v0.4.2 QA Part 2 playtest, 2026-12-03): Item -> Rare."
+
+[[extra_func]]
+addr = 0x08068E10
+mode = "thumb"
+note = "Field Menu self-heal miss (Gemini v0.4.2 QA Part 2 playtest, 2026-12-03): Item -> Rare jump-table cluster."
+
+[[extra_func]]
+addr = 0x08068E30
+mode = "thumb"
+note = "Field Menu self-heal miss (Gemini v0.4.2 QA Part 2 playtest, 2026-12-03): Item -> Rare jump-table cluster."
+
+[[extra_func]]
+addr = 0x08068E34
+mode = "thumb"
+note = "Field Menu self-heal miss (Gemini v0.4.2 QA Part 2 playtest, 2026-12-03): Item -> Rare jump-table cluster."
+
+[[extra_func]]
+addr = 0x08068E3C
+mode = "thumb"
+note = "Field Menu self-heal miss (Gemini v0.4.2 QA Part 2 playtest, 2026-12-03): Item -> Rare jump-table cluster."
+
+[[extra_func]]
+addr = 0x08063B60
+mode = "thumb"
+note = "Field Menu self-heal miss (Gemini v0.4.2 QA Part 2 playtest, 2026-12-03): Gear/Info."
