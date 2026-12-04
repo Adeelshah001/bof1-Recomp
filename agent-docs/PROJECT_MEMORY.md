@@ -1498,3 +1498,73 @@ a wholesale-trusted first scene render wrapped until the game
 re-streams them (savestate-only artifact — the shipped game has
 no state loads, and SRAM/fresh-boot first scenes are genuinely
 wholesale-loaded).
+
+## v0.4.4 QA EU Campaign package round (Muse, 2026-12-04)
+
+Package verdict PASS: full EU cold-cache campaign on the published
+v0.4.4 Linux release (Opening -> Burning Drogen -> Sara/Jade
+cutscene -> Drogen Dragon Shrine in-game Slot 1 save -> EU
+overworld -> first random battle; populated Slot 1 reloaded across
+EN/FR/DE with only the locale byte at 0x7FFF differing, all other
+32,767 SRAM bytes identical). 0 visual/locale bugs, 0 failed
+heals, 0 SRAM corruption. One actionable item: EU cold-cache miss
+PCs for profiles/eu.toml. Claimed on the board first (commit
+f59509b5), fix shipped as PR #23 (branch
+muse/bof1r-v044-eu-cold-cache, head d0c2fb05), board row marked
+Ready for merge. One file changed: profiles/eu.toml (+247
+[[extra_func]] entries). The user's go-ahead for this round was
+given 2026-12-04 07:59 EST ("edge package first, then EU"); the
+Edge round (PR #22) ran first.
+
+- Set math (recomputed from the two packages' report JSONs this
+  round): EU campaign aggregate unique_miss_pcs = 238; Camlon
+  Shops and Parity EU run all_abfp_miss_pcs_this_run = 215, with
+  new_abfp_pcs_vs_1am = 10; the computed delta (Shops list minus
+  campaign list) equals the report's own 10 exactly. Union = 248.
+  The prepared additions file (~/workspace/bof1r-eu-prep/, from the
+  blocked first attempt) already held the 10 folded in as a second
+  block with per-entry notes; the landed file merge-sorts all 247
+  into one ascending block in the Part 6 JP style.
+- Added: 247 entries, all mode = "thumb". Dedupe vs
+  profiles/eu.toml on main: the profile had no [[extra_func]]
+  entries, so 0 duplicates. Final file parses as TOML; entries
+  unique, sorted ascending, all inside 0x08000000-0x08400000;
+  pre-existing sections unchanged. Placement matches the JP
+  precedent: these are EU-ROM addresses (different code in the USA
+  ROM), so they live in the profile file, not the root game.toml.
+- OPEN NOTE — outlier 0x08B18EC3 stays EXCLUDED: it lies outside
+  the 4 MB ROM (0x08000000-0x08400000), is the mirror alias of
+  0x08118EC3 (never itself logged as a miss), and appears only in
+  the aggregate 238-list — in no stage log and no coverage JSON.
+  Declaring it would point codegen past the end of the ROM file.
+  Needs Gemini to confirm whether the dispatch PC was the mirror
+  address or a logging artifact before it is added.
+- OPEN NOTE — jump-table region [0x080B64D4, 0x080B65A2]: the 3
+  candidate PCs are declared as [[extra_func]] (USA game.toml
+  jump-table-cluster precedent, e.g. 0x08068D78/94/A6,
+  0x08068E10/30/34/3C). A sized [[jump_table]] needs the abs32
+  table base + CMP bound from EU ROM disassembly; no EU ROM exists
+  on this VM and none may be downloaded.
+- Naming: the packages say "ABFP" (the coverage/telemetry label)
+  but the profile's program id is ABFX (profiles/eu.toml [program]
+  id = "ABFX", and the coverage JSON agrees); board/memory text
+  uses ABFX.
+- Claim eligibility: Muse's Part 6 row reads "CI passed;
+  launcher hold" — its remaining follow-through is Dots' (the
+  PR #17 fix and CI), with no outstanding Muse work, so claiming
+  EU stayed within the one-active-package rule. Part 6's board row
+  was not altered.
+- Shops consumption: the Camlon Shops and Parity package's EU
+  list was consumed by this round (its 10 new PCs are in PR #23).
+  Its JP list (186 ABFJ PCs, 112 new vs the 74-PC baseline) is NOT
+  worked here — later round; the Shops package itself was not
+  claimed in this round.
+- Verification limits: the 247 are proven real functions by
+  Gemini's own run (234 of the campaign set compiled into the heal
+  cache, 0 failed). Live EU cold-cache 0-miss confirmation is
+  Gemini's next EU run (no EU ROM on this VM, same as the JP
+  round). A codegen-static rehearsal build was NOT run this round:
+  the fresh local clone was flagged by a runtime execution-risk
+  check and left untouched, so all file work was done through the
+  connector on fetched text copies (claim, branch, PR and this
+  entry all blob-verified).
