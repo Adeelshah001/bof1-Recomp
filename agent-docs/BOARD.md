@@ -95,28 +95,33 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
 
 ## Gemini feedback queue
 
-1. During each hourly check, look for unclaimed packages on Drive and
-   the board. **One active package per agent, including blocked packages
-   that remain claimed.** Finish or release the current package before
-   claiming another. If one agent is on priority feature work, the other
-   can work through the queue one package at a time. Do not take a
-   package already claimed by another agent.
-2. Claim the package yourself **before** starting. Add or update its row
-   below and publish the claim on the board and dashboard together.
-   Record a public-safe package
-   label (build, date, part or scope), owner, and status. Recheck the
-   current remote board before committing; if it changed, reread it and
-   check ownership again. Do not work on a claim until it is on `main`.
-3. Update the row and dashboard when done, blocked, or released back to the
-   queue. If
-   work overlaps, coordinate before editing. No Drive links, raw
-   filenames, private package contents, or folder IDs in the repo.
+1. **Inventory before claiming.** At each chime, Dots checks the full Drive
+   listing against the board, then publishes newly observed packages, revisions,
+   or missing entries here before making any claim. Use only the build or
+   commit, date, part, owner and status. Mark a present, unclaimed package
+   **Available**; if its identity is ambiguous, mark it **Unverified** and
+   do not claim it. A Drive listing confirms presence, not authorship or
+   contents. Preserve claims and history if an archive changes or disappears;
+   note its availability rather than changing its owner.
+2. **Claim separately.** After the inventory is on `main` (or confirmed
+   unchanged), reread this queue and verify the specific package and owner.
+   Dots or Muse can claim an available package if free. Each agent may hold
+   **one active package at a time**, including a blocked claim. Publish
+   the claim in the board and dashboard together before starting. If an
+   agent is on priority work, the other may handle packages sequentially.
+   Never take a package another agent already owns.
+3. Update both when done, blocked, or released. Coordinate before editing
+   overlapping work. No Drive links, folder IDs, raw filenames, or private
+   package contents on GitHub.
 
 | Package (public-safe label) | Owner | Status | Notes |
 | --- | --- | --- | --- |
 | v0.4.2 · Dec 3 · Part 1 | Dots | Claimed | Regional menu identity and Linux update dialog fixed on main. [Windows refresh/rebuild fix](https://github.com/Adeelshah001/bof1-Recomp/pull/8) merged after a ROM-free PowerShell smoke test on Linux; native Windows QA follows. Windows FAT/exFAT updater fallback is on main after ROM-free regression checks; native Windows filesystem QA and other installer findings remain. [Windows path-with-spaces fix](https://github.com/Adeelshah001/bof1-Recomp/pull/9) merged after native Windows C/C++ link tests verified the manifest was retained. [ROM picker and dialog ownership fix](https://github.com/Adeelshah001/bof1-Recomp/pull/10) is staged; PowerShell syntax and no-owner mode passed. Native preview and live dialog evidence pending. |
 | v0.4.2 · Dec 3 · Part 2 | Muse | Complete | All 3 code findings fixed and QA'd on a cold heal cache: 7 field-menu self-heal PCs added to game.toml (Item -> Rare + Gear/Info routes now FULLY_STATIC, 0 misses, 0 interpreted insns; Gear/Info detail screens reached); field frontier presence checks mask tile-index bits like the mirror-source checks (A/B walk pixel-identical margins); default coverage/miss-frag log filenames follow the regional profile's game code (ABFE/ABFP/ABFJ). Package PASS sections (title intro, frontier scenes, scripted battles, JP omni profile) needed no action. |
+| v0.4.2 · Dec 3 · Part 3 | Unassigned | Available | Present in Drive inventory; not yet claimed. |
 | v0.4.2 · Dec 3 · Part 4 | Muse | Claimed | Deep playtest on main 36d5c6a, verdict PASS_WITH_DEFECTS. Triage in progress: Drogen North right-edge bar, 15 USA cold-cache miss PCs, macOS language-switch race, EU locale injection, controller pre-flight traps for 5.1. |
+| cbff4c1 · Dec 3 · Part 5 | Unassigned | Available | Present in Drive inventory; not yet claimed. |
+| cbff4c1 · Dec 3 · Part 6 | Unassigned | Available | Present in Drive inventory; not yet claimed. |
 
 ## Roadmap / tasks — 2026-12-03 00:29 EST
 

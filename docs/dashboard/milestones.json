@@ -96,7 +96,7 @@
       "version": "v0.4.1"
     },
     {
-      "detail": "EU/JP equipment rules, Soul shop prices, fusion AP, eight enemy rows, and Gobi starting stats shipped in v0.4.2. Gemini owns post-merge gameplay QA. More regional parity work remains. Dec 3 v0.4.2 feedback: Dots is handling Part 1; regional menu and Linux update fixes are on main, and Windows refresh/rebuild fix is on main after a ROM-free PowerShell smoke test; native Windows QA follows. Windows updater fallback for FAT/exFAT is on main; native filesystem QA remains. Muse has claimed Part 2. Windows path-with-spaces cause reproduced; candidate passed a GCC fixture. Windows path-with-spaces fix passed native link probes and is on main. ROM picker ownership fix staged in PR #10; native verification pending.",
+      "detail": "EU/JP equipment rules, Soul shop prices, fusion AP, eight enemy rows, and Gobi starting stats shipped in v0.4.2. Gemini owns post-merge gameplay QA. More regional parity work remains. Dec 3 v0.4.2 feedback: Dots is handling Part 1; regional menu and Linux update fixes are on main, and Windows refresh/rebuild fix is on main after a ROM-free PowerShell smoke test; native Windows QA follows. Windows updater fallback for FAT/exFAT is on main; native filesystem QA remains. Muse completed Part 2 and claimed Part 4. The board inventory shows Parts 3, 5, and 6 available. Windows path-with-spaces fix passed native link probes and is on main. ROM picker ownership fix staged in PR #10; native verification pending.",
       "id": "7",
       "progress": 70,
       "status": "active",
@@ -145,5 +145,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T02:17:22.978Z"
+  "updatedAt": "2026-12-04T02:22:10.951Z"
 }
