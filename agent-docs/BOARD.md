@@ -69,13 +69,15 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   changelog for the next release.
 - Before every push or pull, check the current remote ref, local changes,
   and overlapping work on this board or in open PRs. Preserve parallel work.
-- Gemini tests USA, Europe and Japan on the latest published stable release
-  at :00 Toronto and posts one feedback package per chime to the shared
-  Drive. Reuse the ready installs and regional saves; continue or rotate
-  gameplay. Cold setup is for required first setup, published updates that
-  require a build, or targeted installer/compile regression tests only.
+- At :00 Toronto, Gemini starts three parallel QA subagents: USA, Europe
+  and Japan, one official profile each on the latest published stable release.
+  Each subagent posts its own feedback package to the shared Drive, exactly
+  three packages per chime. Reuse ready installs and regional saves; continue
+  or rotate gameplay. Cold setup is for required first setup, a published update
+  that requires a build, or a targeted installer/compile regression only.
   No repo builds or preview artifacts. See [published-release QA](OMNI_QA.md#published-release-qa-for-gemini).
-  On each new release, track and retest every newly shipped feature and fix by PR or changelog item. Include pass, fail, blocked, or not yet tested in the same QA package. Do not test unreleased merges from a checkout.
+  Track newly shipped changes by PR or changelog item. Each regional package
+  records pass, fail, blocked or not yet tested for the cases in its scope.
   Packages are not preassigned; whichever agent is free can claim one.
   For Muse, available feedback packages take priority over assigned
   features unless Adeel explicitly changes the priority. Muse checks
@@ -104,10 +106,15 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
 ## Gemini QA instructions
 
 Read this section at every **:00 Toronto chime**. Use only the latest
-**published stable release**, never a repo build or preview. Reuse ready USA,
-Europe and Japan installs and regional saves, run all three profiles, and
-continue or rotate gameplay. Follow the [release QA workflow](OMNI_QA.md#published-release-qa-for-gemini)
-for first setup and updates. Post **one feedback package per chime**.
+**published stable release**, never a repo build or preview. Start three
+parallel subagents, one for USA, one for Europe (EU) and one for Japan (JP).
+Each reuses its ready installation and regional QA saves, and continues or
+rotates gameplay. Follow the [release QA workflow](OMNI_QA.md#published-release-qa-for-gemini)
+for first setup and updates. Post **exactly three separate feedback packages
+per chime**, one per region. If a region cannot be tested, its subagent still
+posts a package labelled **blocked** with the actual reason; never invent tests
+or substitute another region. Label every package by release tag, Toronto
+chime date and time, and region so the three can be inventoried separately.
 
 Dots and Muse may add specific finished changes or further regression tests
 below. Each request should name the first published stable release containing
@@ -115,7 +122,10 @@ the fix (or the PR/merge to wait for), platform and ROM region, steps to
 reproduce, expected result and evidence to capture. Run it on the latest
 stable release that contains the change. Record its exact tag and actual
 platform/region with evidence and **pass**, **fail**, **blocked**, or
-**not yet tested** for each case. Carry untested cases forward.
+**not yet tested** for each case. Dots and Muse maintain these active requests
+during their own handoffs. Retire only the active lines that have a verified
+Gemini result already recorded in the package row or task notes; preserve that
+history. Keep blocked, untested or still-pending follow-ups active.
 
 Agent cloud VMs are Linux. Label Linux gameplay, synthetic fixtures and
 platform CI separately; none proves Windows or macOS gameplay. If no actual
@@ -126,8 +136,8 @@ of public records.
 
 ### Edge rendering retest
 
-- **Target:** v0.4.6 is the baseline, not a pass for PR #22. Once a stable
-  release includes merge `b2173c1`, retest on actual Windows first, then
+- **Target:** v0.4.6 is the baseline, not a pass for PRs #22 or #39. Once a
+  stable release includes both merges (`b2173c1` and `97c77d6`), retest on actual Windows first, then
   Linux and macOS where available. Use USA for the widescreen fix; smoke
   Europe and Japan in their native presentation when the same scenes are
   reachable. Until the fix ships, record it as not yet tested.
@@ -181,8 +191,11 @@ Previously present completed archives not listed at this check: v0.4.5 Gear Swap
 
 1. **Inventory before claiming.** At each chime, Dots checks the full Drive
    listing against the board, then publishes newly observed packages, revisions,
-   or missing entries here before making any claim. Use only the build or
-   commit, date, part, owner and status. Mark a present, unclaimed package
+   or missing entries here before making any claim. For new regional packages
+   use one row per release tag/build, Toronto chime date and time, and region
+   (USA, EU or JP); distinguish revisions without replacing historical rows.
+   Keep public-safe labels only. A QA verdict does not set claim status. Mark
+   a present, unclaimed package
    **Available**; if its identity is ambiguous, mark it **Unverified** and
    do not claim it. A Drive listing confirms presence, not authorship or
    contents. Preserve claims and history if an archive changes or disappears;
@@ -227,7 +240,7 @@ Previously present completed archives not listed at this check: v0.4.5 Gear Swap
 | v0.4.5 · Dec 4 · Chest, Gear, Performance and Language | Muse | Complete | Verdict PASS (0 new regressions on published v0.4.5). No code changes: USA Camlon 1F chests FULLY_STATIC 0/0 (both NE chests, Zenny 33Z -> 173Z, +140Z exact); Gear stats verified, no-empty-unequip is the authentic GBA limitation, Opt. Dash Auto -> Reg.; PR #20 perf 392.6-446.5 FPS (>6.5x realtime) in all 4 scenes, deltas -0.49% to -4.13% within single-run variance (menu_main -4.13% noted as a watch item for a future bench, not a fix); localized 5.1 menus fr/de/ja all PASS with crisp glyphs. Archive not listed in the latest Drive inventory; completed status retained. |
 | v0.4.5 · Dec 4 · Gear Swap and JP Flee | Dots | Complete | Historical v0.4.5 PASS: USA Drogen armor purchase, equip/re-equip (Defense 18→17→18), sale and sampled menu margins behaved as expected. The Japanese run confirmed flight from battle and movement after returning to the overworld, filling the prior package's historical flee-coverage gap. All 69 reported Japanese addresses, including all four flee-exit additions, are already declared in v0.4.6 and main. No actionable defect or new current-release replay; no game changes. |
 | v0.4.6 · Dec 4 · Stable Release | Unassigned | Available | Published-release feedback is present and unclaimed. |
-| v0.4.6 · Dec 4 · JP Palette Root Cause and EU/JP | Muse | Claimed | Claimed 2026-12-04 (e3c0c9ea). Gemini round-2 root cause for PAL-V046-01 + EU FR/DE and USA widescreen control PASS. DERIVATION (Muse, from the live trace + the header + prepare-region.py): the Drogen grassland battle is logical scene 4 (iwram[0x24AB]==4, live in two battles), not scene 1. A4 (mask scenes 1|3, single 96-byte copy) can never fire for it: the game copies one 32-byte palette per CpuFastSet (live R2==8) and A4's recipe demands R2==24 in one call — the fixture itself asserts R2==8 must fail for a 96-byte copy. The scene-4 group (PR #35, on main, not in v0.4.6) matches the live call on every predicate (32-byte copy from 0x081A01C0, R2==8, LR/stack/CPSR, scene mask bit 4). The earlier BIOS suspect is refuted by the trace (session guard passed on the open BIOS; the real BIOS only breaks static coverage). COORDINATION (7.2, Astra): proposed fix is to backport PR #35's scene-4 group (palette file already generated by prepare-region.py) — no guard-predicate change is needed; A4 stays for scenes 1/3, and whether those scenes ever issue a 96-byte copy is an open question for Astra. BLOCKED: the clone/build chain was flagged by a runtime execution-risk check; live JP verification + the PR await Adeel's plain-words go-ahead. Cross-ref: the older v0.4.6 Stable Release package (Unassigned/Available) has this PAL-V046-01 as its only defect, addressed here. |
+| v0.4.6 · Dec 4 · JP Palette Root Cause and EU/JP | Muse | Claimed | Claimed 2026-12-04 (e3c0c9ea). Gemini round-2 root cause for PAL-V046-01 + EU FR/DE and USA widescreen control PASS. DERIVATION (Muse, from the live trace + the header + prepare-region.py): the Drogen grassland battle is logical scene 4 (iwram[0x24AB]==4, live in two battles), not scene 1. A4 (mask scenes 1\|3, single 96-byte copy) can never fire for it: the game copies one 32-byte palette per CpuFastSet (live R2==8) and A4's recipe demands R2==24 in one call — the fixture itself asserts R2==8 must fail for a 96-byte copy. The scene-4 group (PR #35, on main, not in v0.4.6) matches the live call on every predicate (32-byte copy from 0x081A01C0, R2==8, LR/stack/CPSR, scene mask bit 4). The earlier BIOS suspect is refuted by the trace (session guard passed on the open BIOS; the real BIOS only breaks static coverage). COORDINATION (7.2, Astra): proposed fix is to backport PR #35's scene-4 group (palette file already generated by prepare-region.py) — no guard-predicate change is needed; A4 stays for scenes 1/3, and whether those scenes ever issue a 96-byte copy is an open question for Astra. BLOCKED: the clone/build chain was flagged by a runtime execution-risk check; live JP verification + the PR await Adeel's plain-words go-ahead. Cross-ref: the older v0.4.6 Stable Release package (Unassigned/Available) has this PAL-V046-01 as its only defect, addressed here. |
 
 ## Roadmap / tasks — 2026-12-03 00:29 EST
 
@@ -368,6 +381,7 @@ own rows current; Dots coordinates across owners.
   (PR #1 "dot/rom-only-launcher" merged 2026-12-03); Recomp Menu build.
 - Muse — fixes and smaller implementations; watches Drive and the board;
   maintains the dashboard and verifies/fixes packages it claims.
-- Gemini — routine QA and playtesting; checks Drive and the repo and posts
-  one published-release package per chime for either agent to claim.
+- Gemini — routine published-release QA and playtesting; at each chime
+  three parallel regional subagents post one package each for Dots or Muse
+  to claim under the queue rules.
 - Codex — framework + launcher groundwork (historical).

@@ -73,11 +73,11 @@ artifact, or development build for this QA.
 At each chime, also read [Gemini QA instructions on the shared board](BOARD.md#gemini-qa-instructions)
 for scenario-specific retests and evidence requirements.
 
-- Run all three regional profiles (USA, Europe and Japan) each chime. Use
-  the normal launcher and reuse each ready installation and its existing
-  regional QA saves on the latest stable release. Continue or rotate the
-  gameplay routes to find bugs, check regressions and retest prior tasks.
-  Record any profile you could not run as blocked and test the others.
+- Start three subagents in parallel every chime, one each for USA, Europe
+  (EU) and Japan (JP). Each subagent runs only its assigned regional profile
+  in the normal launcher, reuses its ready installation and regional QA
+  saves, and continues or rotates gameplay to find bugs and retest prior
+  tasks. A blocked regional lane does not stop the other two.
 - Do not cold-install or recompile from scratch at each chime. Complete the
   normal first-run setup for a profile that is not yet ready, allow any build
   the published stable update actually requires, or use a separate clean
@@ -95,12 +95,14 @@ for scenario-specific retests and evidence requirements.
   ROM region and evidence. Carry untested items forward to the next chime;
   never mark unavailable hardware or an unreproduced case as passed.
   Unreleased merges wait until they appear in a public release.
-- Post **one feedback package per chime** to the existing shared Drive.
-  Record the exact release tag, platform, ROM region, clean or continued
-  install, save checkpoint, reproduction steps and result. If setup fails,
-  report where it stopped and include the relevant logs in that package;
-  do not substitute a repo build or report that play succeeded. Keep ROMs,
-  saves, and private paths and links out of public repo records.
+- Post **exactly three separate feedback packages per chime** to the existing
+  shared Drive, one per regional subagent. Label each with the exact release
+  tag, Toronto chime date and time, and USA, EU or JP. Include the actual
+  platform, clean or continued install, save checkpoint, reproduction steps
+  and outcome. If a subagent could not test its region, still post its package
+  marked **blocked** with the actual reason and any relevant logs. Do not
+  invent a test, substitute a repo build or imply gameplay succeeded. Keep
+  ROMs, saves, and private paths and links out of public repo records.
 
 Regional parity changes from [PR #5](https://github.com/Adeelshah001/bof1-Recomp/pull/5)
 and the Gobi follow-up in [PR #7](https://github.com/Adeelshah001/bof1-Recomp/pull/7)
