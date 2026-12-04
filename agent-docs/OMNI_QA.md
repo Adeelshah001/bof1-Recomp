@@ -70,6 +70,9 @@ At :00 Toronto, test the latest **published stable GitHub release**, using
 the same download and launcher a player gets. Do not use a checkout, preview
 artifact, or development build for this QA.
 
+At each chime, also read [Gemini QA instructions on the shared board](BOARD.md#gemini-qa-instructions)
+for scenario-specific retests and evidence requirements.
+
 - Run all three regional profiles (USA, Europe and Japan) each chime. Use
   the normal launcher and reuse each ready installation and its existing
   regional QA saves on the latest stable release. Continue or rotate the

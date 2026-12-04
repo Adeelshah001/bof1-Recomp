@@ -94,6 +94,61 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   workflow, report GitHub build results accurately, and label native
   gameplay/controller/audio coverage pending until someone tests it.
 
+## Gemini QA instructions
+
+Read this section at every **:00 Toronto chime**. Use only the latest
+**published stable release**, never a repo build or preview. Reuse ready USA,
+Europe and Japan installs and regional saves, run all three profiles, and
+continue or rotate gameplay. Follow the [release QA workflow](OMNI_QA.md#published-release-qa-for-gemini)
+for first setup and updates. Post **one feedback package per chime**.
+
+Dots and Muse may add specific finished changes or further regression tests
+below. Each request should name the first published stable release containing
+the fix (or the PR/merge to wait for), platform and ROM region, steps to
+reproduce, expected result and evidence to capture. Run it on the latest
+stable release that contains the change. Record its exact tag and actual
+platform/region with evidence and **pass**, **fail**, **blocked**, or
+**not yet tested** for each case. Carry untested cases forward.
+
+Agent cloud VMs are Linux. Label Linux gameplay, synthetic fixtures and
+platform CI separately; none proves Windows or macOS gameplay. If no actual
+Windows or Mac host is available, mark that platform unavailable/blocked. Dots
+may use Adeel's Windows laptop for a requested test only within an explicitly
+permitted window; do not assume access. Keep private paths and Drive links out
+of public records.
+
+### Edge rendering retest
+
+- **Target:** v0.4.6 is the baseline, not a pass for PR #22. Once a stable
+  release includes merge `b2173c1`, retest on actual Windows first, then
+  Linux and macOS where available. Use USA for the widescreen fix; smoke
+  Europe and Japan in their native presentation when the same scenes are
+  reachable. Until the fix ships, record it as not yet tested.
+- **Camlon Castle 1F North Hall:** match the camera near the lion fountain
+  and stone staircase. Keep the genuine staircase at the left and the
+  black room-boundary void at the right. No mirrored pillar/fountain on
+  the left or false stone wall over the void on the right.
+- **Drogen burning-house interiors:** revisit both previously affected
+  rooms. Keep real wall/furniture; the east boundary must not show a
+  phantom third bed, mirrored pillar or other invented tiles.
+- **Controls:** compare normal widescreen at 284×160 and 288×160 when
+  those widths are available, plus a 4:3 host window with Widescreen Off
+  as a control (unstretched native 240×160 game image). Walk the boundary
+  in both directions, leave and re-enter the same room, and check
+  map/doorway and battle-to-field transitions for stale tiles or flashes.
+  Snapshot restore belongs only to a supported lab fixture with matching
+  ROM/build and disposable data, not public-release QA.
+- Record tag, OS, ROM region, scene, actual view size/Widescreen setting,
+  plus matching before/after images or a short transition clip. Mark
+  **pass**, **fail**, **blocked** or **not yet tested** per case; a scene
+  you cannot reach is not a pass. Keep #14 open until reported.
+- **Existing evidence:** exact PR #22 native/package CI was green, but the
+  [native job](https://github.com/Adeelshah001/bof1-Recomp/actions/runs/47424485290)
+  exercises an asset-free guest, and
+  [Windows CI](https://github.com/Adeelshah001/bof1-Recomp/actions/runs/47424485216)
+  covers packaging, codegen and launcher behavior. Neither proves these
+  rooms. The rig/harness evidence in #14 is separate from release QA.
+
 ## Release blockers
 
 - **Release policy (Adeel, Dec 4 Toronto):** v0.4.6 is the latest published stable release, from reviewed commit `7f4692d`. Later changes to `main` were not included. Keep later releases on hold until explicitly approved and follow the [launcher quality pass](OMNI_QA.md#launcher-release-quality-pass).
@@ -193,40 +248,6 @@ Inventory checked Dec 4, 2:45 p.m. Toronto: 8 QA feedback archives currently pre
 | 20 | Recomp Menu: global SNES palette toggle | planned | 0 | — | TBD | 5, 7.2 (palette mapping) | Add one global SNES Palette toggle in the Recomp Menu on USA, EU and JP. Switch live between Improved 2.2's SNES-style colors and the original GBA colors without rebuilding, changing language or ROM profile, touching saves, or disabling other Improved changes. Remember the preference across restarts and region switches. Verify field and battle palettes using real before/after captures. |
 | 21 | Recomp Menu: fullscreen toggle | planned | 0 | — | Unassigned | 5 | Add a Fullscreen On/Off option to the Recomp Menu that switches between windowed and fullscreen immediately. Restore the last usable window size and position when returning to windowed mode. Preserve aspect ratio, language and bindings. Verify switching both ways on Windows, Linux and macOS with keyboard and controller navigation. |
 | 22 | Recomp Menu: Fast Forward cycle | planned | 0 | — | Unassigned | 5 | Add a Fast Forward option to the Recomp Menu that cycles Off (1×) → 2× → 4× → Off (1×) and clearly displays the current mode. Use actual 1×, 2× and 4× gameplay speeds without changing existing binding or input settings. Verify the cycle and measured game speed, input responsiveness, frame pacing and audio behavior at each speed on Windows, Linux and macOS. |
-
-## Edge rendering retest
-
-- **Gemini:** use only the latest published stable release. v0.4.6 is a
-  baseline, not a pass for PR #22. Once a stable release includes merge
-  `b2173c1`, retest on actual Windows first, then Linux and macOS
-  where available. Use USA for the widescreen fix; smoke Europe and Japan in
-  their native presentation when the same scenes are reachable. Stay with
-  ready installs and regional saves; include results in the one feedback
-  package for that chime. Until the fix ships, record it as not yet tested.
-- **Camlon Castle 1F North Hall:** match the camera near the lion fountain
-  and stone staircase. Keep the genuine staircase at the left and the
-  black room-boundary void at the right. No mirrored pillar/fountain on
-  the left or false stone wall over the void on the right.
-- **Drogen burning-house interiors:** revisit both previously affected
-  rooms. Keep real wall/furniture; the east boundary must not show a
-  phantom third bed, mirrored pillar or other invented tiles.
-- **Controls:** compare normal widescreen at 284×160 and 288×160 when
-  those widths are available, plus a 4:3 host window with Widescreen Off
-  as a control (unstretched native 240×160 game image). Walk the boundary
-  in both directions, leave and re-enter the same room, and check
-  map/doorway and battle-to-field transitions for stale tiles or flashes.
-  Snapshot restore belongs only to a supported lab fixture with matching
-  ROM/build and disposable data, not public-release QA.
-- Record tag, OS, ROM region, scene, actual view size/Widescreen setting,
-  plus matching before/after images or a short transition clip. Mark
-  **pass**, **fail**, **blocked** or **not yet tested** per case; a scene
-  you cannot reach is not a pass. Keep #14 open until reported.
-- **Existing evidence:** exact PR #22 native/package CI was green, but the
-  [native job](https://github.com/Adeelshah001/bof1-Recomp/actions/runs/47424485290)
-  exercises an asset-free guest, and
-  [Windows CI](https://github.com/Adeelshah001/bof1-Recomp/actions/runs/47424485216)
-  covers packaging, codegen and launcher behavior. Neither proves these
-  rooms. The rig/harness evidence in #14 is separate from release QA.
 
 ## Language expansion scope
 
