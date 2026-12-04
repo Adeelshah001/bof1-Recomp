@@ -138,21 +138,24 @@ inline unsigned qualify(const gbarecomp::ExtendedViewFrameInfo& frame,
     // one layer's scroll was the "right side never loads" bug — the sides
     // below are judged per layer, at each layer's own scroll.
 
-    // Side rule (v5): judge each side by what is actually loaded in the
-    // margin strip, per layer, at that layer's own scroll — the same
-    // texels the renderer will sample. A side opens when at least one
-    // enabled 512-wide layer's strip is mostly loaded (>= 60%) and no
-    // layer's strip is torn. "Torn" is judged against the layer's own
-    // density inside the visible window: a strip counts as torn only
-    // when it is part-filled (10-60%) AND clearly emptier than the same
-    // layer in the window (by 20+ points) — that is a genuinely
-    // half-loaded ground. A sparse overlay layer (roofs, signs) is
-    // sparse everywhere, window and margin alike; v4 called its margin
-    // "torn" and vetoed sides whose ground was fully loaded, which is
-    // why towns and interiors stayed boxed while the overworld opened.
-    // A layer whose strip is empty (<= 10%) is transparent there and
-    // does not vote. Layers that are not 512-wide are skipped: their
-    // margins wrap inside their own smaller ring, as before.
+    // Side rule (v5, amended BUG-DEEP-01): judge each side by what is
+    // actually loaded in the margin strip, per layer, at that layer's
+    // own scroll — the same texels the renderer will sample. A side
+    // opens when at least one enabled 512-wide layer's strip is mostly
+    // loaded (>= 60%). There used to be a "torn" veto: a part-filled
+    // (10-60%) strip clearly emptier than its layer in the window
+    // closed the side even when another layer was fully loaded. That
+    // veto was the Drogen North / Camlan interior right black bar: at
+    // a map edge one ground layer is patchy (wall + void) while another
+    // is fully loaded, so the side stayed boxed although the margin
+    // itself is covered — and the 3.8 frontier provider already paints
+    // a patchy dense layer's unstreamed columns by mirror-continuation,
+    // so opening shows real ground, not a ragged edge. The veto is
+    // gone: a single half-loaded ground layer still cannot open a side
+    // on its own (it never reaches 60%), and a strip that is empty
+    // (<= 10%) is transparent there and does not vote. Layers that are
+    // not 512-wide are skipped: their margins wrap inside their own
+    // smaller ring, as before.
     const std::uint16_t dispcnt = read16(io, 0x00);
     unsigned sides = 0;
     for (unsigned s = 0; s < 2; ++s) {
@@ -167,7 +170,7 @@ inline unsigned qualify(const gbarecomp::ExtendedViewFrameInfo& frame,
         // streamed part was fully loaded (the asymmetric 22px bar).
         const unsigned sample =
             frontier_enabled() ? (extra < 16u ? extra : 16u) : extra;
-        bool any_full = false, any_torn = false;
+        bool any_full = false;
         for (unsigned layer = 0; layer < 4; ++layer) {
             if (!(dispcnt & (0x100u << layer))) continue;
             const std::uint16_t cnt = read16(io, 0x08 + layer * 2);
@@ -182,13 +185,12 @@ inline unsigned qualify(const gbarecomp::ExtendedViewFrameInfo& frame,
             const unsigned pct = band_filled_percent(
                 vram, screenbase, first, scroll_y, sample, size == 3u);
             if (pct >= 60) { any_full = true; continue; }
-            if (pct <= 10) continue;
-            const unsigned win = band_filled_percent(
-                vram, screenbase, static_cast<int>(scroll_x), scroll_y,
-                native_width, size == 3u);
-            if (pct + 20 < win) any_torn = true;
+            // A part-filled or empty strip neither opens the side nor
+            // vetoes it: the margin is covered by the fully loaded
+            // layer, if any, and the provider mirror-continues the
+            // rest (see the side rule above).
         }
-        if (any_full && !any_torn) sides |= east_side ? east : west;
+        if (any_full) sides |= east_side ? east : west;
     }
     return sides;
 }

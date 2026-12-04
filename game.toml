@@ -407,3 +407,94 @@ note = "Field Menu self-heal miss (Gemini v0.4.2 QA Part 2 playtest, 2026-12-03)
 addr = 0x08063B60
 mode = "thumb"
 note = "Field Menu self-heal miss (Gemini v0.4.2 QA Part 2 playtest, 2026-12-03): Gear/Info."
+
+# Overworld -> battle-entry self-heal misses (Gemini v0.4.2 QA Part 4 deep
+# playtest, 2026-12-03): these 15 Thumb PCs bridged on a cold heal cache on
+# the overworld -> battle-entry transition near Camlan.
+[[extra_func]]
+addr = 0x08046894
+mode = "thumb"
+note = "Overworld -> battle-entry self-heal miss (Gemini v0.4.2 QA Part 4 deep playtest, 2026-12-03): near Camlan."
+
+[[extra_func]]
+addr = 0x080468AE
+mode = "thumb"
+note = "Overworld -> battle-entry self-heal miss (Gemini v0.4.2 QA Part 4 deep playtest, 2026-12-03): near Camlan."
+
+[[extra_func]]
+addr = 0x080468C6
+mode = "thumb"
+note = "Overworld -> battle-entry self-heal miss (Gemini v0.4.2 QA Part 4 deep playtest, 2026-12-03): near Camlan."
+
+[[extra_func]]
+addr = 0x08046978
+mode = "thumb"
+note = "Overworld -> battle-entry self-heal miss (Gemini v0.4.2 QA Part 4 deep playtest, 2026-12-03): near Camlan."
+
+[[extra_func]]
+addr = 0x08046CAC
+mode = "thumb"
+note = "Overworld -> battle-entry self-heal miss (Gemini v0.4.2 QA Part 4 deep playtest, 2026-12-03): near Camlan."
+
+[[extra_func]]
+addr = 0x0804731C
+mode = "thumb"
+note = "Overworld -> battle-entry self-heal miss (Gemini v0.4.2 QA Part 4 deep playtest, 2026-12-03): near Camlan."
+
+[[extra_func]]
+addr = 0x08047508
+mode = "thumb"
+note = "Overworld -> battle-entry self-heal miss (Gemini v0.4.2 QA Part 4 deep playtest, 2026-12-03): near Camlan."
+
+[[extra_func]]
+addr = 0x08047514
+mode = "thumb"
+note = "Overworld -> battle-entry self-heal miss (Gemini v0.4.2 QA Part 4 deep playtest, 2026-12-03): near Camlan."
+
+[[extra_func]]
+addr = 0x0804751A
+mode = "thumb"
+note = "Overworld -> battle-entry self-heal miss (Gemini v0.4.2 QA Part 4 deep playtest, 2026-12-03): near Camlan."
+
+[[extra_func]]
+addr = 0x08047526
+mode = "thumb"
+note = "Overworld -> battle-entry self-heal miss (Gemini v0.4.2 QA Part 4 deep playtest, 2026-12-03): near Camlan."
+
+[[extra_func]]
+addr = 0x08047530
+mode = "thumb"
+note = "Overworld -> battle-entry self-heal miss (Gemini v0.4.2 QA Part 4 deep playtest, 2026-12-03): near Camlan."
+
+[[extra_func]]
+addr = 0x080475B4
+mode = "thumb"
+note = "Overworld -> battle-entry self-heal miss (Gemini v0.4.2 QA Part 4 deep playtest, 2026-12-03): near Camlan."
+
+[[extra_func]]
+addr = 0x080475D2
+mode = "thumb"
+note = "Overworld -> battle-entry self-heal miss (Gemini v0.4.2 QA Part 4 deep playtest, 2026-12-03): near Camlan."
+
+[[extra_func]]
+addr = 0x080475EE
+mode = "thumb"
+note = "Overworld -> battle-entry self-heal miss (Gemini v0.4.2 QA Part 4 deep playtest, 2026-12-03): near Camlan."
+
+[[extra_func]]
+addr = 0x080475F0
+mode = "thumb"
+note = "Overworld -> battle-entry self-heal miss (Gemini v0.4.2 QA Part 4 deep playtest, 2026-12-03): near Camlan."
+
+# Camlon Castle interior self-heal misses (Gemini v0.4.2 QA Part 5 playtest,
+# 2026-12-03): walking deeper into the castle interior bridged these 2 Thumb
+# PCs on a cold heal cache (interpreted_insns: 180, failed: 0).
+[[extra_func]]
+addr = 0x08026D6C
+mode = "thumb"
+note = "Camlon Castle interior self-heal miss (Gemini v0.4.2 QA Part 5 playtest, 2026-12-03): bridged x12."
+
+[[extra_func]]
+addr = 0x08026DC0
+mode = "thumb"
+note = "Camlon Castle interior self-heal miss (Gemini v0.4.2 QA Part 5 playtest, 2026-12-03): bridged x6."

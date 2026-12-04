@@ -206,13 +206,18 @@ int RestartWithLanguage(const std::filesystem::path& launcher, int language) {
     MessageBoxW(nullptr, L"Could not restart the Omni launcher. Open BOF1R again.",
                 L"Breath of Fire Recomp", MB_OK | MB_ICONERROR);
 #else
+    // execv() replaces this process image instead of spawning a child:
+    // BOF1R-game is the Terminal PTY session leader on macOS, and
+    // exiting a session leader delivers SIGHUP to the foreground
+    // process group, killing a freshly posix_spawn()ed launcher.
+    // The launcher re-execs the game, so the session never ends.
     constexpr const char* ids[] = {"", "en", "fr", "de", "ja"};
     auto file = launcher.native();
     std::string option = "--language", region_option = "--region", eu = "eu", id = ids[language];
     char* args[] = {file.data(), option.data(), id.data(),
                     keep_eu ? region_option.data() : nullptr, eu.data(), nullptr};
-    pid_t child;
-    if (posix_spawn(&child, launcher.c_str(), nullptr, nullptr, args, environ) == 0) return 0;
+    std::fflush(nullptr);  // execv() never returns: flush C streams first
+    execv(launcher.c_str(), args);
     std::fprintf(stderr, "Could not restart the Omni launcher. Open BOF1R again.\n");
 #endif
     return 1;
