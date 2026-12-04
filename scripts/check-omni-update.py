@@ -124,14 +124,20 @@ with patch.object(os, "link", side_effect=OSError(errno.EOPNOTSUPP, "mock exFAT"
         raise AssertionError("Native exclusive rename clobbered the original")
 
 begin_attempt = api["begin_attempt"]
+request_retry = api["request_retry"]
 attempt, retry = root / "attempt", root / "retry"
 assert begin_attempt(attempt)
 assert not begin_attempt(attempt)
 assert not begin_attempt(attempt, retry)
-os.utime(attempt, ns=(1, 1))
-retry.touch()
-assert begin_attempt(attempt, retry)
-assert not begin_attempt(attempt, retry)
+os.utime(attempt, ns=(2_000_000_000, 2_000_000_000))
+for attempts in (1, 2):
+    for _ in range(attempts):
+        request_retry(retry)
+    os.utime(retry, ns=(2_000_000_000, 2_000_000_000))
+    assert retry.stat().st_mtime_ns == attempt.stat().st_mtime_ns
+    assert begin_attempt(attempt, retry)
+    assert not begin_attempt(attempt, retry)
+assert len(list(root.glob("attempt-*"))) == 2, "Rapid retry clicks should coalesce"
 
 stage = api["stage_zip"]
 patch_name = api["IMPROVED_PATCH"]
@@ -182,9 +188,7 @@ with patch.dict(os.environ, {}, clear=True):
         assert activate(root, "eu", rom) is None
         assert broken_build.call_count == 1, "A failed archive rebuilt on the next launch"
     work = root / "LocalBuild/update/omni"
-    failed = profile / f"attempt-activate-{tag}-{digest}"
-    os.utime(failed, ns=(1, 1))
-    (work / f"verified-{tag}-{target}.retry").touch()
+    request_retry(work / f"verified-{tag}-{target}.retry")
     app, game, config = activate(root, "eu", rom)
     assert game.read_bytes() == b"new game"
     assert b"Saves/my save.sav" in config.read_bytes()

@@ -18,6 +18,7 @@ import tempfile
 import time
 import urllib.parse
 import urllib.request
+import uuid
 import zipfile
 
 REPO = "Adeelshah001/bof1-Recomp"
@@ -211,14 +212,28 @@ def dialog(message, ask=False):
     return subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
 
 
+def request_retry(journal):
+    if journal.is_symlink():
+        raise ValueError("Update retry journal is a symbolic link")
+    with journal.open("ab") as output:
+        output.write(uuid.uuid4().hex.encode("ascii") + b"\n")
+
+
 def begin_attempt(marker, retry=None):
+    if retry is not None and retry.is_file():
+        token = None
+        with retry.open("rb") as journal:
+            for line in journal:
+                if re.fullmatch(rb"[0-9a-f]{32}\n", line):
+                    token = line[:-1].decode("ascii")
+        if token:
+            # A unique, exclusive marker works even if the filesystem rounds both times alike.
+            marker = marker.with_name(f"{marker.name}-{token}")
     try:
         with marker.open("xb"):
             pass
     except FileExistsError:
-        if retry is None or not retry.is_file() or retry.stat().st_mtime_ns <= marker.stat().st_mtime_ns:
-            return False
-        marker.touch()
+        return False
     return True
 
 
@@ -263,7 +278,7 @@ def check(root, manual):
         receipt = work / f"verified-{tag}-{target[0]}.json"
         if receipt.is_file():
             if manual and dialog(f"{tag} is already verified. Retry applying it the next time you launch?", ask=True):
-                receipt.with_suffix(".retry").touch()
+                request_retry(receipt.with_suffix(".retry"))
             return
         if manual and not dialog(f"{tag} is available (installed: {current_tag}).\n\nDownload it for this platform? "
                       "Your current installation, ROMs, saves, and settings won’t be changed.", ask=True):
