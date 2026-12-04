@@ -64,6 +64,14 @@ function Invoke-Checked($Program, [string[]]$Arguments) {
     if ($LASTEXITCODE -ne 0) { throw "$Program exited with code $LASTEXITCODE." }
 }
 
+function Invoke-PlayerBuild($Cmake, [string[]]$Arguments, [long]$Owner) {
+    if (-not $Owner) { Invoke-Checked $Cmake $Arguments; return }
+    # Only the interruptible build joins the GUI's job, never setup, the updater, or the game.
+    & (Join-Path $root 'BOF1R.exe') --compile-job $Owner $Cmake @Arguments | ForEach-Object { $_ }
+    if ($LASTEXITCODE -eq 1223) { exit 1223 }
+    if ($LASTEXITCODE -ne 0) { throw "$Cmake exited with code $LASTEXITCODE." }
+}
+
 function Assert-Hash($Path, $Expected, $Algorithm = 'SHA1') {
     if ((Get-FileHash -LiteralPath $Path -Algorithm $Algorithm).Hash -ne $Expected) {
         throw "Unexpected $Algorithm for $Path. Expected $Expected."
@@ -231,7 +239,8 @@ if ($OmniLaunch) {
         $game = Join-Path $selectedProfile 'BOF1R-game.exe'
         if (-not (Test-Path -LiteralPath $game -PathType Leaf) -or
             -not (Test-Path -LiteralPath (Join-Path $selectedProfile 'game.toml') -PathType Leaf)) {
-            & $PSCommandPath -OmniBuild -Region $Region -RomPath $RomPath
+            & $PSCommandPath -OmniBuild -Region $Region -RomPath $RomPath -OmniOwner $OmniOwner
+            if ($LASTEXITCODE -eq 1223) { exit 1223 }
         }
         $env:BOF1R_OMNI_ROOT = $root
         $env:BOF1R_OMNI_APP = $root
@@ -410,7 +419,7 @@ Invoke-Checked git @('-C', $framework, 'config', 'core.autocrlf', 'false')
 Invoke-Checked git @('-C', $framework, 'reset', '--hard', 'HEAD')
 foreach ($patchName in 'gbarecomp-stage2-overlay-76936bd.patch', 'gbarecomp-hidden-title-startup.patch',
     'gbarecomp-wide-blank-margins.patch', 'gbarecomp-live-widescreen-toggle.patch', 'gbarecomp-bof1r-fixes.patch',
-    'gbarecomp-bof1r-wide-perf.patch', 'gbarecomp-bof1r-recomp-menu.patch', 'gbarecomp-bof1r-improved-xp.patch', 'gbarecomp-bof1r-omni-language.patch') {
+    'gbarecomp-bof1r-wide-perf.patch', 'gbarecomp-bof1r-recomp-menu.patch', 'gbarecomp-bof1r-improved-xp.patch', 'gbarecomp-bof1r-omni-language.patch', 'gbarecomp-bof1r-audio-snapshot.patch', 'gbarecomp-bof1r-input-remap.patch') {
     $frameworkPatch = Join-Path $root "patches/$patchName"
     # Probe with the error level downgraded just for this call: "not applied
     # yet" makes git exit nonzero, which must not kill the script.
@@ -570,10 +579,14 @@ if ($FastBuild -and -not (Test-Path -LiteralPath (Join-Path $build 'CMakeCache.t
     throw 'Fast build needs an existing full build. Run without -FastBuild once.'
 }
 if ($FastBuild) { Write-Output '##PHASE 28 Configuring' } else { Write-Output '##PHASE 66 Configuring' }
+if ($OmniBuild) {
+    $configureOptions += "-DBOF1R_COMPACT_GUEST_PYTHON:FILEPATH=$python"
+}
 Invoke-Checked $cmake (@('-S', $root, '-B', $build, '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release',
     '-DCMAKE_TRY_COMPILE_CONFIGURATION=Release', "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=$buildOutput") + $configureOptions)
 if ($FastBuild) { Write-Output '##PHASE 32-92 Building' } else { Write-Output '##PHASE 68-94 Building' }
-Invoke-Checked $cmake @('--build', $build, '--target', 'BOF1R', '--parallel', '4')
+$buildOwner = if ($portable -and $OmniBuild) { $OmniOwner } else { 0 }
+Invoke-PlayerBuild $cmake @('--build', $build, '--target', 'BOF1R', '--parallel', '4') $buildOwner
 Write-Output '##PHASE 94 Built'
 
 New-Item -ItemType Directory -Force (Join-Path $overlay 'include') | Out-Null

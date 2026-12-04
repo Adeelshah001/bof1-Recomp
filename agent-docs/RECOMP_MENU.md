@@ -9,6 +9,21 @@ Milestone #5 is separate from the original GBA menus and the launcher.
   latches it for this session. Widescreen is saved to the existing Video setting.
 - The guest pauses while the overlay is open. The two settings do not expose
   save states or affect the game's original menu data.
+- **Controls** (always the last row) opens the controller remapping page:
+  pick a GBA button, press **A**, then press the controller button, trigger
+  or stick direction to bind it. Bindings save to `keybinds.ini` section
+  `[pad1]` next to the exe (same encoding as the Assist pads) and survive
+  relaunch; **Reset defaults** restores the stock mapping. **B**/**Esc**
+  goes back; while a capture is waiting, **Esc** cancels it and **L2**/**F1**
+  still close the menu, so the left trigger cannot be captured. Menu
+  navigation always uses the stock buttons, not the remapped ones, and the
+  host's own L2/R2 actions keep priority over guest bindings on the
+  triggers. The left stick also drives the D-pad in game until a
+  direction is remapped; Switch buttons use the same positional layout
+  as Xbox and PlayStation pads; if a virtual controller grabs the slot
+  first, plugging the real one in takes over; and holding Space to
+  close the menu no longer triggers fast-forward. Keyboard bindings are
+  unchanged (the `[player1]` section).
 
 The desktop host decodes the original frame, cursor, and font directly from
 the already validated, Improved-patched USA ROM. Stock Options and file

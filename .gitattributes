@@ -1,0 +1,2 @@
+# Engine patches are inputs to git apply, not platform-native text files.
+patches/*.patch text eol=lf

@@ -37,6 +37,51 @@ target_include_directories(gbarecomp_game PRIVATE
     "${GBARECOMP_ROOT}/src/armv4t" "${GBARECOMP_ROOT}/src/gba")
 if(MSVC)
     target_compile_options(gbarecomp_game PRIVATE /O2 /bigobj)
+elseif(WIN32 AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    # Avoid heavy optimization on ROM-generated code, but guest tail transfers must remain jumps.
+    target_compile_options(gbarecomp_game PRIVATE "$<$<CONFIG:Release>:-O1;-foptimize-sibling-calls>")
+endif()
+
+# A packaged build supplies its verified Python. Keep ordinary developer builds unchanged.
+# A changed generator may compile successfully with subtly different behavior.
+set(BOF1R_COMPACT_GUEST_PYTHON "" CACHE FILEPATH "Python for optional generated instruction factoring")
+if(BOF1R_COMPACT_GUEST_PYTHON AND
+   NOT "$ENV{BOF1R_ORIGINAL_GUEST}" STREQUAL "1" AND
+   CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang|AppleClang)$" AND
+   CMAKE_BUILD_TYPE STREQUAL "Release")
+    set(guest_wrapper "${CMAKE_CURRENT_SOURCE_DIR}/scripts/compile-guest.py")
+    set(pin_args --pinned-emitter "${GBARECOMP_ROOT}")
+    # VerifyGlobs.cmake serializes these as quoted CMake literals. Normalize native
+    # Win32 backslashes first; otherwise paths such as C:\temp acquire escape sequences.
+    file(TO_CMAKE_PATH "${GBARECOMP_ROOT}" emitter_root)
+    file(GLOB pinned_emitter_files CONFIGURE_DEPENDS
+        "${emitter_root}/src/recompile/*.h" "${emitter_root}/src/recompile/*.cpp"
+        "${emitter_root}/src/armv4t/*.h" "${emitter_root}/src/armv4t/*.cpp"
+        "${emitter_root}/external/arm-recomp-core/profiles/armv4t_gba/*.h"
+        "${emitter_root}/external/arm-recomp-core/profiles/armv4t_gba/*.cpp")
+    if(WIN32)
+        set(receipt "${RECOMP_OUTPUT}/.generated-bof1r-cache.json")
+        list(APPEND pin_args "${receipt}")
+        if(EXISTS "${receipt}")
+            list(APPEND pinned_emitter_files "${receipt}")
+        endif()
+    endif()
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${guest_wrapper}" ${pinned_emitter_files})
+    execute_process(COMMAND "${BOF1R_COMPACT_GUEST_PYTHON}" "${guest_wrapper}" ${pin_args}
+        RESULT_VARIABLE known_emitter)
+    if(known_emitter STREQUAL "0")
+        message(STATUS "Compacting generated guest code with the verified release emitter")
+        if(NOT (WIN32 AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU"))
+            target_compile_options(gbarecomp_game PRIVATE "$<$<CONFIG:Release>:-O1;-foptimize-sibling-calls>")
+        endif()
+        set_property(TARGET gbarecomp_game PROPERTY CXX_COMPILER_LAUNCHER
+            "${BOF1R_COMPACT_GUEST_PYTHON};${guest_wrapper}")
+        set_source_files_properties(${game_sources} PROPERTIES OBJECT_DEPENDS "${guest_wrapper}")
+    else()
+        message(WARNING "Unrecognized guest code generator; compiling its original output without factoring")
+    endif()
+elseif(BOF1R_COMPACT_GUEST_PYTHON)
+    message(STATUS "Compiling original generated guest code (opt-out or unsupported configuration)")
 endif()
 
 if(WIN32)
