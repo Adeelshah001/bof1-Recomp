@@ -1114,3 +1114,181 @@ Build note: the launcher script's framework patch list has 9
 patches; any older 5-patch rehearsal copy is stale (the build
 fails without gbarecomp-bof1r-omni-language: RunOptions has no
 bof1r_version member).
+
+## v0.4.2 QA Part 4 package round (Muse, 2026-12-03)
+
+Package verdict was PASS_WITH_DEFECTS (deep playtest on main 36d5c6a).
+Claim commit cbff4c1d; fixes staged as ready-for-review PR #15
+(branch `muse/bof1r-v042-qa-part4`, head 27cd516c) against main
+e272cf45 — the three touched files were unchanged between claim and
+PR base, so the branch applies cleanly. No roadmap % moved (package
+round), so no milestones.json change.
+
+- BUG-DEEP-01 (P2, live visual bug) — Drogen North / Camlon
+  interior right black bar, FIXED in src/field_view.h. Walking north
+  past the Elder's House showed Rblk=22 at 284w / 24 at 288w,
+  100% black, full-height, with FIELD_FRONTIER=1; ff=0 restored the
+  east stone wall. Root cause, instrumented (per-layer pct/win,
+  5,450 log lines): the qualify() "torn" veto closed a side whenever
+  ANY layer's strip was part-filled (10-60%) and >20pts emptier than
+  its window — even while another layer was fully loaded in the same
+  strip (e.g. layer 2 at 50% torn while layer 3 sat at 85-100%
+  full). At a map edge one ground layer is patchy (wall + void)
+  while another is fully loaded, so the side stayed boxed although
+  the margin itself is covered — and the 3.8 frontier provider
+  already mirror-continues a patchy dense layer's unstreamed
+  columns, so opening shows real ground, not a ragged edge. Fix:
+  the veto is gone; a side opens when any enabled 512-wide layer's
+  strip is >= 60%. A single half-loaded ground layer still cannot
+  open a side on its own (it never reaches 60%). Gemini's Part 5
+  lead (margin compared against the full 240px window,
+  field_view.h:186-189) was verified as a correct reading but
+  proved INSUFFICIENT alone — instrumentation showed no width in
+  {8,16,32,48} opens the side through the whole repro span — so
+  the 3-line fix was NOT shipped; the veto removal is the fix.
+  Pixel-measured A/B: 284w ff=1 Rblk 22 -> 0; 288w ff=1 Rblk 24 ->
+  0; 284w ff=0 Rblk 22 -> 0. Lblk=0 throughout; non-bar frames
+  pixel-identical. Regressions: overworld east-coast walk 0
+  black-margin frames on both builds, all 67 steps
+  pixel-identical; Drogen interior at rest and fresh boot 900f
+  identical SHAs; MinGW syntax check exit 0. Gaps: the Camlan
+  exterior regression run was not reached in the Linux rig (route
+  not found; v037 Camlan states unloadable — ROM SHA mismatch),
+  and the Camlon interior bar was not directly reproduced (same
+  mechanism, flagged not claimed). Corroboration: Gemini's Part 6
+  live in-engine run of this fix measured Drogen North 22 -> 0 px
+  and Camlon courtyard 22 -> 0 px at 284w/288w, no regressions.
+- P4-01 (P1) — macOS Terminal SIGHUP race on language switch,
+  FIXED in src/main.cpp (POSIX branch only; Windows untouched).
+  RestartWithLanguage() used posix_spawn() + immediate exit; on
+  macOS BOF1R-game is the Terminal PTY session leader, so exiting
+  delivered SIGHUP to the freshly spawned launcher. Fix: execv()
+  (with fflush first) — the launcher re-execs the game, so the
+  session never ends. Evidence: full Linux build exit 0 (pristine
+  framework c1a5fda + all 9 patches); PTY session-leader harness
+  reproduced the bug on old code (launcher killed by SIGHUP before
+  writing a log line) and confirmed new code (launcher runs, same
+  PID, correct --language fr / --language en --region eu args,
+  alive after 2s). Caveat: macOS behaviour itself is NOT testable
+  from Linux (no Mac on the team) — Gemini/macOS QA must confirm
+  the language switch on a real Mac Terminal launch. Real-game
+  restart path not run end-to-end (no ROM in the Linux rig).
+- game.toml: 17 USA cold-cache thumb PCs added [[extra_func]]
+  (Part 2 style): 15 on the overworld -> battle-entry transition
+  near Camlan (0x08046894, 0x080468AE, 0x080468C6, 0x08046978,
+  0x08046CAC, 0x0804731C, 0x08047508, 0x08047514, 0x0804751A,
+  0x08047526, 0x08047530, 0x080475B4, 0x080475D2, 0x080475EE,
+  0x080475F0) + 2 in the Camlon Castle interior from the Part 5
+  supplement (0x08026D6C, 0x08026DC0). All 17 verified as real
+  recompiled functions in codegen (symbol_map + bodies; the two
+  1-insn functions are genuine fall-through tails). Cold-cache QA:
+  Route A (overworld -> Camlan, 5 battle entries) and Route B
+  (10-step deep-interior walk) — 0 misses / 0 interpreted / 0
+  healed on both routes, FULLY_STATIC, heal cache genuinely cold
+  (warm_loaded=0). Caveat: per-PC execution was not traced (no
+  per-function call counts in the TCP protocol); evidence is
+  codegen-static + 0 misses across the routes.
+- Already fixed on main — verified, no action: P4-04
+  field_view.h & 0x3FFu mask (309/314/337/342); ABFE/ABFP/ABFJ
+  log filenames in main.cpp:281-295 (both Part 2, 2e7d6120);
+  BUG-DEEP-02 JP SHA-1 — correct 30395f34... in the omni-language
+  patch, profiles/jp.toml, prepare-region.py; zero repo hits for
+  the wrong a00e4d88... hash; rebuilt framework runtime.cpp:1627
+  carries the correct SHA.
+- P4-02 — CLASSIFIED TO DOTS (omni-language patch, not edited):
+  EU locale injection hard-aborts silently on zeroed/trailerless
+  SRAM (patch:38/41/43 — only all-0xFF counts as empty; all-0x00
+  or trailerless saves hit return 1 with a stderr-only message,
+  and the launcher chains surface no stderr dialog, so the game
+  silently vanishes on EU launch). Fix direction: accept all-0x00
+  as empty; fail soft or show a dialog.
+- P4-05 — CLASSIFIED TO DOTS (report-only): EU/JP parity —
+  codegen_shards=96 vs 16 USA, 0 jump tables/extra_funcs vs 9/54
+  in game.toml (matches the 49 JP boot->menu cold misses), native
+  mixer disabled for EU/JP (main.cpp:373-374), Deis recruitment
+  unported (zero "Deis" mentions anywhere; only Gobi ported,
+  prepare-region.py:102-115). NOT verifiable: the "~141K bytes
+  unported" figure and the "Deis lv17/58000 XP" detail (no such
+  numbers in the repo/board/docs).
+
+### Task 5.1 pre-flight: four controller traps (P4-03 — record, do NOT fix here)
+
+host_window.cpp is framework code (mstan/gbarecomp c1a5fda + repo
+patches), not in this repo — 5.1 fixes there land via
+patches/gbarecomp-bof1r-recomp-menu.patch, not direct edits.
+Patched-framework line numbers below are from a clean c1a5fda +
+all 9 patches build; unpatched-framework numbers in parentheses.
+
+1. 10-button-only pad map, no stick-to-D-pad in gameplay.
+   host_window.cpp (~3702-3714 patched; 3484-3504 unpatched) maps
+   exactly 10 SDL buttons to the 10 GBA KEYINPUT bits (A/B/Back/
+   Start/D-pad x4/shoulders) with no binding table and no
+   left-stick-to-D-pad fallback. Note: the left stick DOES drive
+   the Recomp Menu UI itself (runtime_ui_stick_x/y), but not
+   gameplay D-pad. 5.1 must add a stick deadzone fallback + a
+   binding table before remapping can cover all 6 required
+   controllers.
+2. Button-label inversion on Switch controllers. SDL2 defaults
+   SDL_HINT_GAMECONTROLLER_USE_BUTTON_LABELS=1 (installed SDL2
+   headers, SDL_hints.h: "The default value is 1"), so Switch A/B
+   and X/Y are reported by label, inverted vs Xbox/PS positional
+   layout. No SDL_SetHint for it exists anywhere in the framework.
+   5.1 must set the hint to 0 before SDL_Init for uniform
+   positional defaults.
+3. First-controller-wins, no fallback.
+   open_first_game_controller() (~628-633 patched) takes the first
+   index where SDL_IsGameController(i) is true;
+   open_game_controller() refuses when one is already attached,
+   and SDL_CONTROLLERDEVICEADDED only opens a controller when none
+   is attached (~3497-3498 patched). A virtual/ghost HID device
+   that SDL accepts at index 0 therefore blocks a real controller
+   at index 1. 5.1 must re-scan / allow selecting among attached
+   controllers. (Audit wording "locks onto index 0" is imprecise
+   — it is first-accepted-wins, not a hardcoded 0.)
+4. L2/R2 host-priority + Space fast-forward collision. L2
+   (TRIGGERLEFT) toggles the Recomp Menu (recomp-menu.patch:
+   396-408) and R2 (TRIGGERRIGHT, assist_pad[1]) is hardcoded
+   fast-forward, both outside the GBA map with no host-priority
+   guard: remapping a GBA button onto either would double-fire.
+   Rewind has the guard pattern to copy — pad exclusion for
+   TRIGGERLEFT (patch ~478-481) plus a blocked_rewind latch
+   (patch ~483-484) — but fast-forward has neither: only an
+   instantaneous ev.fast_forward = false while the menu is
+   engaged (patch ~485), and no blocked_fast_forward latch exists
+   anywhere in the repo (grep: zero hits). Consequence: closing
+   the menu with Space (config.ini assist_fast_key = 44 =
+   SDL_SCANCODE_SPACE, SDL_scancode.h:96) while Space is still
+   held immediately engages fast-forward on the next pump. 5.1
+   must add blocked_fast_forward alongside blocked_keys/
+   blocked_rewind, and a host-priority guard so a remapped GBA
+   button cannot double-fire L2/R2 (cf. DWG2Recomp
+   input_config.h:78 — external reference, not verified in this
+   repo). Also decide root vs per-profile binding storage (ties
+   into P3-08: profile rebuilds overwrite config.ini).
+
+### Other Part 4 triage notes
+
+- Part 5 item #5 (known, NOT fixed here): the battle
+  ground-fill gate still blocks scripted scenes 98/101/103/104/
+  105 (deliberately not folded into 4.5) plus a horizontal-shake
+  sliver. Recorded; gate redesign is out of scope for this
+  package unless trivially safe.
+- Queue after Part 4: Part 5 remainder first, then Part 6. Part
+  6's own items (UPD-01 ClearIfDefault ABFE leftover in main.cpp,
+  UPD-02/03 update_check.h, GLYPH-01, UPD-04/05) were NOT absorbed
+  into this round. Part 5 items #1 (JP Recomp Menu glyph) and #4
+  (POSIX FAT32 gap in omni-update.py) are Dots' — left alone.
+- Round process notes: Group A's first attempt stopped on a
+  transient git fetch exit 128; no risk notice recurred on retry
+  and HTTPS clone/fetch worked throughout (coordinator verified
+  the same). One OOM-kill on a concurrent -j4 build; -j2
+  completed clean. /tmp was wiped mid-round; evidence lives under
+  ~/workspace/bof1r-part4-field/, ~/workspace/bof1r-part4-gametoml/,
+  ~/workspace/bof1r-part4-triage/. Save-state reuse note: the
+  playtest-handoff states carry the pre-XP-correction ROM SHA
+  (9344dcd2...) in their headers while the current runtime's
+  effective ROM SHA is bd6d17d5... (bof1r_xp::correct() mutates
+  the ROM in memory), so they refuse to load unmodified — patch
+  only the 40-byte SHA field at offset 8 in copies (originals
+  untouched; no body checksum, only the header gate + structural
+  checks).
