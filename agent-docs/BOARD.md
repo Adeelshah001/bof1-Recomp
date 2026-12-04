@@ -72,8 +72,8 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   For Muse, available feedback packages take priority over assigned
   features unless Adeel explicitly changes the priority. Muse checks
   for a package at :30. Dots reviews ready
-  PRs at :45, then checks for any unclaimed package and can claim one
-  if free. Recheck the board before claiming. Dots coordinates handoffs,
+  PRs at :45, then checks for the oldest eligible package and can claim it
+  if free. Use the [queue rules](#gemini-feedback-queue). Dots coordinates handoffs,
   Gemini produces feedback, and the
   claimant owns package QA and follow-through. Refer to the shared Drive
   by name only. Do not put its link or folder ID in the repository,
@@ -115,13 +115,17 @@ Inventory checked Dec 4, 2:14 p.m. Toronto: 11 feedback archives currently prese
    do not claim it. A Drive listing confirms presence, not authorship or
    contents. Preserve claims and history if an archive changes or disappears;
    note its availability rather than changing its owner.
-2. **Claim separately.** After the inventory is on `main` (or confirmed
-   unchanged), reread this queue and verify the specific package and owner.
-   Dots or Muse can claim an available package if free. Each agent may hold
-   **one active package at a time**, including a blocked claim. Publish
-   the claim in the board and dashboard together before starting. If an
-   agent is on priority work, the other may handle packages sequentially.
-   Never take a package another agent already owns.
+2. **Claim separately, oldest first.** After the inventory is on `main`
+   (or confirmed unchanged), reread this queue and recheck each candidate's
+   identity, presence, owner and status. If free, Dots or Muse claims the
+   oldest verified package marked **Available** and **Unassigned**. Use the
+   verified package creation time, or verified first-seen time if creation
+   time is unavailable; break ties by the current queue order. Skip missing,
+   unverified, already claimed, blocked, ready-for-merge and completed
+   entries. Each agent may hold **one active package at a time**, including
+   a blocked claim. Publish the claim in the board and dashboard together
+   before starting. If an agent is on priority work, the other may handle
+   packages sequentially.
 3. Update both when done, blocked, or released. Coordinate before editing
    overlapping work. No Drive links, folder IDs, raw filenames, or private
    package contents on GitHub.
