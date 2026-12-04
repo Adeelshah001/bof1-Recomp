@@ -74,7 +74,7 @@
       "version": "v0.4.1"
     },
     {
-      "detail": "Owner: Muse. Dots fixed the menu highlight and controller handover. Targeted SDL checks passed; GitHub Actions pending. PR #19: in-game GBA button remapping in the Recomp Menu (Controls page), saved bindings in keybinds.ini [pad1], Reset defaults, no custom glyphs. Verified: fb2 walk A/B 0 px differ on all 15 captures, FULLY_STATIC / 0 misses / 0 interpreted on both builds. Traps handled: left-stick-to-D-pad fallback, positional Switch button labels, ghost-controller handover, blocked_fast_forward latch, host L2/R2 priority. Outstanding: Gemini verifies at least six controllers on real hardware (PS3/PS4/PS5/Xbox 360/One/Series/Switch); keyboard does not count.",
+      "detail": "Owner: Muse. Dots fixed the menu highlight and controller handover. Targeted SDL checks, Omni preview packaging and macOS verification passed. Held for launcher integration. PR #19: in-game GBA button remapping in the Recomp Menu (Controls page), saved bindings in keybinds.ini [pad1], Reset defaults, no custom glyphs. Verified: fb2 walk A/B 0 px differ on all 15 captures, FULLY_STATIC / 0 misses / 0 interpreted on both builds. Traps handled: left-stick-to-D-pad fallback, positional Switch button labels, ghost-controller handover, blocked_fast_forward latch, host L2/R2 priority. Outstanding: Gemini verifies at least six controllers on real hardware (PS3/PS4/PS5/Xbox 360/One/Series/Switch); keyboard does not count.",
       "id": "5.1",
       "progress": 90,
       "status": "active",
@@ -181,5 +181,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T06:42:03.254Z"
+  "updatedAt": "2026-12-04T07:48:03.819Z"
 }
