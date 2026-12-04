@@ -865,7 +865,8 @@ inline bool RunStartupCheck(const fs::path& install, const fs::path& exe_file) {
     std::error_code private_marker_error;
     if (fs::is_regular_file(install / "preparation/private-rom-only", private_marker_error)) return false;
     std::string current = InstalledVersion(install);
-    if (current.empty()) return false;  // dev checkout: no VERSION stamp
+    const auto current_version = VersionNumber(current);
+    if (current_version < 0) return false;  // Unstamped and preview builds do not update.
     CheckState state = ReadState(install);
     long long now = std::chrono::duration_cast<std::chrono::seconds>(
                         std::chrono::system_clock::now().time_since_epoch()).count();
@@ -896,7 +897,7 @@ inline bool RunStartupCheck(const fs::path& install, const fs::path& exe_file) {
     const std::string platform = "linux";
 #endif
     LatestRelease latest;
-    if (!ParseLatest(json, platform, latest) || VersionNumber(latest.tag) <= VersionNumber(current)) {
+    if (!ParseLatest(json, platform, latest) || VersionNumber(latest.tag) <= current_version) {
         Log(install, "update check: no newer release (current " + current + ")");
         return false;
     }
