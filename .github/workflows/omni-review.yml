@@ -185,9 +185,21 @@ jobs:
 
             $dialog = [Windows.Automation.AutomationElement]::FromHandle($picker)
             $cancelName = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty, 'Cancel')
-            $cancel = $dialog.FindFirst([Windows.Automation.TreeScope]::Descendants, $cancelName)
-            if ($null -eq $cancel) { throw 'Could not find the real Cancel button in the ROM picker' }
-            $cancel.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+            $button = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty,
+                                                                    [Windows.Automation.ControlType]::Button)
+            $cancel = $dialog.FindFirst([Windows.Automation.TreeScope]::Descendants,
+                                        [Windows.Automation.AndCondition]::new($cancelName, $button))
+            $invoke = $null
+            if ($null -ne $cancel -and $cancel.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern, [ref]$invoke)) {
+              $invoke.Invoke()
+              Write-Host 'Invoked the ROM picker Cancel button'
+            } else {
+              # Send WM_COMMAND/IDCANCEL, the native dialog command for Cancel.
+              if (-not [PickerProbe]::PostMessage($picker, 0x111, [IntPtr]2, [IntPtr]::Zero)) {
+                throw 'Could not send IDCANCEL to the ROM picker'
+              }
+              Write-Host 'Sent the native ROM picker IDCANCEL command'
+            }
             if (-not $process.WaitForExit(15000) -or $process.ExitCode -ne 0) { throw 'Setup did not exit cleanly after Cancel' }
             if ((Test-Path -LiteralPath (Join-Path $install 'LocalBuild/profiles')) -or
                 (Test-Path -LiteralPath (Join-Path $install 'LocalBuild/build'))) { throw 'Cancelling the picker started a build' }
