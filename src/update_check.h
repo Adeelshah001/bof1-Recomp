@@ -209,10 +209,14 @@ inline long long VersionNumber(const std::string& text) {
         }
         parts[part] = value;
         ++groups;
-        if (i < text.size() && text[i] == '.') ++i;
-        else break;
+        if (i == text.size() || text[i] != '.') break;
+        if (++i == text.size()) return -1;
     }
     if (groups == 0) return -1;
+    // A preview/prerelease suffix (v0.0-omni-preview, v0.4-rc1) is not
+    // a stable release: it must never compare as version 0 and offer
+    // to overwrite the preview build.
+    if (i != text.size()) return -1;
     if (groups == 1) return parts[0] * 1000;  // v3 -> version 0.3.0
     return parts[0] * 1000000 + parts[1] * 1000 + parts[2];
 }
@@ -782,6 +786,17 @@ inline int ApplyUpdate(const fs::path& root, const fs::path& stage, long long ga
         fs::path to = root / fs::path(name);
         fs::create_directories(to.parent_path(), ec);
         fs::copy_file(from, to, fs::copy_options::overwrite_existing, ec);
+#ifdef _WIN32
+        // The game has just exited, but AV scanners and kernel
+        // image-section teardown briefly keep holding BOF1R.exe. Retry
+        // that one copy instead of aborting the swap with new support
+        // files and the old executable in place.
+        for (int attempt = 0; ec && name == "BOF1R.exe" && attempt < 10; ++attempt) {
+            Sleep(100);
+            ec.clear();
+            fs::copy_file(from, to, fs::copy_options::overwrite_existing, ec);
+        }
+#endif
         if (ec) {
             Log(root, "apply-update: copy failed for " + name + ": " + ec.message());
             return 1;
@@ -842,7 +857,8 @@ inline bool RunStartupCheck(const fs::path& install, const fs::path& exe_file) {
     std::error_code private_marker_error;
     if (fs::is_regular_file(install / "preparation/private-rom-only", private_marker_error)) return false;
     std::string current = InstalledVersion(install);
-    if (current.empty()) return false;  // dev checkout: no VERSION stamp
+    const auto current_version = VersionNumber(current);
+    if (current_version < 0) return false;  // Unstamped and preview builds do not update.
     CheckState state = ReadState(install);
     long long now = std::chrono::duration_cast<std::chrono::seconds>(
                         std::chrono::system_clock::now().time_since_epoch()).count();
@@ -860,11 +876,20 @@ inline bool RunStartupCheck(const fs::path& install, const fs::path& exe_file) {
     }
 #ifdef _WIN32
     const std::string platform = "windows";
+#elif defined(__APPLE__)
+    // Deliberately the release's macOS asset name: package-release.py
+    // ships BOF1R-<tag>-macos-universal.zip (no -x86_64 suffix) and it
+    // carries no BOF1R.exe for the helper swap, so ParseLatest below
+    // matches nothing on macOS and the C++ updater stays silent there.
+    // That is intended: Omni (scripts/omni-update.py) owns macOS
+    // updates. Previously this fell through to "linux" and offered
+    // macOS players the Linux ZIP.
+    const std::string platform = "macos-universal";
 #else
     const std::string platform = "linux";
 #endif
     LatestRelease latest;
-    if (!ParseLatest(json, platform, latest) || VersionNumber(latest.tag) <= VersionNumber(current)) {
+    if (!ParseLatest(json, platform, latest) || VersionNumber(latest.tag) <= current_version) {
         Log(install, "update check: no newer release (current " + current + ")");
         return false;
     }
@@ -909,6 +934,12 @@ inline bool RunStartupCheck(const fs::path& install, const fs::path& exe_file) {
     }
     std::string expected;
     if (ok) ok = ExpectedZipHash(sums, latest.zip_name, expected);
+    // SHA256SUMS.txt is normally lowercase, but a republished file may
+    // carry uppercase hex; HexDigest() is lowercase, so fold the
+    // expected value before comparing.
+    for (char& c : expected) {
+        if (c >= 'A' && c <= 'F') c = static_cast<char>(c - 'A' + 'a');
+    }
     std::string actual;
     if (ok) ok = Sha256File(zip, actual) && actual == expected;
     if (!ok) {
@@ -963,6 +994,8 @@ inline bool RunStartupCheck(const fs::path& install, const fs::path& exe_file) {
     fs::copy_file(exe_file, helper, fs::copy_options::overwrite_existing, ec);
     if (ec) {
         Log(install, "update check: could not stage the update helper");
+        ec.clear();
+        fs::remove_all(stage_root, ec);
         return false;
     }
 #ifndef _WIN32
@@ -976,13 +1009,21 @@ inline bool RunStartupCheck(const fs::path& install, const fs::path& exe_file) {
     STARTUPINFOW startup{sizeof(startup)};
     PROCESS_INFORMATION process{};
     if (!CreateProcessW(helper.c_str(), command.data(), nullptr, nullptr, FALSE, 0,
-                        nullptr, install.c_str(), &startup, &process)) return false;
+                        nullptr, install.c_str(), &startup, &process)) {
+        ec.clear();
+        fs::remove_all(stage_root, ec);
+        return false;
+    }
     CloseHandle(process.hThread);
     CloseHandle(process.hProcess);
 #else
     pid = getpid();
     pid_t child = fork();
-    if (child < 0) return false;
+    if (child < 0) {
+        ec.clear();
+        fs::remove_all(stage_root, ec);
+        return false;
+    }
     if (child == 0) {
         execl(helper.c_str(), helper.c_str(), "--apply-update", install.c_str(),
               package.c_str(), std::to_string(pid).c_str(), nullptr);

@@ -1,0 +1,49 @@
+diff --git a/src/gba/gba_audio.cpp b/src/gba/gba_audio.cpp
+--- a/src/gba/gba_audio.cpp
++++ b/src/gba/gba_audio.cpp
+@@ -6,2 +6,7 @@
+ #include <algorithm>
++#include <array>
++#include <cstddef>
++#include <cstring>
++#include <initializer_list>
++#include <utility>
+ #include <cmath>
+@@ -47,7 +52,21 @@
+ void GbaAudio::serialize(gbarecomp::debug::SnapshotWriter& w) const {
+-    // Channels + FIFOs are POD nested structs (no pointers); raw bytes
+-    // are stable within a build and the snapshot version gates layout.
+-    w.bytes(&ch1_, sizeof(ch1_));
+-    w.bytes(&ch2_, sizeof(ch2_));
+-    w.bytes(&ch3_, sizeof(ch3_));
++    // Snapshot v5 stores these POD layouts verbatim. Keep named fields at their
++    // original offsets, but never serialize indeterminate compiler padding.
++    auto write_pod = [&w](const auto& pod,
++                          std::initializer_list<std::pair<std::size_t, std::size_t>> gaps) {
++        std::array<unsigned char, sizeof(pod)> raw;
++        std::memcpy(raw.data(), &pod, raw.size());
++        for (const auto& [begin, end] : gaps)
++            std::fill(raw.begin() + begin, raw.begin() + end, 0);
++        w.bytes(raw.data(), raw.size());
++    };
++#define BOF1R_FIELD_END(T, f) (offsetof(T, f) + sizeof(T::f))
++#define BOF1R_POD_GAP(T, a, b) {BOF1R_FIELD_END(T, a), offsetof(T, b)}
++    write_pod(ch1_, {BOF1R_POD_GAP(Sound1, frequency, waveform_cycles),
++                     BOF1R_POD_GAP(Sound1, waveform_phase, envelope_cycles),
++                     BOF1R_POD_GAP(Sound1, sweep_time, sweep_cycles)});
++    write_pod(ch2_, {BOF1R_POD_GAP(Sound2, frequency, waveform_cycles),
++                     BOF1R_POD_GAP(Sound2, waveform_phase, envelope_cycles)});
++    write_pod(ch3_, {BOF1R_POD_GAP(Sound3, force_volume, frequency),
++                     BOF1R_POD_GAP(Sound3, wave_pos, length_cycles)});
+     w.bytes(&ch4_, sizeof(ch4_));
+@@ -66,4 +85,8 @@
+     w.u8(dmg_volume_ratio_);
+-    w.bytes(&fifo_a_, sizeof(fifo_a_));
+-    w.bytes(&fifo_b_, sizeof(fifo_b_));
++    const std::initializer_list<std::pair<std::size_t, std::size_t>> fifo_gaps = {
++        BOF1R_POD_GAP(DirectFifo, count, shift_word), {BOF1R_FIELD_END(DirectFifo, samples), sizeof(DirectFifo)}};
++    write_pod(fifo_a_, fifo_gaps);
++    write_pod(fifo_b_, fifo_gaps);
++#undef BOF1R_POD_GAP
++#undef BOF1R_FIELD_END
+     w.boolean(direct_a_left_);

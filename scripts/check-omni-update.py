@@ -15,12 +15,17 @@ api = runpy.run_path(str(Path(__file__).with_name("omni-update.py")))
 check = api["check"]
 activate = api["prepare_activation"]
 target, launcher = api["platform_asset"]()
-assert target == "linux-x86_64", "This fixture uses the Linux shell build route."
+assert target in {"linux-x86_64", "macos-universal"}, "This fixture uses the POSIX shell build route."
 
-with patch.dict(os.environ, {"DISPLAY": ":fixture"}, clear=True):
-    with patch.dict(api["dialog"].__globals__, subprocess=Mock(run=Mock(return_value=Mock(returncode=0)))):
-        with patch("shutil.which", return_value="/fixture/zenity"):
-            assert api["dialog"]("update available", ask=True)
+dialog = api["dialog"]
+prompt = Mock(return_value=Mock(returncode=0))
+with patch.dict(os.environ, {"DISPLAY": ":fixture"}, clear=True), \
+     patch.dict(dialog.__globals__, subprocess=Mock(run=prompt)), \
+     patch("shutil.which", return_value="/fixture/zenity"):
+    assert dialog("-fixture", ask=True)
+    command = prompt.call_args.args[0]
+    assert command[0] == ("osascript" if target == "macos-universal" else "zenity")
+    assert command[-2:] == (["--", "-fixture"] if target == "macos-universal" else ["--text", "-fixture"])
 
 tag = "v0.4.1"
 asset = f"BOF1R-{tag}-{target}.zip"
@@ -199,4 +204,4 @@ with patch.dict(os.environ, {}, clear=True):
     assert activate(root, "eu", rom) == (app, game, config)
 assert all((profile / name).read_bytes() == data for name, data in original.items())
 assert (root / "VERSION").read_text(encoding="utf-8") == "v0.4.0\n"
-print("Omni verified bundled patch validation, automatic activation, stable fallback, and existing file preservation.")
+print(f"Omni verified {target} bundled patch validation, synthetic activation, stable fallback, and existing file preservation.")

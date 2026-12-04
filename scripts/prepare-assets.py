@@ -94,11 +94,12 @@ def prepare(source, destination, patch_path, rom_path=None):
     destination.mkdir(parents=True, exist_ok=True)
     for name, data in ((PATCHED, patched), (bios_name, bios)):
         target = destination / name
-        if target.exists():
-            verify(target.read_bytes(), hashlib.sha1(data).hexdigest(), target)
-        else:
+        try:
             with target.open("xb") as output:
                 output.write(data)
+        except FileExistsError:
+            if target.is_symlink() or target.stat().st_size != len(data) or target.read_bytes() != data:
+                raise ValueError(f"Existing {target.name} does not match this build. It was not changed.")
 
 
 if __name__ == "__main__":
@@ -109,5 +110,5 @@ if __name__ == "__main__":
                 out.write(patch)
         else:
             prepare(*(pathlib.Path(argument) for argument in sys.argv[1:]))
-    except (OSError, KeyError, ValueError, lzma.LZMAError, zipfile.BadZipFile) as error:
+    except (OSError, KeyError, ValueError, TypeError, lzma.LZMAError, zipfile.BadZipFile) as error:
         sys.exit(str(error))
