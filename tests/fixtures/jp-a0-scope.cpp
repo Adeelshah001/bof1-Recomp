@@ -4,10 +4,10 @@
 
 using namespace bof1r::jp_grassland;
 
-void verify(const Group& group) {
+void verify(const Group& group, std::uint8_t scene) {
     const auto source = group.source;
     std::array<std::uint8_t, 0x8000> iram{};
-    iram[0x24AB] = group.scene;
+    iram[0x24AB] = scene;
     ArmCpuState cpu{};
     cpu.R[13] = 0x03007000;
     auto store = [&](unsigned i, std::uint32_t v) {
@@ -32,9 +32,11 @@ void verify(const Group& group) {
     cpu.R[1] += 32;
     check(source + 64, false);
     cpu.R[1] -= 32;
-    iram[0x24AB] = group.scene ^ 1u;
-    check(source + 64, false);
-    iram[0x24AB] = group.scene;
+    for (unsigned other = 0; other < 256; ++other) {
+        iram[0x24AB] = static_cast<std::uint8_t>(other);
+        check(source + 64, other < 8 && (group.scene_mask & (1u << other)));
+    }
+    iram[0x24AB] = scene;
     store(36, 8);            // the raw one-bank event loader
     check(source + 64, false);
     store(36, 24);
@@ -70,11 +72,13 @@ void verify(const Group& group) {
 }
 
 int main() {
-    static_assert(groups.size() == 3 && groups[2].scene == 6);
+    static_assert(groups.size() == 3 && groups[0].scene_mask == 0x01 &&
+                  groups[1].scene_mask == 0x0A && groups[2].scene_mask == 0x40);
     for (std::size_t i = 0; i < groups.size(); ++i) {
         for (unsigned byte = 0; byte < Palette{}.size(); ++byte)
             assert(group_index(groups[i].source + byte) == i);
-        verify(groups[i]);
+        for (std::uint8_t scene = 0; scene < 8; ++scene)
+            if (groups[i].scene_mask & (1u << scene)) verify(groups[i], scene);
     }
     assert(group_index(groups[0].source - 4) == groups.size());
     assert(group_index(groups[1].source + Palette{}.size()) == groups.size());
