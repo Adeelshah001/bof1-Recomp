@@ -66,15 +66,13 @@ def cached_generate(kind, source, output, tool, config=None, runtime=None):
         paths = expected if kind == "cli" else [
             p.relative_to(directory).as_posix() for p in directory.rglob("*") if p.is_file()
         ]
-        if kind != "cli" and not complete_codegen(kind, directory, set(paths)):
-            return None
-        result = {}
         for relative in paths:
             path = directory / relative
             if path.is_symlink() or not path.is_file() or not path.resolve().is_relative_to(directory):
                 return None
-            result[relative] = digest(path)
-        return result
+        if kind != "cli" and not complete_codegen(kind, directory, set(paths)):
+            return None
+        return {relative: digest(directory / relative) for relative in paths}
 
     stamp = stamp_for(output)
     try:
