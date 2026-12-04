@@ -106,14 +106,16 @@ else
         lookup+=("$path")
     done < <(python3 "$root/scripts/omni-catalog.py" "$root")
     if [[ "$language" == en && -z "$region" ]]; then
-        region=eu
         for code in "${options[@]}"; do
-            if [[ "$code" == usa ]]; then region=usa; break; fi
+            case "$code" in
+                usa) region=usa; break ;;
+                eu) region=eu ;;
+            esac
         done
-        if (( ${#options[@]} == 0 )); then region=; fi
     fi
     choices=()
     for ((i=0; i<${#options[@]}; ++i)); do
+        if [[ "$language" == en && -z "$region" && "${options[i]}" == jp ]]; then continue; fi
         [[ -z "$region" || "${options[i]}" == "$region" ]] && choices+=("$i")
     done
     if (( ${#choices[@]} == 1 )); then
@@ -258,7 +260,9 @@ else:
 PYBIOS
             ;;
     esac
-    cp -- "$root/config.ini" "$profile/config.ini"
+    if [[ ! -e "$profile/config.ini" && ! -L "$profile/config.ini" ]]; then
+        (set -o noclobber; cat -- "$root/config.ini" >"$profile/config.ini")
+    fi
     printf '20\n#Building the recompiler\n' >&3
     cmake -S "$framework" -B "$local_build/recompiler" -G Ninja -DCMAKE_BUILD_TYPE=Release \
         -DGBARECOMP_TOMLPP_INCLUDE_DIR="$root/preparation/tomlplusplus"

@@ -42,6 +42,9 @@ jobs:
       - name: Exercise a synthetic stable update
         if: matrix.platform == 'linux'
         run: python3 scripts/check-omni-update.py
+      - name: Exercise English ROM selection
+        if: matrix.platform == 'linux'
+        run: python3 scripts/check-omni-english.py
       - name: Assemble and verify asset-free preview
         env:
           PORT: ${{ matrix.platform }}
@@ -84,6 +87,42 @@ jobs:
           $log = Get-Content (Join-Path $install 'LocalBuild/setup.log') -Raw
           if ($p.ExitCode -ne 0 -or $log -notmatch 'OMNI_MANUAL_FIXTURE') { throw 'Manual updater route did not invoke Python helper' }
           if ((Test-Path (Join-Path $install 'LocalBuild/update')) -or (Test-Path (Join-Path $install 'LocalBuild/profiles'))) { throw 'Preview update check staged or built files' }
+
+      - name: Refresh existing staged tools and preserve profile settings
+        shell: powershell
+        run: |
+          $install = Join-Path $env:RUNNER_TEMP 'omni windows updater test/Breath of Fire Recomp'
+          $script = Join-Path $install 'start_bof1r_recomp.ps1'
+          $ast = [System.Management.Automation.Language.Parser]::ParseFile($script, [ref]$null, [ref]$null)
+          foreach ($name in 'Copy-StagedDirectory', 'Initialize-ProfileConfig') {
+            $fn = $ast.Find({ param($node)
+              $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name
+            }, $false)
+            . ([scriptblock]::Create($fn.Extent.Text))
+          }
+          $from = Join-Path $install 'refresh fixture/staged'
+          $dest = Join-Path $install 'refresh fixture/installed'
+          New-Item -ItemType Directory -Path (Join-Path $from 'bin'), (Join-Path $dest 'bin') | Out-Null
+          $fresh = Join-Path $from 'bin/test.txt'
+          $stale = Join-Path $dest 'bin/test.txt'
+          $extra = Join-Path $dest 'bin/local.txt'
+          [IO.File]::WriteAllText($fresh, 'new')
+          [IO.File]::WriteAllText($stale, 'old')
+          [IO.File]::WriteAllText($extra, 'keep')
+          # Release ZIP timestamps are normalized; a same-size update must still be copied.
+          [IO.File]::SetLastWriteTimeUtc($fresh, [DateTime]::new(2000, 1, 1))
+          [IO.File]::SetLastWriteTimeUtc($stale, [IO.File]::GetLastWriteTimeUtc($fresh))
+          Copy-StagedDirectory $from $dest
+          if ([IO.File]::ReadAllText($stale) -cne 'new' -or [IO.File]::ReadAllText($extra) -cne 'keep' -or
+              (Test-Path -LiteralPath (Join-Path $dest 'bin/bin'))) { throw 'Existing tool refresh did not merge in place' }
+
+          $settings = Join-Path $dest 'config.ini'
+          Initialize-ProfileConfig $fresh $settings
+          if ([IO.File]::ReadAllText($settings) -cne 'new') { throw 'Missing profile defaults' }
+          [IO.File]::WriteAllText($settings, 'custom settings')
+          Initialize-ProfileConfig $fresh $settings
+          if ([IO.File]::ReadAllText($settings) -cne 'custom settings') { throw 'Profile settings were replaced' }
+          $global:LASTEXITCODE = 0
 
       - name: Link with the bundled WinLibs in a path with spaces
         shell: powershell
