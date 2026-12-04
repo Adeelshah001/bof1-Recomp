@@ -22,7 +22,6 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 25
     env:
-      BOF1R_BENCH_ROOT: ${{ runner.temp }}/bof1r-cold-compile
       BOF1R_BENCH_CANDIDATE: ${{ inputs.candidate || 'O1' }}
     steps:
       - uses: actions/checkout@v5
@@ -31,6 +30,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Choose isolated benchmark directory
+        shell: pwsh
+        run: '"BOF1R_BENCH_ROOT=$env:RUNNER_TEMP/bof1r-cold-compile" >> $env:GITHUB_ENV'
       - name: Package Windows and generate four synthetic Thumb shards
         shell: pwsh
         run: |
