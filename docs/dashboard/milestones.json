@@ -2,7 +2,7 @@
   "backlog": [
     {
       "title": "Faster launcher installation",
-      "detail": "Timestamp-only Windows QA ZIP ready. Gemini to confirm setup moves beyond 81% and record build times; stable release unchanged.",
+      "detail": "Dots, top priority: native Windows cold-install logs show 124–188 s per generated C++ unit at GCC -O3. Benchmark the backend and verify a clean ROM-only setup; v0.4.4 remains stable.",
       "progress": 20
     }
   ],
@@ -145,5 +145,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T03:58:45.479Z"
+  "updatedAt": "2026-12-04T04:11:25.903Z"
 }
