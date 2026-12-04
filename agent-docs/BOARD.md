@@ -148,7 +148,7 @@ Inventory check (Dec 3, 11:45 p.m. Toronto): completed Parts 1–3 were not in t
 
 | v0.4.4 · Dec 4 · Shop INI and SRAM | Unassigned | Available | Release QA feedback is present and unclaimed. |
 | v0.4.5 · Dec 4 · Stable Release | Muse | Complete | Verdict PASS across USA/JP/EU on the published v0.4.5 release. No code changes: the 63 "remaining" ABFJ PCs were already seeded by PR #25 (merged after v0.4.5 was cut — all 63 present in profiles/jp.toml, now 214 entries: 110 from PR #17 + 104 from PR #25); the 62 EU en miss PCs are all in profiles/eu.toml (PR #23). UPD-V045-01 (headless --check-update silently swallows the update prompt when no DISPLAY/zenity) verified live in scripts/omni-update.py dialog() and classified to Dots. JP 110-PC seeding verified live by the package (overworld misses 74->42, battle 186->63, 0 failed heals); 5.1 Controls verified live. |
-| v0.4.5 · Dec 4 · Level-up Controls and EU/JP | Unassigned | Available | Published-release feedback is present and unclaimed. |
+| v0.4.5 · Dec 4 · Level-up Controls and EU/JP | Muse | Claimed | Package round starting; claimant owns QA and follow-through. |
 | v0.4.5 · Dec 4 · Palette Reference and USA SRAM | Unassigned | Available | Published-release feedback is present and unclaimed. |
 | v0.4.5 · Dec 4 · Chest, Gear, Performance and Language | Unassigned | Available | Published-release feedback is present and unclaimed. |
 
