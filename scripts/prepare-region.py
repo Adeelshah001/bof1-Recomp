@@ -48,9 +48,9 @@ RECRUITMENT_ROWS = (
      "00a3049f4d64011bfe4dc50a0216eda1d1b62d63fd9146bffd05a2c15159bc13"),
 )
 
-# These JP battle palette copies use the same verified scene loader.
+# These JP palettes use only their verified battle or field readers.
 # Keep the regional ROM bytes intact for unrelated raw event-palette readers.
-JP_BATTLE_PALETTES = (
+JP_SCENE_PALETTES = (
     ('omni-jp-a0.palette', (
         (0x1A1E7C, 0x1A0160, 96,
          '53c8e300e98e09daa5317526254ddc4b620090a7eb667f34d7547ba7ce237cd3',
@@ -92,6 +92,23 @@ JP_BATTLE_PALETTES = (
         (0x1A1F1C, 0x1A0200, 32,
          'ec5a4c2dd4b617a57ea3a53fa9620247b8a2ff58ea91da3b46d3d88152f802da',
          '8b082f258917d0bc7c3cc78984ce18a3fd231212de8d5745bc3da29d6e32b21d'),
+    )),
+    ('omni-jp-drogen-bedroom.palette', (
+        (0x1A1B5C, 0x19FE40, 32,
+         'ff4f5d18ab5661ff2b6185ce183a9d078dbf470962ed30568c3b72f3d652a352',
+         '7bda6fa13d95c626ee87e163143233cc318f9bb78a558ad8b8585c42c77fb342'),
+        (0x1A1BBC, 0x19FEA0, 64,
+         'ac997243512ce1b604c49b556caa73c9a93b5ede6e3da6f038a631016e5ad28a',
+         '4df549c26d8a19b035e7b09b455735f9b7420a1887472a81f33331a71d518b35'),
+        (0x1A1ADC, 0x19FDC0, 64,
+         '3a99b6bbc08778705fde965d5a965f977ee262f3433a3bceee5a521a3640b933',
+         'bae33f24925a6ae42e891304c963702e0695d8cb62bc85b97724e26e700d9b5d'),
+        (0x1A1B9C, 0x19FE80, 32,
+         'aa92c18c893dfed1cff19f3599a3127f106399b6b3d7b6cae7354ceb3c805b56',
+         'bf9e922ba3189515cf8abcf9a7be406a2a9504bc85dfaebeb807acdd54d7c563'),
+        (0x1A1B1C, 0x19FE00, 32,
+         '9e73815f000c852f3dfadf628751af45d26768dc6c3b54704fdedbbf4e77f6e1',
+         '57c69b72dc0504c5346a2e235e2166a51789b75be70158bb207106eaec884a60'),
     )),
 )
 
@@ -335,7 +352,7 @@ def restore_improved_groups(output, region, patch_path):
                          records, 'flea-market offers')
     palettes = []
     if region == 'jp':
-        for name, parts in JP_BATTLE_PALETTES:
+        for name, parts in JP_SCENE_PALETTES:
             try:
                 palette = b"".join(verified_group(output, part, records, name) for part in parts)
                 if (start := JP_BATTLE_CYCLE_START.get(name)) is not None:
