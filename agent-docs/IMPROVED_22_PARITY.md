@@ -31,8 +31,9 @@ reference, with the approved XP correction tracked separately. The later
   Linux with either BIOS path. Japanese lighting timing, upstairs and the
   natural next map, regional ROMs and saves stayed unchanged. Windows,
   Linux and both macOS architectures passed CI. This is not a full port.
-- [#38](https://github.com/Adeelshah001/bof1-Recomp/pull/38) is in native-platform
-  review for the Drogen exterior (map 1) base palettes only. Unpatched
+- [#38](https://github.com/Adeelshah001/bof1-Recomp/pull/38) merged to `main` (`3bfaf46`, not in v0.4.6)
+  for the Drogen exterior (map 1) base palettes only. Native Linux,
+  both Mac architectures, Windows Omni and all package checks passed. Unpatched
   USA and USA Improved use the same fixed original scene lighting, while
   Japan's original lighting differs. The change keeps Japanese lighting.
   Both BIOS paths matched an independent Japanese-lighting projection in
