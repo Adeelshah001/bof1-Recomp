@@ -67,12 +67,13 @@ int wmain(int argc, wchar_t** argv) {
         for (const auto& [key, value] : {
                 std::pair{"GBARECOMP_HEAL_CXX", paths.compiler},
                 std::pair{"GBARECOMP_HEAL_INCLUDE_ROOT", paths.engine}}) {
+            if (mode == L"legacy-cold" && std::string(key) == "GBARECOMP_HEAL_INCLUDE_ROOT") continue;
             const auto* override = std::getenv(key);
             const auto expected = override ? std::string(override) : PathString(value);
             SetDefaultEnv(key, PathString(value));
             require(std::getenv(key) && expected == std::getenv(key), "Runtime path override lost");
         }
-        check_overlay(fs::path(argv[6]), mode == L"cold");
+        check_overlay(fs::path(argv[6]), mode != L"warm");
     }
     return 0;
 }

@@ -73,26 +73,39 @@ def main():
             raise SystemExit(f"The package setup chose a different {key}: {ref[key]}")
 
     work = Path(tempfile.mkdtemp(prefix="Windows one compiler ", dir=install.parent))
-    build = work / "build"
-    build.mkdir()
-    resolver(build)
-    cmake = ref["CMAKE_COMMAND"]
     settings = ["CMAKE_MAKE_PROGRAM", "CMAKE_CXX_COMPILER", "CMAKE_C_COMPILER",
                 "CMAKE_RC_COMPILER", "CMAKE_EXE_LINKER_FLAGS", "SDL2_INCLUDE_DIR", "SDL2_LIBRARY"]
-    subprocess.run([cmake, "-S", str(ROOT / "tests/fixtures/one-toolchain"), "-B", str(build),
-                    "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", f"-DGBARECOMP_ROOT={engine.as_posix()}",
-                    *[f"-D{key}={ref[key]}" for key in settings if key in ref]], check=True, timeout=60)
-    subprocess.run([cmake, "--build", str(build), "--target", "one-toolchain-probe", "--parallel", "4"],
-                   check=True, timeout=300)
-    probe = build / "one-toolchain-probe.exe"
+
+    def build_probe(name, legacy=False):
+        build = work / name
+        build.mkdir()
+        resolver(build)
+        cmake = ref["CMAKE_COMMAND"]
+        subprocess.run([cmake, "-S", str(ROOT / "tests/fixtures/one-toolchain"), "-B", str(build),
+                        "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", f"-DGBARECOMP_ROOT={engine.as_posix()}",
+                        f"-DBOF1R_PROBE_BAKED_HEADERS={'ON' if legacy else 'OFF'}",
+                        *[f"-D{key}={ref[key]}" for key in settings if key in ref]], check=True, timeout=60)
+        subprocess.run([cmake, "--build", str(build), "--target", "one-toolchain-probe", "--parallel", "4"],
+                       check=True, timeout=300)
+        return build / "one-toolchain-probe.exe"
+
+    probe = build_probe("build")
     cache = work / "cold overlay cache"
     env = dict(os.environ)
     for key in ("GBARECOMP_HEAL_BACKEND", "GBARECOMP_HEAL_CXX", "GBARECOMP_HEAL_INCLUDE_ROOT"):
         env.pop(key, None)
 
-    def check(app, root, expected_compiler, expected_engine, mode="resolve", test_env=env):
-        subprocess.run([str(probe), str(app), str(root), str(expected_compiler), str(expected_engine),
-                        mode, str(cache)], cwd=work, env=test_env, check=True, timeout=30)
+    def check(app, root, expected_compiler, expected_engine, mode="resolve", test_env=env,
+              executable=probe, overlay_cache=cache):
+        try:
+            subprocess.run([str(executable), str(app), str(root), str(expected_compiler), str(expected_engine),
+                            mode, str(overlay_cache)], cwd=work, env=test_env, check=True, timeout=30)
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            for log in sorted(overlay_cache.glob("*.log")):
+                with log.open("rb") as stream:
+                    print(f"--- {mode} compiler stderr/stdout ({log.name}) ---",
+                          stream.read(64 * 1024).decode("utf-8", errors="replace"), sep="\n", flush=True)
+            raise
 
     current = work / "other package Ω 日本"
     old = work / "older package"
@@ -109,7 +122,20 @@ def main():
     check(old, install, old / LEGACY, old / ENGINE)
     check("", old, old / LEGACY, old / ENGINE)
     check("", bare, bare / LEGACY, "")
-    check(install, current, compiler, engine, "cold")
+    try:
+        check(install, current, compiler, engine, "cold")
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+        # Same real compiler, headers and spaced paths, but resolve headers the
+        # legacy way (baked path). This diagnostic never permits a failed gate.
+        try:
+            legacy = build_probe("legacy control build", legacy=True)
+            check(install, current, compiler, engine, "legacy-cold", executable=legacy,
+                  overlay_cache=work / "legacy overlay cache")
+        except subprocess.SubprocessError:
+            print("Legacy control failed too.", flush=True)
+        else:
+            print("Legacy baked-header control passed.", flush=True)
+        raise
     dll = list(cache.glob("*.dll"))
     if len(dll) != 1:
         raise SystemExit("Cold self-heal did not publish exactly one native DLL")
