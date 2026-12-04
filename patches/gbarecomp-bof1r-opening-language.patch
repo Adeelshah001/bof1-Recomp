@@ -1,0 +1,109 @@
+diff --git a/src/runtime/bof1r_opening_language.h b/src/runtime/bof1r_opening_language.h
+new file mode 100644
+index 0000000..8a0b931
+--- /dev/null
++++ b/src/runtime/bof1r_opening_language.h
+@@ -0,0 +1,81 @@
++#pragma once
++
++#include "../gba/sha1.h"
++
++#include <algorithm>
++#include <array>
++#include <cstdint>
++#include <cstdlib>
++#include <filesystem>
++#include <fstream>
++#include <vector>
++
++namespace gbarecomp::bof1r_opening_language {
++
++inline std::filesystem::path configured_pack() {
++#ifdef _WIN32
++    const auto* path = _wgetenv(L"BOF1R_OPENING_LANGUAGE_PACK");
++#else
++    const auto* path = std::getenv("BOF1R_OPENING_LANGUAGE_PACK");
++#endif
++    return path ? std::filesystem::path(path) : std::filesystem::path{};
++}
++
++inline const char* apply(std::vector<std::uint8_t>& rom, const std::filesystem::path& path) {
++    // Only the two canonical assets extracted from verified retail EU dumps
++    // are accepted. A pack cannot specify its own write addresses.
++    std::array<std::uint8_t, 608> pack;
++    std::error_code ec;
++    const auto size = std::filesystem::file_size(path, ec);
++    if (rom.size() != 0x400000 || ec || (size != 607 && size != 473)) return nullptr;
++    std::ifstream in(path, std::ios::binary);
++    if (!in) return nullptr;
++    in.read(reinterpret_cast<char*>(pack.data()), pack.size());
++    if (in.bad() || !in.eof() || static_cast<std::uintmax_t>(in.gcount()) != size)
++        return nullptr;
++    const auto sha1 = gba::sha1(pack.data(), size).hex();
++    const char* locale = sha1 == "0da13d16fb0a188f28f24aeb92477a076aedfb6f" ? "fr" :
++                         sha1 == "9011a7ef9154d502fd1c8baecbb772bd2dfeb7d9" ? "de" : nullptr;
++    if (!locale) return nullptr;
++
++    constexpr std::uint32_t kCart = 0x08000000, kPadding = 0x3FF000;
++    constexpr std::size_t kDialogTable = 0x117DD4, kFont = 0x231668;
++    constexpr int kFirstAccent = 0x69, kLastAccent = 0x7D;
++    constexpr std::size_t kText = 21;
++    std::array<std::uint16_t, 5> lengths;
++    std::size_t end = kText;
++    for (std::size_t i = 0; i < lengths.size(); ++i) {
++        lengths[i] = pack[11 + 2*i] | (std::uint16_t(pack[12 + 2*i]) << 8);
++        if (!lengths[i] || lengths[i] > size - end) return nullptr;
++        end += lengths[i];
++        if (pack[end - 1] != 0) return nullptr;
++    }
++
++    std::array<bool, kLastAccent - kFirstAccent + 1> accented{};
++    for (std::size_t i = kText; i < end; ++i)
++        if (pack[i] >= kFirstAccent && pack[i] <= kLastAccent)
++            accented[pack[i] - kFirstAccent] = true;
++    if (end + 64 * std::count(accented.begin(), accented.end(), true) != size ||
++        std::any_of(rom.begin() + kPadding, rom.begin() + kPadding + end - kText,
++                    [](std::uint8_t byte) { return byte != 0; }))
++        return nullptr;
++
++    std::copy(pack.begin() + kText, pack.begin() + end, rom.begin() + kPadding);
++    auto address = kCart + kPadding;
++    for (std::size_t i = 0; i < lengths.size(); ++i) {
++        for (int b = 0; b < 4; ++b)
++            rom[kDialogTable + 4*i + b] = static_cast<std::uint8_t>(address >> (8*b));
++        address += lengths[i];
++    }
++    for (std::size_t i = 0; i < accented.size(); ++i) {
++        if (!accented[i]) continue;
++        const auto glyph = kFirstAccent + i - 0x20;
++        const auto top = kFont + ((glyph & 31) + (glyph / 32) * 64) * 32;
++        std::copy_n(pack.begin() + end, 32, rom.begin() + top);
++        std::copy_n(pack.begin() + end + 32, 32, rom.begin() + top + 0x400);
++        end += 64;
++    }
++    return locale;
++}
++
++}  // namespace gbarecomp::bof1r_opening_language
+--- a/src/runtime/runtime.cpp
++++ b/src/runtime/runtime.cpp
+@@ -22,4 +22,5 @@
+ #include "runtime.h"
+ #include "bof1r_improved_xp.h"
++#include "bof1r_opening_language.h"
+ #include "suspend_guard.h"
+ #include "multiplayer_launch.h"
+@@ -1630,4 +1631,13 @@
+         // must describe the effective bytes the guest actually executes.
+         bof1r_xp::correct(rom.data());
++        // Developer-only preview: five opening dialogue entries, not a locale switch.
++        // Keep the original/native save path and the verified gameplay profile.
++        const auto pack = bof1r_opening_language::configured_pack();
++        if (!pack.empty()) {
++            if (auto* locale = bof1r_opening_language::apply(rom, pack))
++                std::fprintf(stderr, "[bof1r] Opening dialogue preview: %s (five lines)\n", locale);
++            else
++                std::fprintf(stderr, "[bof1r] Opening language pack rejected; using built-in text.\n");
++        }
+         rom_sha1 = gba::sha1(rom.data(), rom.size()).hex();
+     }
