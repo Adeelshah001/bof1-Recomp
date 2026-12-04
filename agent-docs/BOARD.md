@@ -137,6 +137,8 @@ Inventory check (Dec 3, 11:45 p.m. Toronto): completed Parts 1–3 were not in t
 | 96d8d45 · Dec 4 · Development | Unassigned | Available | New development-lane feedback package present; not yet claimed. |
 | v0.4.4 · Dec 4 · Stable Release | Unassigned | Available | New stable-lane feedback package present; not yet claimed. This is the existing stable version, not the unreleased launcher. |
 
+| v0.4.4 · Dec 4 · EU Campaign | Unassigned | Available | Stable-release campaign feedback is present and unclaimed. |
+
 ## Roadmap / tasks — 2026-12-03 00:29 EST
 
 | Task | Work | Status | % | Release | Owner | Depends on | Notes |
