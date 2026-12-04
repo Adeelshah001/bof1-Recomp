@@ -106,7 +106,7 @@
       "version": null
     },
     {
-      "detail": "Merged PR #27: EU field/battle palette and six EU/JP recruitment records. Exact ROM preparation and Windows/Linux/macOS CI passed. Saves and legacy identities are retained. The incorrect one-bank Japanese palette is excluded; Astra is verifying a scene-specific fix. Separately staged PR #28 ports flea-market offers; 504 selector checks passed, live purchases pending. Full regional parity, native Windows upgrade and Mac gameplay remain open. Not released.",
+      "detail": "Merged PR #27: EU field/battle palette and six EU/JP recruitment records; exact preparation and Windows/Linux/macOS CI passed. PR #28 isolates the flea-market offers (504 native selector checks; live purchases pending), with final Windows CI pending. Stacked draft PR #29 restores all three Japanese A0 grassland palette banks only for the verified battle path. Real Linux matching frames, both BIOS modes, missing/invalid fallback, relocated Unicode activation and unrelated-battle regression passed. No Japanese text, save path or ROM-byte change from #29; other JP scenes, full Improved parity and portable CI remain open. No release.",
       "id": "7.2",
       "progress": 10,
       "status": "active",
@@ -230,5 +230,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T17:11:39.557Z"
+  "updatedAt": "2026-12-04T17:13:24.684Z"
 }
