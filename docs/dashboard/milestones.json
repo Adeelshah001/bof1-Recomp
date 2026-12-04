@@ -106,20 +106,28 @@
       "version": "v0.4.2 (partial)"
     },
     {
-      "detail": "Add a top-right language selector to Omni. Change visible launcher text immediately, remember the choice across launches, and test Windows, Linux and macOS. Changing launcher language must not require a rebuild or change the installed game profile.",
+      "detail": "Add a top-right language selector to Omni. Change visible launcher text immediately, remember the choice across launches, and test Windows, Linux and macOS. Changing launcher language must not require a rebuild or change the installed game profile. Astra Local (Dots) started implementation; platform checks are pending.",
       "id": "7.1",
       "progress": 0,
-      "status": "planned",
+      "status": "active",
       "title": "Launcher language selector",
       "version": null
     },
     {
-      "detail": "PR #29 (A0) and PR #30 (A4, first regular Japanese overworld encounter) are merged. Exact platform packages, Windows updater/codegen, native Linux and both macOS architectures passed; native Linux gameplay matched both full USA Improved palette groups without changing Japanese text, the prepared ROM, save paths or scene geometry. Windows/macOS JP gameplay not tested. PR #27 restored verified EU field/battle palettes and six EU/JP recruitment records; PR #28 ported verified regional flea-market offers (live purchases pending). These changes shipped in v0.4.6; Japanese parity remains active. Next: trace the remaining Japanese grassland palette candidates and require exact USA Improved terrain and reader matches before porting. Five adjacent JP candidates still need scene mapping; Sr-3 held for temporary-character XP status.",
+      "detail": "PR #29 (A0) and PR #30 (A4, first regular Japanese overworld encounter) are merged. Exact platform packages, Windows updater/codegen, native Linux and both macOS architectures passed; native Linux gameplay matched both full USA Improved palette groups without changing Japanese text, the prepared ROM, save paths or scene geometry. Windows/macOS JP gameplay not tested. PR #27 restored verified EU field/battle palettes and six EU/JP recruitment records; PR #28 ported verified regional flea-market offers (live purchases pending). These changes shipped in v0.4.6; Japanese parity remains active. PR #32 adds logical selector 6 and is in native review, not ready for merge. A clean Linux ROM-only build matched the exact USA Improved colors with either BIOS path; original game data, other scenes and saves stayed unchanged. Exact Windows and both macOS architecture checks are pending. Next: selector 3 has a verified native palette match; the multi-copy selectors 2, 4 and 5 still need scoped ports. Other Japanese scenes and remaining gameplay differences are not complete. Sr-3 held for temporary-character XP status.",
       "id": "7.2",
       "progress": 10,
       "status": "active",
       "title": "Improved 2.2 full regional parity",
       "version": "v0.4.6 (partial)"
+    },
+    {
+      "detail": "Remember the last successfully verified ROM and region. On later launches, reuse them without showing the game-version chooser when they are still valid. Prompt if the selection is missing or invalid, or when the player explicitly chooses to change it. Before any language change, explain what will change and offer Confirm or Cancel; Cancel keeps the previous preference. For launcher-text-only changes, state that the ROM, in-game language, saves and compiled game are unchanged. For any existing game-language or region action, show the actual effects, including a restart or rebuild only if required. Reuse the existing game-language behavior: no new language architecture or change to the pending one-click startup decision. Verify repeat launch, invalid input fallback, explicit change, and confirm/cancel on Windows, Linux and macOS.",
+      "id": "7.3",
+      "progress": 0,
+      "status": "planned",
+      "title": "Launcher: remember game selection and confirm language changes",
+      "version": null
     },
     {
       "detail": "EN/FR/DE/JP selector and localized menu on main. Full regional playthroughs remain open. Cross-variant language support and new packs are tracked separately below.",
@@ -146,7 +154,7 @@
       "version": null
     },
     {
-      "detail": "Full playthrough on real Windows: all areas, battles, save/load, endings; fix list fed back as fix tasks. v0.4.4 EU Campaign, Edge and Progression, Camlon Shops and Parity, and CLI Parity and Rollup feedback (Dec 4) inventoried. Edge and Progression PR #22 is on review hold pending field tracker reset and replay. Shop INI and SRAM feedback inventoried. EU Campaign PR #23 merged; 247 European cold-cache entries added. JP cold-cache PR #25 merged; 104 new entries on main. Gemini retests each newly shipped fix or feature against its PR or reproduction steps on the public release; record pass/fail/blocked/not yet tested in the single hourly package. Dots/Astra QA check-in: reviewing the Dec 3 Part 7 feedback against the current release and main.",
+      "detail": "Full playthrough on real Windows: all areas, battles, save/load, endings; fix list fed back as fix tasks. v0.4.4 EU Campaign, Edge and Progression, Camlon Shops and Parity, and CLI Parity and Rollup feedback (Dec 4) inventoried. Edge and Progression PR #22 is on review hold pending field tracker reset and replay. Shop INI and SRAM feedback inventoried. EU Campaign PR #23 merged; 247 European cold-cache entries added. JP cold-cache PR #25 merged; 104 new entries on main. Gemini retests each newly shipped fix or feature against its PR or reproduction steps on the public release; record pass/fail/blocked/not yet tested in the single hourly package. Dots/Astra QA: Dec 3 Part 7 triage complete against v0.4.6 and current main. 74 of 77 historical Japanese addresses already declared; the remaining three need a current cold-cache retest. Outstanding updater observations are with Dots for launcher coordination, not a #7.1 scope change.",
       "id": "9",
       "progress": 0,
       "status": "planned",
@@ -238,5 +246,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T19:39:07.000Z"
+  "updatedAt": "2026-12-04T19:41:15.093Z"
 }
