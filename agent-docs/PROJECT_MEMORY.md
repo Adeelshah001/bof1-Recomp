@@ -1400,3 +1400,101 @@ Four Part 4 P4-03 controller traps, all handled in the patch:
 Verification: base rehearsal build (9 patches) + final rehearsal build (10 patches) on current main, both clean; fb2 standard walk A/B on both builds: 0 px differ on all 15 captures, FULLY_STATIC / 0 misses / 0 interpreted on both (identical step/cycle counters). File-identity check: final tree's patched framework files byte-identical to the previous round's rig-verified copies except the trap additions (host_window.cpp 82 diff lines, menu header 1 field, host_window.h identical), so the interactive rig results carry over (capture button + stick axis, persistence, guest effect, Reset defaults, LT pre-emption). Patch adds no platform-specific APIs; Linux C++20 syntax check clean. Rehearsal-script fix (same round): the scripts' "EXE NOT IN ROOT" check was stale — the project always emits BOF1R.exe; scripts now accept it and copy it to BOF1R for the fb2 rig.
 
 Skipped / unchecked: interactive rig re-run (BOF1R_VPAD_FILE dev hook gone from fw-work source; carried over via file-identity check); Esc-cancel of a capture (no keyboard injection in this VM; 3-line branch mirroring the menu's other Esc handling); Windows-native compile (no Windows toolchain here; MinGW syntax check blocked — no Windows SDL2 headers on this VM; release pipeline + Gemini cover Windows); >=6-controller real-hardware matrix — GEMINI's QA, pending post-merge, never a merge blocker. Known rig quirk (pre-existing, both builds): the fb2 Quick Save check reports sram_exists=false — older fb2 runs show the same; the save path is untouched by this change.
+
+## v0.4.4 QA Edge and Progression package round (Muse, 2026-12-04)
+
+Package verdict was PASS on progression with two medium rendering
+bugs, both in the 3.8/Part 4 frontier provider in src/field_view.h;
+the Camlon Shops and Parity package escalates the same two bugs
+with more scenes (not claimed this round). Claimed on the board
+first (commit a353c7c0), fix shipped as PR #22 (branch
+muse/bof1r-v044-edge-fix, head 086361a0), board row marked Ready
+for merge. One file changed: src/field_view.h (+203/-0).
+
+- EDGE-V044-01 (phantom third bed): a genuine empty room-boundary
+  cell (tile 0) in the streamed east band of a burning-house
+  interior was classed as a frontier hole (its run to the frontier
+  was all zero) and mirror-filled, painting the bedroom's wall
+  pillar — and a third bed — outside the room.
+- EDGE-V044-02 (mirror erases real art): frontier cells (win_col
+  >= 32 / <= -3) were never checked for genuineness — dense layers
+  always mirrored, sparse layers always clipped — erasing loaded
+  art in the outer 6 px: Drogen's east stone wall (98.2% of the
+  strip wrong), Elder's Hall staircase, Camlon boulders, and in
+  Camlon Castle 1F North Hall a real staircase (replaced by a
+  mirrored pillar/fountain slice) plus a genuine black void
+  overpainted with a phantom wall. Gemini's published A/B numbers
+  were re-measured locally on the rig and matched exactly on all
+  9 pairs before any code was touched.
+
+Root cause: the provider's rules encode "the ring past the stream
+edge holds stale data", which is only true for cells the game
+never wrote for their current map position. Bounded maps are
+loaded wholesale on entry, so their frontier cells are genuine.
+
+Fix — write-tracking genuineness: track_layers() (called from
+update_field_view on every field frame while the frontier is
+enabled) diffs each present 512-wide layer's tilemap against the
+previous frame's VRAM and records, per cell, the absolute map
+column it was last written for. The absolute frame accumulates
+scroll deltas (a slot's absolute column is invariant until it is
+rewritten, so reuse 64 columns later is not mistaken for the old
+tenant); a screenbase/size change or a >8-tile scroll jump resets
+a layer's records and the same frame's diff re-marks what the
+jump changed — a map load during a fade and a savestate restore
+both arrive as one large diff against the frozen previous field
+frame, because the tracker only runs on field frames. The
+provider returns KeepWrapped for any cell written for the very
+column it now maps to (compared modulo the 64-tile ring; the
+antipode slot is the same cell at +32/-32 and the same map column
+on a 512-wide map), checked before the dense/sparse split; every
+other cell takes the pre-amendment mirror/clip rules unchanged.
+qualify() is untouched. Cold start (no previous frame, once per
+process) rations trust by shape: nonzero cells count as written,
+zero cells only when the ring is one whole wrapped map (loaded
+content in both frontier zones, >= 8 nonzero cells each) — a
+streamed coast's all-zero frontier zone stays untrusted and
+mirrored. Kill switch unchanged: GBARECOMP_BOF1R_FIELD_FRONTIER=0
+also stops the tracker.
+
+Verified (Linux rehearsal rig, 9-patch build of current main,
+pixel-measured A/B against the base build at frontier on/off):
+shrine interior (Drogen, state_field_p2) margins pixel-identical
+to frontier-off in all four zones (base f1 was 91.5% L-out /
+86.9% R-out wrong — the erased staircase/wall corner is back);
+overworld near Camlon identical to frontier-off everywhere (base
+up to ~64% wrong); coast state (never-streamed east frontier)
+east side pixel-identical to the base mirror and west side
+identical to frontier-off (genuine streamed content the mirror
+was replacing); after a 360-frame observed eastward walk an
+unstreamed frontier is still mirrored (no trust leaks); shrine
+east map-edge void stays 100% black; Part 4 Drogen North route
+re-run: black bars 0 at every step on base and fixed builds,
+margins match frontier-off (residuals of 5-10% of the 6 px strip
+at the later west steps are cells whose writes were never
+observed — they keep the old mirror behaviour, not a regression);
+centres 0 px different in every A/B pair across all scenes;
+FULLY_STATIC, 0 misses, 0 interpreted instructions; MinGW
+x86_64 syntax pass clean with the project's flags; no platform
+APIs in the change.
+
+Skipped / unchecked: Gemini's burning-house states were never
+shipped (their v0.3.7-era states fail to load: ROM SHA-1
+mismatch), so EDGE-01 has no direct local repro — its mechanism
+is proven from the code path plus Gemini's pixel-verified
+captures, and the same false-hole class is covered locally by
+the shrine interior and the shrine map-edge void. Camlon Castle
+1F North Hall was not reached in the rig (bounded route attempt
+from the west overworld state ended at an unstreamed coast
+frontier, itself a useful no-leak data point); the interior
+mechanism is proven on the shrine scenes. Both are outstanding
+Gemini re-playtest coverage on real Windows, noted in PR #22.
+Known residuals: a cell byte-identical across a scene change is
+never marked and keeps the old mirror/clip behaviour (fallback,
+not a new bug); a write landing in the same frame as a scroll
+step can be attributed to the adjacent column for one frame
+during scroll; on a restored overworld state, frontier cells of
+a wholesale-trusted first scene render wrapped until the game
+re-streams them (savestate-only artifact — the shipped game has
+no state loads, and SRAM/fresh-boot first scenes are genuinely
+wholesale-loaded).

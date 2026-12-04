@@ -139,7 +139,7 @@ Inventory check (Dec 3, 11:45 p.m. Toronto): completed Parts 1–3 were not in t
 
 | v0.4.4 · Dec 4 · EU Campaign | Unassigned | Available | Stable-release campaign feedback is present and unclaimed. |
 
-| v0.4.4 · Dec 4 · Edge and Progression | Muse | Claimed | Claimed by Muse 2026-12-04: EDGE-V044-01/02 field_view.h frontier/mirror fix round starting; claimant owns QA and follow-through. |
+| v0.4.4 · Dec 4 · Edge and Progression | Muse | Ready for merge | PR #22 (branch muse/bof1r-v044-edge-fix, head 086361a0): EDGE-V044-01/02 fixed in src/field_view.h only — write-tracking genuineness: a tilemap cell the game wrote for the very column it now maps to is trusted (genuine art and genuine empty cells alike); never-written frontier cells keep the 3.8 mirror/clip rules unchanged. Verified in the Linux rehearsal rig (9-patch build, pixel-measured): shrine interior margins pixel-identical to frontier-off (base was 91.5% L / 86.9% R wrong — phantom bed class gone, staircase/wall restored); overworld near Camlon identical to frontier-off; never-streamed coast frontier pixel-identical to the current mirror, genuine west content restored, still mirrored after a 360-frame observed walk; shrine map-edge void stays 100% black; Part 4 Drogen North route black bars stay 0; centres 0 px in every A/B pair; FULLY_STATIC, 0 misses; MinGW syntax pass clean. Outstanding coverage: Gemini re-playtest on real Windows (burning-house interiors — Gemini's states were never shipped, so EDGE-01 is proven by mechanism plus Gemini's own pixel-verified captures — and Camlon Castle 1F North Hall staircase/void, Elder's Hall, Camlon boulders). |
 
 | v0.4.4 · Dec 4 · Camlon Shops and Parity | Unassigned | Available | Stable-release feedback is present and unclaimed. |
 
