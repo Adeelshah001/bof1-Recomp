@@ -171,6 +171,7 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
 
 ## Backlog (unscheduled — no ID until the user assigns one)
 - **Faster launcher installation** (Dots, top priority, in progress): v0.4.4 fixed a separate codegen validation failure. A cold Windows USA build still spent 124–188 seconds each on its first 12 completed generated C++ units at GCC `-O3`; the build eventually reached the game on the user's machine, but Close was unavailable while compiling. Benchmark faster native compilation, responsive resource use, safe cancellation, and moving ROM-independent work to packaging. Keep ROM-only input on all ports; measure clean Windows setup before marking done.
+- **Smaller Windows install** (backlog): Cold USA install retains two ~406 MiB copies of MinGW, 247 MiB generated C++, 204 MiB build output and a staged game copy. Deduplicate tools first; preserve Retry, updates, runtime code generation, ROMs and saves.
 - **Recomp Menu: Quit Game** (backlog): add a localized action that exits cleanly, with confirmation to avoid accidental loss of unsaved progress.
 - **Recomp Menu: readability over game menus** (backlog): the underlying file-select text and highlight show through the overlay and compete with its labels. Match the Improved menu style, but mask underlying UI when menus overlap; verify title and in-game contexts with real captures.
 

@@ -6,6 +6,11 @@
       "progress": 20
     },
     {
+      "title": "Smaller Windows install",
+      "detail": "Cold USA install retains two ~406 MiB copies of MinGW, 247 MiB generated C++, 204 MiB build output and a staged game copy. Deduplicate tools first; preserve Retry, updates, runtime code generation, ROMs and saves.",
+      "progress": 0
+    },
+    {
       "title": "Recomp Menu: Quit Game",
       "detail": "Localized clean exit with confirmation; preserve saves. Queued behind the launcher rework.",
       "progress": 0
@@ -155,5 +160,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T04:17:55.715Z"
+  "updatedAt": "2026-12-04T04:18:39.569Z"
 }
