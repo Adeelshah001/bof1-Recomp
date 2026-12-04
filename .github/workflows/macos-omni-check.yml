@@ -52,6 +52,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libsdl2-dev ninja-build
+      - name: Verify synthetic update, retry, and save preservation
+        run: python3 scripts/check-omni-update.py
       - name: Verify the packaged guest backend without player files
         env:
           NATIVE_ARCH: ${{ matrix.arch }}

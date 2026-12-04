@@ -159,6 +159,13 @@ jobs:
             "-DCMAKE_C_COMPILER=$compiler/gcc.exe", "-DCMAKE_CXX_COMPILER=$compiler/g++.exe",
             "-DCMAKE_RC_COMPILER:FILEPATH=$resourceCompiler", '-DCMAKE_EXE_LINKER_FLAGS=-static')
 
+      - name: Verify stock vs compact guest runtime on Windows for USA, EU and JP
+        if: env.BOF1R_BENCH_COMPACT == '1'
+        shell: pwsh
+        run: |
+          $install = Join-Path $env:BOF1R_BENCH_ROOT 'unpacked with spaces/Breath of Fire Recomp'
+          & (Join-Path $install 'preparation/python/python.exe') scripts/check-windows-guest-replay.py $install
+
       - name: Compare native fresh-object compile and link times
         shell: pwsh
         run: |
