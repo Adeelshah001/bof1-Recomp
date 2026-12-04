@@ -175,7 +175,7 @@ of public records.
 
 ## Gemini feedback queue
 
-Inventory checked Dec 4, 2:45 p.m. Toronto: 8 QA feedback archives currently present (unrelated ROM and tool archives excluded). The queue retains completed and previously observed packages; an archive leaving the folder does not reset its owner or status.
+Inventory checked Dec 4, 4:43 p.m. Toronto: 9 QA feedback archives currently present (unrelated ROM and tool archives excluded). The queue retains completed and previously observed packages; an archive leaving the folder does not reset its owner or status.
 
 1. **Inventory before claiming.** At each chime, Dots checks the full Drive
    listing against the board, then publishes newly observed packages, revisions,
@@ -224,6 +224,7 @@ Inventory checked Dec 4, 2:45 p.m. Toronto: 8 QA feedback archives currently pre
 | v0.4.5 · Dec 4 · Palette Reference and USA SRAM | Muse | Complete | Verdict PASS (0 new regressions on published v0.4.5). No code changes: 3-region palette reference recomputed from the package JSON (all deltas match) — USA Improved SNES darkening (overworld ΔY -37.6 vs EU / -48.7 vs JP; battle -45.8 / -31.8); EU vs JP native GBA not bit-identical (Dragon Shrine EU warmer (126,81,93) vs JP cooler (116,91,94)); shrine USA panel is Drogen exterior, not the shrine, so the USA shrine deltas are not apples-to-apples. USA submenus/SRAM FULLY_STATIC 0/0 (real SRAM save + cold-boot Slot 1 reload, no savestate); non-ASCII path smoke exit 0. No PCs, no action_for_muse. Palette implementation stays with task 7.2 / task 20 (Astra/Dots). Archive not listed in the latest Drive inventory; completed status retained. |
 | v0.4.5 · Dec 4 · Chest, Gear, Performance and Language | Muse | Complete | Verdict PASS (0 new regressions on published v0.4.5). No code changes: USA Camlon 1F chests FULLY_STATIC 0/0 (both NE chests, Zenny 33Z -> 173Z, +140Z exact); Gear stats verified, no-empty-unequip is the authentic GBA limitation, Opt. Dash Auto -> Reg.; PR #20 perf 392.6-446.5 FPS (>6.5x realtime) in all 4 scenes, deltas -0.49% to -4.13% within single-run variance (menu_main -4.13% noted as a watch item for a future bench, not a fix); localized 5.1 menus fr/de/ja all PASS with crisp glyphs. Archive not listed in the latest Drive inventory; completed status retained. |
 | v0.4.5 · Dec 4 · Gear Swap and JP Flee | Dots | Complete | Historical v0.4.5 PASS: USA Drogen armor purchase, equip/re-equip (Defense 18→17→18), sale and sampled menu margins behaved as expected. The Japanese run confirmed flight from battle and movement after returning to the overworld, filling the prior package's historical flee-coverage gap. All 69 reported Japanese addresses, including all four flee-exit additions, are already declared in v0.4.6 and main. No actionable defect or new current-release replay; no game changes. |
+| v0.4.6 · Dec 4 · Stable Release | Unassigned | Available | Published-release feedback is present and unclaimed. |
 
 ## Roadmap / tasks — 2026-12-03 00:29 EST
 
