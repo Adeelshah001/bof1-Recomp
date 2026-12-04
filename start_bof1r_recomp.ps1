@@ -70,6 +70,12 @@ function Assert-Hash($Path, $Expected, $Algorithm = 'SHA1') {
     }
 }
 
+function Initialize-ProfileConfig($Source, $Destination) {
+    if (-not (Test-Path -LiteralPath $Destination)) {
+        [IO.File]::Copy($Source, $Destination, $false)
+    }
+}
+
 function Enter-BuildTools {
     if ((Get-Command cl.exe, cmake.exe, ninja.exe -ErrorAction SilentlyContinue).Count -eq 3) { return }
     $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
@@ -331,7 +337,7 @@ if ($OmniBuild) {
         Copy-Item -LiteralPath (Join-Path $root "profiles/$Region.toml") -Destination (Join-Path $profile 'game.toml')
         New-Item -ItemType Directory -Force -Path (Join-Path $profile 'Saves') | Out-Null
     }
-    Copy-Item -LiteralPath (Join-Path $root 'config.ini') -Destination (Join-Path $profile 'config.ini')
+    Initialize-ProfileConfig (Join-Path $root 'config.ini') (Join-Path $profile 'config.ini')
     Write-Output '##PHASE 8 ROM verified'
 } else {
 # Extract and patch ROM
@@ -420,10 +426,9 @@ if (-not (Test-Path -LiteralPath (Join-Path $framework 'external/arm-recomp-core
 Write-Output '##PHASE 18 Framework ready'
 
 function Copy-StagedDirectory($Source, $Destination) {
-    New-Item -ItemType Directory -Force -Path $Destination | Out-Null
-    Get-ChildItem -LiteralPath $Source -Force | ForEach-Object {
-        Copy-Item -LiteralPath $_.FullName -Destination $Destination -Recurse -Force
-    }
+    # PS 5.1 Copy-Item can fail to merge existing subdirectories; no /MIR or /PURGE here.
+    & (Join-Path $env:SystemRoot 'System32/robocopy.exe') $Source $Destination /E /IS /IT /IM /XJ /R:0 /W:0 /NFL /NDL /NJH /NJS /NP
+    if ($LASTEXITCODE -ge 8) { throw "Could not refresh staged build tools (Robocopy $LASTEXITCODE)." }
 }
 
 # Fetch/verify SDL2. The player package stages the SDL2 x64 development
