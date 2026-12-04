@@ -143,7 +143,7 @@ Inventory check (Dec 3, 11:45 p.m. Toronto): completed Parts 1–3 were not in t
 
 | v0.4.4 · Dec 4 · Camlon Shops and Parity | Unassigned | Available | Stable-release feedback is present and unclaimed. |
 
-| v0.4.4 · Dec 4 · CLI Parity and Rollup | Unassigned | Available | Stable-release feedback is present and unclaimed. |
+| v0.4.4 · Dec 4 · CLI Parity and Rollup | Muse | Claimed | Package round starting; claimant owns QA and follow-through. Scope: JP cold-cache PCs for profiles/jp.toml; EU rollup verification; CLI-V044-01 classification; EU/JP native-mixer gating investigation. |
 
 | v0.4.4 · Dec 4 · Shop INI and SRAM | Unassigned | Available | Release QA feedback is present and unclaimed. |
 
