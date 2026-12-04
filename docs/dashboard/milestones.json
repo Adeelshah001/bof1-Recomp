@@ -161,7 +161,7 @@
     },
     {
       "title": "Edge rendering across the game",
-      "detail": "After the launcher rework: reproduce widescreen edge artifacts seen in the opening gameplay clip, audit other interiors, overworld, battles and transitions, and verify with real before/after captures.",
+      "detail": "After the launcher rework: reproduce widescreen edge artifacts seen in the opening gameplay clip, audit other interiors, overworld, battles and transitions, and verify with real before/after captures. PR #22 held for Muse: stale streamed cells versus legitimate bounded-map wrapping must both be covered.",
       "progress": 0,
       "id": "14",
       "status": "planned"
@@ -182,5 +182,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T14:17:19.541Z"
+  "updatedAt": "2026-12-04T14:33:06.692Z"
 }
