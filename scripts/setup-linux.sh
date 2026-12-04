@@ -87,12 +87,23 @@ fi
 game_dir="$root/game"
 if [[ ! -e "$game_dir" && ! -L "$game_dir" ]]; then mkdir -- "$game_dir"; fi
 profiles="$local_build/profiles"
+catalog="$root/scripts/omni-catalog.py"
 identify() { python3 "$root/scripts/prepare-region.py" identify "$1"; }
+remember=false
+if [[ -z "$language" && ( "$gui" != tty || -t 0 ) ]] && (( ${#args[@]} == 0 )); then
+    remember=true
+fi
+remembered=
+if $remember && [[ -z "$region$rom" ]]; then
+    remembered=$(python3 "$catalog" "$root" --remembered || true)
+fi
 if [[ -n "$rom" ]]; then
     [[ "$rom" == /* ]] || rom="$caller/$rom"
     actual=$(identify "$rom") || { message 'Not a verified clean USA, European, or Japanese ROM.'; exit 1; }
     [[ -z "$region" || "$region" == "$actual" ]] || { message "Selected ROM is $actual, not $region."; exit 1; }
     region=$actual
+elif [[ "$remembered" == usa || "$remembered" == eu || "$remembered" == jp ]]; then
+    region=$remembered
 else
     ready() { [[ -x "$profiles/$1/BOF1R-game" && -f "$profiles/$1/game.toml" ]]; }
     options=()
@@ -104,7 +115,7 @@ else
         ready "$code" && continue
         options+=("$code")
         lookup+=("$path")
-    done < <(python3 "$root/scripts/omni-catalog.py" "$root")
+    done < <(python3 "$catalog" "$root")
     if [[ "$language" == en && -z "$region" ]]; then
         for code in "${options[@]}"; do
             case "$code" in
@@ -118,9 +129,9 @@ else
         if [[ "$language" == en && -z "$region" && "${options[i]}" == jp ]]; then continue; fi
         [[ -z "$region" || "${options[i]}" == "$region" ]] && choices+=("$i")
     done
-    if (( ${#choices[@]} == 1 )); then
+    if [[ "$remembered" != stale ]] && (( ${#choices[@]} == 1 )); then
         selected=${choices[0]}
-    elif (( ${#choices[@]} > 1 )); then
+    elif (( ${#choices[@]} > 0 )); then
         labels=()
         for i in "${choices[@]}"; do
             case "${options[i]}" in usa) label='USA';; eu) label='Europe (Regional Preview)';; jp) label='Japan (Regional Preview)';; esac
@@ -184,6 +195,9 @@ launch() {
         fi
     fi
     if [[ -n "$language" ]]; then export BOF1R_OMNI_LANGUAGE="$language"; else unset BOF1R_OMNI_LANGUAGE; fi
+    if $remember && [[ -z "$remembered" || "$remembered" == stale ]]; then
+        python3 "$catalog" "$root" --remember "$region" "$rom" || true
+    fi
     exec "$game_exe" "${args[@]}"
 }
 if [[ -x "$game_exe" && -f "$profile/game.toml" ]]; then launch; fi
