@@ -1534,13 +1534,14 @@ Edge round (PR #22) ran first.
   pre-existing sections unchanged. Placement matches the JP
   precedent: these are EU-ROM addresses (different code in the USA
   ROM), so they live in the profile file, not the root game.toml.
-- OPEN NOTE — outlier 0x08B18EC3 stays EXCLUDED: it lies outside
-  the 4 MB ROM (0x08000000-0x08400000), is the mirror alias of
-  0x08118EC3 (never itself logged as a miss), and appears only in
-  the aggregate 238-list — in no stage log and no coverage JSON.
-  Declaring it would point codegen past the end of the ROM file.
-  Needs Gemini to confirm whether the dispatch PC was the mirror
-  address or a logging artifact before it is added.
+- RESOLVED 2026-12-04 (v0.4.5 Level-up/controls QA, PR #31) — outlier
+  0x08B18EC3 is a FALSE POSITIVE, not a PC: it is the 32-bit hex hash
+  of the Stage-2 self-heal cache filename
+  08082E8C_08B18EC3_t.{c,dll,log} for genuine Thumb function 0x08082E8C
+  (already declared in profiles/eu.toml); a cache-filename regex
+  mistook it for a PC because the hash starts with 08. It never
+  appeared in any runtime miss log. Drop it permanently from ABFP
+  seed lists. PR #23's exclusion was correct.
 - OPEN NOTE — jump-table region [0x080B64D4, 0x080B65A2]: the 3
   candidate PCs are declared as [[extra_func]] (USA game.toml
   jump-table-cluster precedent, e.g. 0x08068D78/94/A6,
@@ -1606,9 +1607,9 @@ close-out restores the row with its final Ready-for-merge state.
 - EU rollup — VERIFIED NO-OP, nothing landed. The rollup's 248
   EU (ABFX) PCs vs profiles/eu.toml on current main (247
   entries, PR #23, since merged): audit minus eu.toml =
-  {0x08B18EC3} exactly — the outlier already excluded by the EU
-  round's open note (outside the 4 MB ROM, mirror alias, needs
-  Gemini to confirm); eu.toml minus audit = empty.
+  {0x08B18EC3} exactly — since resolved 2026-12-04 as a false
+  positive (cache-filename hash for 0x08082E8C, PR #31); eu.toml
+  minus audit = empty.
 - CLI-V044-01 (Low) — CLASSIFIED TO DOTS, no fix. Verified live
   on current main: in scripts/setup-linux.sh's argument loop,
   --region/--rom/--language are handled in space form only;
@@ -1681,3 +1682,13 @@ Package verdict PASS across USA, JP, EU on the published v0.4.5 release (Linux Z
 - 62 EU en miss PCs: all 62 already in profiles/eu.toml (247 entries, PR #23). 0 new.
 - UPD-V045-01 (Low) classified to Dots: headless --check-update with no DISPLAY/zenity — scripts/omni-update.py dialog() (~line 198) falls to the else branch and returns False silently when ask=True, so the update-available prompt is swallowed and the check exits 0. Fix direction: print the notice to stdout/stderr in the no-GUI-backend branch even when ask=True. Omni/launcher territory; not fixed here.
 - Verified PASS, no action: updater prompt exact (v0.4.4 -> v0.4.5), 5.1 Controls live (F1 menu, custom keybinds.ini [pad1], Reset restores all 10 defaults), USA cold-cache FULLY_STATIC 0/0, binary shrink 67.79 -> 46.88 MB (PR #20), EU locale switch byte-exact except 0x7FFF, JP 110-PC seeding verified live (overworld 74 -> 42, battle 186 -> 63, 0 failed heals).
+
+## v0.4.5 Level-up Controls and EU/JP QA package round (Muse, 2026-12-04)
+
+Package verdict PASS (0 new regressions on published v0.4.5). Claimed on the board first (commit 2d3fc865), fix shipped as PR #31 (branch `muse/bof1r-v045-lvl-eu-jp`, head e001e91d), board row marked Ready for merge. One file changed: profiles/eu.toml (+1 [[extra_func]] entry + header comment correction).
+
+- EU: landed 1 new cold-cache PC — 0x0808240A (battle flee-exit; RIGHT+A fled cleanly to overworld in 2 tries, 106 cold misses, 0 failed heals). Verified absent from eu.toml on current main before landing. File now 248 entries, TOML-validated, unique, all thumb, all inside the 4 MB ROM, sorted ascending. 0x08082E8C confirmed already declared.
+- JP: 0 new. The package's 9 "new" ABFJ flee PCs (0x0803FEAC, 0x0804001C, 0x080400DC, 0x0804014A, 0x080401C4, 0x080401CC, 0x0804020C, 0x0804095C, 0x08040966) are all already declared in profiles/jp.toml (PR #25 block, 214 entries) — verified against current main; the package's "new vs 10 AM Round 1" claim does not hold against the merged file. Same pattern as the v0.4.5 Stable Release round's 63 "remaining" PCs. The report JSON's 10th flee delta PC (0x0803FEA4) is also already declared.
+- 0x08B18EC3 RESOLVED as a false positive (see the corrected notes in the EU Campaign and CLI Parity round entries above, and the eu.toml header): the 32-bit hex hash of the Stage-2 self-heal cache filename 08082E8C_08B18EC3_t.{c,dll,log} for genuine Thumb function 0x08082E8C. A cache-filename regex in the 1 AM report mistook it for a PC because the hash starts with 08. It never appeared in any runtime miss log (recomp_coverage_ABFP.json, recomp_master_misses_ABFP.toml.frag, session logs). Drop it permanently from ABFP seed lists. PR #23's exclusion was correct.
+- Verified PASS, no action: USA level-up LV 1 -> LV 2 (HP +7, Str +2, Vig +2, Agi +1, Wis +2; FULLY_STATIC, 0 ABFE misses, 0 interpreted insns), 5.1 controls persistence (custom keybinds.ini [pad1] survives close + relaunch; Reset restores a=1, b=2).
+- Outstanding coverage: Gemini's next EU run for live cold-cache 0-miss confirmation of 0x0808240A (no EU ROM on this VM). JP flee-to-overworld itself unconfirmed by the package (RNG failed 4x, Ryu wiped out, clean exit to Drogen Dragon Shrine) — Gemini coverage, not a code item. No local build this round (data-only profile change).
