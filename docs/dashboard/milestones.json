@@ -98,6 +98,14 @@
       "version": "v0.4.2 (partial)"
     },
     {
+      "detail": "Add a top-right language selector to Omni. Change visible launcher text immediately, remember the choice across launches, and test Windows, Linux and macOS. Changing launcher language must not require a rebuild or change the installed game profile.",
+      "id": "7.1",
+      "progress": 0,
+      "status": "planned",
+      "title": "Launcher language selector",
+      "version": null
+    },
+    {
       "detail": "EN/FR/DE/JP selector and localized menu on main. Full regional playthroughs remain open. Cross-variant language support and new packs are tracked separately below.",
       "id": "8",
       "progress": 60,
@@ -106,7 +114,7 @@
       "version": null
     },
     {
-      "detail": "Extract and map official text, fonts and localized game art from each supported ROM. Run English, French, German and Japanese on any USA, EU or JP build, without switching gameplay profile or save slot. Verify all 12 combinations.",
+      "detail": "Make English, French, German and Japanese available on every existing USA, EU and JP build as runtime language assets. Extract the native text, fonts and localized UI/art from supported source ROMs without compiling those ROMs. Installing or switching language assets must not rebuild the game or change its gameplay profile or saves; a restart is acceptable if needed. Verify all 12 game/locale pairings.",
       "id": "8.1",
       "progress": 0,
       "status": "planned",
@@ -182,5 +190,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T14:43:56.601Z"
+  "updatedAt": "2026-12-04T14:56:15.829Z"
 }
