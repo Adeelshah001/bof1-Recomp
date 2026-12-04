@@ -200,7 +200,7 @@
     },
     {
       "title": "Recomp Menu: Quit Game",
-      "detail": "Ready for merge: PR #40 (branch muse/bof1r-task15-quit-game). Localized Quit Game row + confirmation page as framework patch gbarecomp-bof1r-quit-game + registration lines. Verified on current main: fb2 A/B 0 px on all 15 captures, FULLY_STATIC 0/0, baseline counters exact; windowed rig title + gameplay quits exit 0, Escape cancel pixel-exact, SRAM .sav sha256 identical before/after; MinGW syntax clean. Outstanding: Gemini real-Windows quit test (keyboard + controller) post-merge.",
+      "detail": "Ready for merge: PR #40 (branch muse/bof1r-task15-quit-game, head 232b0ba6). Localized Quit Game row + confirmation page as framework patch gbarecomp-bof1r-quit-game + registration lines. Confirmation is now a selectable Yes/No choice (default No): arrows/D-pad move the highlight, A/Return chooses; Yes quits via the clean-exit path, No returns to the menu. Localized EN/FR/DE/JP. Verified: patch applies cleanly in the registered 14-patch order; fb2 A/B 0 px on all 15 captures, FULLY_STATIC 0/0, baseline counters exact; windowed rig — highlight move confined to the Yes/No rows (35,392 px), choose-No pixel-exact with the process alive, Yes exit 0 from title and gameplay, SRAM sha256 identical around the gameplay quit; MinGW syntax clean. Outstanding: Gemini real-Windows quit test (keyboard + controller) post-merge.",
       "progress": 90,
       "id": "15",
       "status": "active"
@@ -262,5 +262,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T22:14:17.000Z"
+  "updatedAt": "2026-12-04T22:31:20.000Z"
 }
