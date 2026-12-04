@@ -31,6 +31,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Exercise the ROM-free setup retry cache
+        if: matrix.platform == 'linux'
+        run: python3 scripts/check-cache-codegen.py
       - name: Install Windows cross compiler
         if: matrix.platform == 'windows'
         run: |

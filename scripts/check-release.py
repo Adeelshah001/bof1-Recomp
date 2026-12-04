@@ -82,6 +82,7 @@ for supplied in (arg for arg in sys.argv[1:] if arg != "--require-bundled-improv
             assert stream.read(4).startswith(magic)
         required = {
             "scripts/prepare-region.py", "scripts/prepare-assets.py", "scripts/omni-catalog.py", "scripts/omni-update.py",
+            "scripts/cache-codegen.py",
             "profiles/eu.toml", "profiles/jp.toml", "preparation/open-gba-bios.bin",
             "preparation/open_bios.reference.toml",
         }
