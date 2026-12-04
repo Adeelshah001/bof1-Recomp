@@ -209,8 +209,8 @@ inline long long VersionNumber(const std::string& text) {
         }
         parts[part] = value;
         ++groups;
-        if (i < text.size() && text[i] == '.') ++i;
-        else break;
+        if (i == text.size() || text[i] != '.') break;
+        if (++i == text.size()) return -1;
     }
     if (groups == 0) return -1;
     // A preview/prerelease suffix (v0.0-omni-preview, v0.4-rc1) is not
@@ -854,14 +854,6 @@ inline int ApplyUpdate(const fs::path& root, const fs::path& stage, long long ga
 // exit instead of starting the game.
 inline bool RunStartupCheck(const fs::path& install, const fs::path& exe_file) {
     if (EnvSet("BOF1R_NO_UPDATE_CHECK")) return false;
-    // A previous update's helper copy is stale once the game is
-    // running again; drop it so it never accumulates in
-    // LocalBuild/update. The running executable is BOF1R.exe, never
-    // the helper, so this is always safe here; a failure is ignored.
-    {
-        std::error_code stale_ec;
-        fs::remove(install / "LocalBuild" / "update" / "BOF1R-update.exe", stale_ec);
-    }
     std::error_code private_marker_error;
     if (fs::is_regular_file(install / "preparation/private-rom-only", private_marker_error)) return false;
     std::string current = InstalledVersion(install);

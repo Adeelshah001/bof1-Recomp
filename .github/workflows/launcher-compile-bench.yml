@@ -23,6 +23,8 @@ on:
       - 'scripts/check-host-build.py'
       - 'scripts/compile-guest.py'
       - 'scripts/check-compact-codegen.py'
+      - 'scripts/check-controller-config.py'
+      - 'patches/gbarecomp-bof1r-input-remap.patch'
       - 'scripts/check-windows-build-cancel.ps1'
 
 permissions:
@@ -163,6 +165,13 @@ jobs:
             "-DGBARECOMP_ROOT=$prep/gbarecomp", "-DCMAKE_MAKE_PROGRAM=$prep/ninja.exe",
             "-DCMAKE_C_COMPILER=$compiler/gcc.exe", "-DCMAKE_CXX_COMPILER=$compiler/g++.exe",
             "-DCMAKE_RC_COMPILER:FILEPATH=$resourceCompiler", '-DCMAKE_EXE_LINKER_FLAGS=-static')
+
+      - name: Verify controller settings persistence with the packaged compiler
+        shell: pwsh
+        run: |
+          $install = Join-Path $env:BOF1R_BENCH_ROOT 'unpacked with spaces/Breath of Fire Recomp'
+          $env:CXX = Join-Path $install 'overlay_toolchain/mingw64/bin/g++.exe'
+          & (Join-Path $install 'preparation/python/python.exe') scripts/check-controller-config.py (Join-Path $install 'preparation/gbarecomp')
 
       - name: Verify stock vs compact guest runtime on Windows for USA, EU and JP
         if: env.BOF1R_BENCH_COMPACT == '1'

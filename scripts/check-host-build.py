@@ -188,6 +188,11 @@ def main():
     work = args.work.resolve()
     work.mkdir(parents=True, exist_ok=False)
     system = platform.system()
+    if system == "Linux":
+        probe = work / "legacy-updater-preview"
+        run(os.environ.get("CXX", "c++"), "-std=c++20", "-I", str(ROOT / "src"),
+            str(ROOT / "tests/fixtures/legacy-updater-preview.cpp"), "-o", str(probe))
+        run(str(probe), str(work / "legacy-updater-fixtures"))
     machine = platform.machine()
     if system not in ("Darwin", "Linux") or (args.expected_arch and machine != args.expected_arch):
         ap.error(f"unexpected native host: {system} {machine} (expected {args.expected_arch})")
@@ -195,6 +200,7 @@ def main():
     install = stage_package(work, args.cache.resolve(), port)
     prep = install / "preparation"
     framework = prep / "gbarecomp"
+    run(sys.executable, str(ROOT / "scripts/check-controller-config.py"), str(framework))
     compiler_build = work / "recompiler"
     jobs = str(min(4, os.cpu_count() or 1))
     run("cmake", "-S", str(framework), "-B", str(compiler_build), "-G", "Ninja",

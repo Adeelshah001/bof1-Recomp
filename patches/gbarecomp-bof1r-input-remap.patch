@@ -195,10 +195,25 @@ index 5be2117..2164daf 100644
          for (auto label : strings) {
              if (label.size() > Menu::width / 8 - 2) return false;
 diff --git a/src/runtime/host_window.cpp b/src/runtime/host_window.cpp
-index 9c14ece..2bdd5a1 100644
+index 9c14ece..5ab8d70 100644
 --- a/src/runtime/host_window.cpp
 +++ b/src/runtime/host_window.cpp
-@@ -137,6 +137,15 @@ bool assist_pad_down(SDL_GameController* controller, int binding) {
+@@ -7,11 +7,14 @@
+ #include <array>
+ #include <atomic>
+ #include <cctype>
++#include <charconv>
++#include <chrono>
+ #include <cmath>
+ #include <cstdint>
+ #include <cstdio>
+ #include <cstdlib>
+ #include <cstring>
++#include <filesystem>
+ #include <fstream>
+ #include <memory>
+ #include <string>
+@@ -137,6 +140,21 @@ bool assist_pad_down(SDL_GameController* controller, int binding) {
      return false;
  }
  
@@ -211,10 +226,16 @@ index 9c14ece..2bdd5a1 100644
 +    return binding >= 100 && binding < 100 + SDL_CONTROLLER_AXIS_MAX * 2;
 +}
 +
++bool parse_pad_bind(const char* text, int& binding) {
++    const char* end = text + std::strlen(text);
++    const auto result = std::from_chars(text, end, binding);
++    return result.ec == std::errc{} && result.ptr == end && pad_bind_valid(binding);
++}
++
  // ── MC-WS-002 present-cadence ring ───────────────────────────────────────
  // Opt-in ring recording EVERY SDL_RenderPresent from window open: wall time
  // blocked inside the call, entry-to-entry gap, and the DWM composition refresh
-@@ -508,6 +517,13 @@ struct Backend {
+@@ -508,6 +526,13 @@ struct Backend {
          assist_pad_axis(SDL_CONTROLLER_AXIS_TRIGGERLEFT, true),
          assist_pad_axis(SDL_CONTROLLER_AXIS_TRIGGERRIGHT, true),
      };
@@ -228,7 +249,7 @@ index 9c14ece..2bdd5a1 100644
      bool         assist_tools = true;
      int          assist_fast_forward_multiplier = 4;
      bool         assist_rewind_was_down = false;
-@@ -604,6 +620,7 @@ bool open_game_controller(Backend* b, int device_index) {
+@@ -604,6 +629,7 @@ bool open_game_controller(Backend* b, int device_index) {
      SDL_GameController* controller = SDL_GameControllerOpen(device_index);
      if (!controller) return false;
      b->controller = controller;
@@ -236,7 +257,7 @@ index 9c14ece..2bdd5a1 100644
      SDL_Joystick* joystick = SDL_GameControllerGetJoystick(controller);
      b->controller_id = joystick ? SDL_JoystickInstanceID(joystick) : -1;
      b->bof_menu.l2 = SDL_GameControllerGetAxis(b->controller,
-@@ -1211,6 +1228,21 @@ const SDL_Scancode kDefaultBinds[10] = {
+@@ -1211,6 +1237,21 @@ const SDL_Scancode kDefaultBinds[10] = {
      SDL_SCANCODE_C,       // L
  };
  
@@ -258,44 +279,67 @@ index 9c14ece..2bdd5a1 100644
  // keybinds.ini [player1] key name -> GBA KEYINPUT bit. x/y/l2/r2/l3/r3 from
  // the generic 16-slot format are ignored (no GBA equivalent).
  const struct { const char* name; int bit; } kBindKeys[] = {
-@@ -1219,6 +1251,36 @@ const struct { const char* name; int bit; } kBindKeys[] = {
+@@ -1219,6 +1260,59 @@ const struct { const char* name; int bit; } kBindKeys[] = {
      { "r", 8 }, { "l", 9 },
  };
  
-+// Persist [pad1] guest gamepad bindings in keybinds.ini, preserving every
-+// other section (modelled on save_touch_config).
-+void save_pad_binds(const Backend* b) {
-+    if (b->input_config_dir.empty()) return;
-+    const std::string path = b->input_config_dir + "/keybinds.ini";
-+    std::vector<std::string> kept;
-+    {
-+        std::ifstream f(path);
++// Preserve other sections and never truncate the player's live file.
++bool save_pad_binds(const Backend* b) {
++    namespace fs = std::filesystem;
++    if (b->input_config_dir.empty()) return false;
++    const auto path = fs::path(b->input_config_dir) / "keybinds.ini";
++    std::error_code ec;
++    const auto status = fs::symlink_status(path, ec);
++    if (ec && ec != std::errc::no_such_file_or_directory) return false;
++    std::string body;
++    const char* newline = "\n";
++    if (fs::exists(status)) {
++        if (!fs::is_regular_file(status)) return false;
++        std::ifstream input(path, std::ios::binary);
++        if (!input) return false;
 +        std::string line;
-+        bool in_section = false;
-+        while (std::getline(f, line)) {
-+            while (!line.empty() && line.back() == '\r') line.pop_back();
-+            const size_t s = line.find_first_not_of(" \t");
-+            const bool header = s != std::string::npos && line[s] == '[';
-+            if (header)
-+                in_section = line.compare(s, 6, "[pad1]") == 0;
-+            if (in_section) continue;
-+            kept.push_back(line);
++        bool in_pad = false, first = true;
++        while (std::getline(input, line)) {
++            if (first && !line.empty() && line.back() == '\r') newline = "\r\n";
++            first = false;
++            const auto begin = line.find_first_not_of(" \t");
++            if (begin != std::string::npos && line[begin] == '[')
++                in_pad = SDL_strncasecmp(line.c_str() + begin, "[pad1]", 6) == 0;
++            if (in_pad) continue;
++            body += line;
++            if (!input.eof()) body += '\n';
 +        }
++        if (input.bad() || !input.eof()) return false;
 +    }
-+    while (!kept.empty() && kept.back().empty()) kept.pop_back();
-+    std::ofstream f(path, std::ios::trunc);
-+    if (!f) return;
-+    for (const auto& l : kept) f << l << "\n";
-+    if (!kept.empty()) f << "\n";
-+    f << "[pad1]\n";
++    if (!body.empty() && body.back() != '\n') body += newline;
++    body += "[pad1]";
++    body += newline;
 +    for (const auto& bk : kBindKeys)
-+        f << bk.name << " = " << b->pad_bind[bk.bit] << "\n";
++        body += std::string(bk.name) + " = " + std::to_string(b->pad_bind[bk.bit]) + newline;
++
++    auto staged = path;
++    staged += ".tmp-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
++#ifdef _WIN32
++    std::FILE* output = _wfopen(staged.c_str(), L"wbx");
++#else
++    std::FILE* output = std::fopen(staged.c_str(), "wbx");
++#endif
++    if (!output) return false;
++    const bool wrote = std::fwrite(body.data(), 1, body.size(), output) == body.size();
++    const bool closed = std::fclose(output) == 0;
++    if (!wrote || !closed) return false;
++#ifdef _WIN32
++    return MoveFileExW(staged.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0;
++#else
++    fs::rename(staged, path, ec);
++    return !ec;
++#endif
 +}
 +
  // config.ini [KeyMap] key names, in HostHotkey order, with the same defaults
  // recomp-ui's hotkey panel displays for the GBA catalog.
  const char* const kHotkeyNames[HK_COUNT] = {
-@@ -1836,6 +1898,12 @@ bool HostWindow::open(int scale, int base_w, int base_h, const char* title,
+@@ -1836,6 +1930,12 @@ bool HostWindow::open(int scale, int base_w, int base_h, const char* title,
          // request them before initializing the controller subsystem.
          SDL_SetHintWithPriority("SDL_JOYSTICK_HIDAPI_PS5_RUMBLE", "1",
                                  SDL_HINT_DEFAULT);
@@ -308,7 +352,7 @@ index 9c14ece..2bdd5a1 100644
          if (SDL_InitSubSystem(controller_flags) != 0) {
              std::fprintf(stderr,
                           "host_window: SDL controller/sensor init failed: %s\n",
-@@ -1881,6 +1949,7 @@ bool HostWindow::open(int scale, int base_w, int base_h, const char* title,
+@@ -1881,6 +1981,7 @@ bool HostWindow::open(int scale, int base_w, int base_h, const char* title,
      SDL_SetHint(SDL_HINT_ANDROID_BLOCK_ON_PAUSE, "0");
  #endif
      std::memcpy(b->bind_sc, kDefaultBinds, sizeof(kDefaultBinds));
@@ -316,7 +360,7 @@ index 9c14ece..2bdd5a1 100644
      for (int h = 0; h < HK_COUNT; ++h)
          b->hotkeys[h] = parse_hotkey(kHotkeyDefaults[h]);
      // Linear vs nearest scaling is a texture-creation-time hint.
-@@ -2877,6 +2946,7 @@ void HostWindow::load_input_config(const char* dir,
+@@ -2877,6 +2978,7 @@ void HostWindow::load_input_config(const char* dir,
      b->assist_tools = assist_tools_default;
      b->assist_fast_forward_multiplier = std::clamp(
          fast_forward_multiplier_default, 2, 10);
@@ -324,7 +368,7 @@ index 9c14ece..2bdd5a1 100644
      const std::string base = std::string(dir) + "/";
  
      // keybinds.ini [player1] (recomp-ui generic format, scancode names).
-@@ -2890,6 +2960,18 @@ void HostWindow::load_input_config(const char* dir,
+@@ -2890,6 +2992,18 @@ void HostWindow::load_input_config(const char* dir,
          }
      });
  
@@ -334,8 +378,8 @@ index 9c14ece..2bdd5a1 100644
 +                     [b](const char* key, const char* val) {
 +        for (const auto& bk : kBindKeys) {
 +            if (SDL_strcasecmp(key, bk.name) != 0) continue;
-+            const int v = std::atoi(val);
-+            if (pad_bind_valid(v)) b->pad_bind[bk.bit] = v;
++            int v = 0;
++            if (parse_pad_bind(val, v)) b->pad_bind[bk.bit] = v;
 +            return;
 +        }
 +    });
@@ -343,7 +387,7 @@ index 9c14ece..2bdd5a1 100644
      // config.ini [KeyMap] (keycode names with Ctrl+/Alt+/Shift+ prefixes).
      ini_scan_section((base + "config.ini").c_str(), "KeyMap",
                       [b](const char* key, const char* val) {
-@@ -3305,6 +3387,23 @@ bool HostWindow::bof1r_menu_open() const {
+@@ -3305,6 +3419,23 @@ bool HostWindow::bof1r_menu_open() const {
  bool HostWindow::bof1r_menu_fast_forward() const {
      return open_ && impl_ && static_cast<const Backend*>(impl_)->bof_menu.fast;
  }
@@ -356,18 +400,18 @@ index 9c14ece..2bdd5a1 100644
 +    if (!pad_bind_valid(binding)) return;
 +    auto* b = static_cast<Backend*>(impl_);
 +    b->pad_bind[bit] = binding;
-+    save_pad_binds(b);
++    if (!save_pad_binds(b)) std::fprintf(stderr, "Could not save controller bindings; existing settings were kept.\n");
 +}
 +void HostWindow::bof1r_reset_pad_binds() {
 +    if (!open_ || !impl_) return;
 +    auto* b = static_cast<Backend*>(impl_);
 +    std::memcpy(b->pad_bind, kDefaultPadBinds, sizeof(kDefaultPadBinds));
-+    save_pad_binds(b);
++    if (!save_pad_binds(b)) std::fprintf(stderr, "Could not save controller bindings; existing settings were kept.\n");
 +}
  
  void play_bof1r_menu_cue(Backend* b, int index) {
      if (!b->audio_dev || !b->bof_menu_audio_enabled || b->bof_menu_cues[index].empty()) return;
-@@ -3332,11 +3431,20 @@ HostWindow::Events HostWindow::pump() {
+@@ -3332,11 +3463,20 @@ HostWindow::Events HostWindow::pump() {
      Events ev{};
      if (!open_) { ev.quit = true; return ev; }
      auto* b = static_cast<Backend*>(impl_);
@@ -388,7 +432,7 @@ index 9c14ece..2bdd5a1 100644
          if (menu.rom) {
              if (e.type == SDL_WINDOWEVENT && e.window.windowID == SDL_GetWindowID(b->window)) {
                  if (e.window.event == SDL_WINDOWEVENT_FOCUS_LOST) menu.focused = false;
-@@ -3355,6 +3463,8 @@ HostWindow::Events HostWindow::pump() {
+@@ -3355,6 +3495,8 @@ HostWindow::Events HostWindow::pump() {
                      if (menu.focused && (SDL_GetWindowFlags(b->window) & SDL_WINDOW_SHOWN)) {
                          menu.open = !menu.open;
                          menu.language_page = false;
@@ -397,7 +441,7 @@ index 9c14ece..2bdd5a1 100644
                          bof_menu_engaged = true;
                      }
                  }
-@@ -3369,16 +3479,78 @@ HostWindow::Events HostWindow::pump() {
+@@ -3369,16 +3511,78 @@ HostWindow::Events HostWindow::pump() {
                      (SDL_GetWindowFlags(b->window) & SDL_WINDOW_SHOWN)) {
                      menu.open = !menu.open;
                      menu.language_page = false;
@@ -477,7 +521,7 @@ index 9c14ece..2bdd5a1 100644
                          const bool confirm = key == SDL_SCANCODE_RETURN || key == SDL_SCANCODE_SPACE ||
                                               pad == SDL_CONTROLLER_BUTTON_A;
                          if (key == SDL_SCANCODE_ESCAPE || pad == SDL_CONTROLLER_BUTTON_B ||
-@@ -3402,8 +3574,16 @@ HostWindow::Events HostWindow::pump() {
+@@ -3402,8 +3606,16 @@ HostWindow::Events HostWindow::pump() {
                               pad == SDL_CONTROLLER_BUTTON_DPAD_DOWN) {
                          const bool up = key == SDL_SCANCODE_UP || pad == SDL_CONTROLLER_BUTTON_DPAD_UP;
                          const int first = menu.region == 0 ? 0 : 1;
@@ -496,7 +540,7 @@ index 9c14ece..2bdd5a1 100644
                          play_bof1r_menu_cue(b, 0);
                      }
                      else {
-@@ -3411,6 +3591,16 @@ HostWindow::Events HostWindow::pump() {
+@@ -3411,6 +3623,16 @@ HostWindow::Events HostWindow::pump() {
                                              pad == SDL_CONTROLLER_BUTTON_A;
                          const bool left = key == SDL_SCANCODE_LEFT || pad == SDL_CONTROLLER_BUTTON_DPAD_LEFT;
                          const bool right = key == SDL_SCANCODE_RIGHT || pad == SDL_CONTROLLER_BUTTON_DPAD_RIGHT;
@@ -513,7 +557,7 @@ index 9c14ece..2bdd5a1 100644
                          if (menu.row == 3) {
                              if (accept) {
                                  ev.bof1r_check_update = true;
-@@ -3496,6 +3686,14 @@ HostWindow::Events HostWindow::pump() {
+@@ -3496,6 +3718,14 @@ HostWindow::Events HostWindow::pump() {
              ev.quit = true;
          } else if (e.type == SDL_CONTROLLERDEVICEADDED) {
              if (!b->controller) open_game_controller(b, e.cdevice.which);
@@ -528,7 +572,7 @@ index 9c14ece..2bdd5a1 100644
          } else if (e.type == SDL_CONTROLLERDEVICEREMOVED) {
              if (b->controller &&
                  e.cdevice.which == b->controller_id) {
-@@ -3692,28 +3890,35 @@ HostWindow::Events HostWindow::pump() {
+@@ -3692,28 +3922,35 @@ HostWindow::Events HostWindow::pump() {
              keys &= static_cast<uint16_t>(~(1u << bit));
      }
  
@@ -584,7 +628,7 @@ index 9c14ece..2bdd5a1 100644
          }
      }
      if (b->touch_controls) {
-@@ -3800,9 +4005,15 @@ HostWindow::Events HostWindow::pump() {
+@@ -3800,9 +4037,15 @@ HostWindow::Events HostWindow::pump() {
      // Assist gate, which lets its in-game menu enable or disable these actions
      // immediately without HostWindow carrying a stale copy of that live state.
      const SDL_Scancode fast_sc = b->assist_key[1];
@@ -603,7 +647,7 @@ index 9c14ece..2bdd5a1 100644
  
      const SDL_Scancode rewind_sc = b->assist_key[0];
      const bool rewind_down =
-@@ -3889,6 +4100,9 @@ void HostWindow::configure_bof1r_menu(const std::uint8_t*, std::size_t, int, boo
+@@ -3889,6 +4132,9 @@ void HostWindow::configure_bof1r_menu(const std::uint8_t*, std::size_t, int, boo
  void HostWindow::set_bof1r_language(int) {}
  bool HostWindow::bof1r_menu_open() const { return false; }
  bool HostWindow::bof1r_menu_fast_forward() const { return false; }
