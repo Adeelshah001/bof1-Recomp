@@ -79,7 +79,7 @@
       "progress": 100,
       "status": "complete",
       "title": "Controller remapping",
-      "version": null
+      "version": "v0.4.5"
     },
     {
       "detail": "Universal ROM-only package shipped in v0.4.1. Mac gameplay and Finder/controller/audio QA remain pending and are not required to stage otherwise ready changes.",
@@ -90,7 +90,7 @@
       "version": "v0.4.1"
     },
     {
-      "detail": "v0.4.4 is the latest stable release. The launcher fix passed bundled native Windows code-generation and Retry checks. All three packages are published; the downloaded Windows ZIP contains the exact validated fix. Full gameplay QA follows.",
+      "detail": "v0.4.5 is the latest stable release. v0.4.4 was the previous hotfix. The launcher fix passed bundled native Windows code-generation and Retry checks. All three packages are published; the downloaded Windows ZIP contains the exact validated fix. Full gameplay QA follows.",
       "id": "7",
       "progress": 70,
       "status": "active",
@@ -139,17 +139,18 @@
     },
     {
       "title": "Faster launcher installation",
-      "detail": "Merged in PR #21. Fresh USA Windows test reached a responsive game in 6m 10s, down from 10m 25s on #18; compile 5m 26s vs 13m 02s on v0.4.4. Combined Windows/Linux/macOS CI, release ZIP preflight, and real Japanese ROM replay passed. Stable assets not published yet.",
-      "progress": 90,
+      "detail": "Merged in PR #21. Fresh USA Windows test reached a responsive game in 6m 10s, down from 10m 25s on #18; compile 5m 26s vs 13m 02s on v0.4.4. Combined Windows/Linux/macOS CI, release ZIP preflight, and real Japanese ROM replay passed. Published in v0.4.5. All three public ZIPs and SHA-256 checksums verified.",
+      "progress": 100,
       "id": "11",
-      "status": "active"
+      "status": "complete",
+      "version": "v0.4.5"
     },
     {
       "title": "Smaller Windows release and install",
-      "detail": "Reserved for Astra. Start only after the launcher fix (#11). Measure the Windows release ZIP and installed footprint separately. Investigate duplicate ~406 MiB MinGW trees, generated C++, build outputs and staged copies. Preserve Retry, updates, runtime code generation, ROMs and saves.",
+      "detail": "Astra is investigating now that v0.4.5 shipped. Measure the Windows release ZIP and installed footprint separately. Investigate duplicate ~406 MiB MinGW trees, generated C++, build outputs and staged copies. Preserve Retry, updates, runtime code generation, ROMs and saves.",
       "progress": 0,
       "id": "12",
-      "status": "planned"
+      "status": "active"
     },
     {
       "title": "Whole-game performance pass",
@@ -181,5 +182,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T13:39:29.369Z"
+  "updatedAt": "2026-12-04T13:42:25.594Z"
 }
