@@ -48,9 +48,11 @@ with patch.object(cached_generate.__globals__["subprocess"], "run", generate):
     times = {p.name: p.stat().st_mtime_ns for p in out.iterdir()}
     rom()
     assert len(calls) == 1 and times == {p.name: p.stat().st_mtime_ns for p in out.iterdir()}
-    (out / "shard.cpp").write_bytes(b"wrong")  # same length as the original
+    shard = out / "recompiled_001.cpp"
+    before = shard.read_bytes()
+    shard.write_bytes(b"!" * len(before))  # same size as the original
     rom()
-    assert len(calls) == 2 and (out / "shard.cpp").read_bytes() == b"shard"
+    assert len(calls) == 2 and shard.read_bytes() == before
     for changed in (source, config, tool, runtime):
         changed.write_bytes(b"changed")
         rom()
