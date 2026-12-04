@@ -9,6 +9,7 @@ on:
       - 'patches/**'
       - 'profiles/**'
       - 'scripts/**'
+      - 'tests/fixtures/jp-a0-scope.cpp'
       - 'src/**'
       - 'start_bof1r_recomp.ps1'
   workflow_dispatch:
@@ -57,6 +58,9 @@ jobs:
           python3 scripts/package-release.py "$PORT" "${args[@]}" --version v0.0-omni-preview \
             --output "$RUNNER_TEMP/dist" --cache "$RUNNER_TEMP/cache"
           python3 scripts/check-release.py "$RUNNER_TEMP"/dist/*.zip
+          if [[ "$PORT" == linux ]]; then
+            python3 scripts/check-jp-a0.py "$RUNNER_TEMP"/dist/*.zip "$RUNNER_TEMP/jp-a0-guard"
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: Omni-preview-${{ matrix.platform }}

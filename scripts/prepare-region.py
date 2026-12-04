@@ -48,6 +48,16 @@ RECRUITMENT_ROWS = (
      "00a3049f4d64011bfe4dc50a0216eda1d1b62d63fd9146bffd05a2c15159bc13"),
 )
 
+# The JP A0 donor stays out of the prepared ROM: raw event readers still
+# use the original 96 bytes. The runtime scopes the companion to A0 only.
+JP_A0_PALETTE = "omni-jp-a0.palette"
+JP_A0_GROUP = (
+    0x1A1E7C, 0x1A0160, 96,
+    '53c8e300e98e09daa5317526254ddc4b620090a7eb667f34d7547ba7ce237cd3',
+    'af16c78131cec0b1f92a5362e77887c9a26afd7728510b138a01b99a4dae9760',
+)
+
+
 # Each regional selector reads the same 3 phases × 14 offer slots.
 FLEA_MARKET = (
     0x100E74, {'eu': 0x188B88, 'jp': 0x101C60}, 84,
@@ -247,15 +257,20 @@ def project_ips_group(group, donor_offset, records):
     return result
 
 
-def apply_verified_group(output, group, records, label):
+def verified_group(rom, group, records, label):
     donor, target, size, stock_hash, improved_hash = group
-    data = output[target:target + size]
+    data = rom[target:target + size]
     if hashlib.sha256(data).hexdigest() != stock_hash:
         raise ValueError(f'Unexpected regional {label} layout.')
     updated = project_ips_group(data, donor, records)
     if hashlib.sha256(updated).hexdigest() != improved_hash:
         raise ValueError(f'Could not reconstruct the verified Improved 2.2 {label}.')
-    output[target:target + size] = updated
+    return updated
+
+
+def apply_verified_group(output, group, records, label):
+    _, target, size, *_ = group
+    output[target:target + size] = verified_group(output, group, records, label)
 
 
 def restore_improved_groups(output, region, patch_path):
@@ -272,6 +287,11 @@ def restore_improved_groups(output, region, patch_path):
     donor, targets, size, stock_hash, improved_hash = FLEA_MARKET
     apply_verified_group(output, (donor, targets[region], size, stock_hash, improved_hash),
                          records, 'flea-market offers')
+    if region == 'jp':
+        try:
+            return verified_group(output, JP_A0_GROUP, records, 'A0 palette')
+        except ValueError:
+            print('Using original Japanese A0 colors: no verified palette.', file=sys.stderr)
 
 
 def write_verified(target, output):
@@ -280,7 +300,7 @@ def write_verified(target, output):
         with target.open('xb') as stream:
             stream.write(output)
     except FileExistsError:
-        if target.is_symlink() or target.stat().st_size != SIZE or target.read_bytes() != output:
+        if target.is_symlink() or target.stat().st_size != len(output) or target.read_bytes() != output:
             raise ValueError(f'Existing {target.name} does not match this build. It was not changed.')
 
 
@@ -298,10 +318,15 @@ def prepare(region, stock, target, patch_path=None):
                              else 'improved-2.2.bofpatch')
     if not patch_path.is_file():
         raise ValueError('The bundled Improved 2.2 patch is missing. Extract the complete release ZIP.')
-    restore_improved_groups(output, region, patch_path)
+    palette = restore_improved_groups(output, region, patch_path)
     if hashlib.sha1(output).hexdigest() != EXPECTED[region]:
         raise ValueError('Unexpected regional Improved 2.2 patch result.')
     write_verified(target, output)
+    if palette is not None:
+        try:
+            write_verified(target.with_name(JP_A0_PALETTE), palette)
+        except (OSError, ValueError):
+            print('Could not save the optional Japanese A0 palette; leaving files intact.', file=sys.stderr)
 
 
 def main():

@@ -1,0 +1,62 @@
+#include "bof1r_jp_a0_palette.h"
+
+#include <cassert>
+
+int main() {
+    using namespace bof1r::jp_a0;
+    std::array<std::uint8_t, 0x8000> iram{};
+    ArmCpuState cpu{};
+    cpu.R[13] = 0x03007000;
+    auto store = [&](unsigned i, std::uint32_t v) {
+        for (unsigned b = 0; b != 4; ++b) iram[0x7000 + i + b] = v >> (8 * b);
+    };
+    auto check = [&](std::uint32_t address, bool want) {
+        assert(matches(cpu, address, iram.data()) == want);
+    };
+    cpu.R[15] = 0x000002DC;
+    cpu.cpsr = 0x1F;
+    store(36, 24);
+    store(40, 0x08028D7F);
+    store(88, 0x080285AB);
+    for (unsigned block : {0u, 32u, 64u}) {
+        cpu.R[0] = source + block;
+        cpu.R[1] = shadow + block;
+        for (unsigned byte = 0; byte < 32; byte += 4) check(source + block + byte, true);
+    }
+    check(source + 96, false);
+    check(source + 65, false);
+    check(source + 60, false);  // a different 32-byte block of the same palette
+    cpu.R[1] += 32;
+    check(source + 64, false);
+    cpu.R[1] -= 32;
+    iram[0x24AB] = 1;
+    check(source + 64, false);
+    iram[0x24AB] = 0;
+    store(36, 8);            // the raw one-bank event loader
+    check(source + 64, false);
+    store(36, 24);
+    store(40, 0x08028DA3);   // mirror copy, not initial palette load
+    check(source + 64, false);
+    store(40, 0x08028D7F);
+    store(88, 0x08028B01);   // a different decoder caller
+    check(source + 64, false);
+    store(88, 0x080285AB);
+    cpu.R[13] = 0x03007FFC;
+    check(source + 64, false);
+    cpu.R[13] = 0x03007000;
+    cpu.R[15] = 0x08026070;  // ordinary script reading the very same ROM
+    check(source + 64, false);
+
+    cpu.R[15] = 0x080A0032;
+    cpu.cpsr = 0x3F;
+    cpu.R[0] = source;
+    cpu.R[1] = shadow;
+    cpu.R[2] = 24;
+    cpu.R[14] = 0x08028D7F;
+    store(44, 0x080285AB);
+    for (unsigned byte = 0; byte < 96; byte += 4) check(source + byte, true);
+    check(source - 4, false);
+    check(source + 96, false);
+    cpu.R[14] = 0x0802614D;  // raw scripted read through the same BIOS veneer
+    check(source, false);
+}
