@@ -1,5 +1,9 @@
-## Changes since v0.4.3
+## Changes since v0.4.4
 
-- Added controller remapping: open the Recomp Menu, choose Controls, and rebind any game button; the layout is saved between launches and can be reset to defaults.
-- Fixed a first-launch failure that stopped recompilation at 30% after the compiler had already produced valid output. The Retry cache now accepts the compiler’s expected ROM and BIOS symbol maps while still rejecting incomplete output and stray files.
-- Added a native Windows regression check using the bundled compiler with synthetic instructions and the open BIOS, covering both a fresh build and a retry.
+- Faster first-time compilation with the bundled tools on Windows, Linux and macOS. In one clean USA-ROM Windows test, compilation fell from 13m 02s to 5m 26s, and the game window opened in 6m 10s. Timing varies by machine.
+- Windows now shows elapsed compile time and lets you cancel a long build.
+- Recomp Menu → Controls lets you remap gamepad buttons, keep your bindings across launches, and restore defaults. A failed save no longer damages existing bindings.
+- Improved updater retries and platform selection. Preview builds no longer offer to install a stable release over themselves.
+- More of the Japanese early-game route compiles ahead of time, reducing interpreter fallback.
+
+Packages passed Windows, Linux and macOS CI. Physical Mac and controller playtesting is still pending.

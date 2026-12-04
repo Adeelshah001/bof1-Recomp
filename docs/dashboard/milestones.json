@@ -74,10 +74,10 @@
       "version": "v0.4.1"
     },
     {
-      "detail": "Owner: Muse. Dots fixed the menu highlight and controller handover. Targeted SDL checks, Omni preview packaging and macOS verification passed. Held for launcher integration. PR #19: in-game GBA button remapping in the Recomp Menu (Controls page), saved bindings in keybinds.ini [pad1], Reset defaults, no custom glyphs. Verified: fb2 walk A/B 0 px differ on all 15 captures, FULLY_STATIC / 0 misses / 0 interpreted on both builds. Traps handled: left-stick-to-D-pad fallback, positional Switch button labels, ghost-controller handover, blocked_fast_forward latch, host L2/R2 priority. Outstanding: Gemini verifies at least six controllers on real hardware (PS3/PS4/PS5/Xbox 360/One/Series/Switch); keyboard does not count.",
+      "detail": "Merged through PR #21. Controls remaps gamepad buttons and safely preserves bindings and unrelated settings. Menu highlight, virtual controller handover, native Windows locked-file and real Linux relaunch tests passed. Gemini owns physical controller QA.",
       "id": "5.1",
-      "progress": 90,
-      "status": "active",
+      "progress": 100,
+      "status": "complete",
       "title": "Controller remapping",
       "version": null
     },
@@ -139,8 +139,8 @@
     },
     {
       "title": "Faster launcher installation",
-      "detail": "Default launcher candidate PR #20 (aec5291) passed a fresh, ROM-only USA Windows run: 5m 26s compile (v0.4.4: 13m 02s), responsive game window at 6m 10s (#18: 10m 25s), 16 chunks and no reported fallback. Linux real-ROM and Windows/Linux/macOS CI passed. Combined PR #21 integrates #18, #20, #17 and #19; native checks and regional smoke tests pending. No merge or release yet. Gemini tests the published stable release only.",
-      "progress": 80,
+      "detail": "Merged in PR #21. Fresh USA Windows test reached a responsive game in 6m 10s, down from 10m 25s on #18; compile 5m 26s vs 13m 02s on v0.4.4. Combined Windows/Linux/macOS CI, release ZIP preflight, and real Japanese ROM replay passed. Stable assets not published yet.",
+      "progress": 90,
       "id": "11",
       "status": "active"
     },
@@ -181,5 +181,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T13:19:51.775Z"
+  "updatedAt": "2026-12-04T13:39:29.369Z"
 }
