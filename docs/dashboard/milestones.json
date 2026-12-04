@@ -106,10 +106,10 @@
       "version": "v0.4.2 (partial)"
     },
     {
-      "detail": "Add a top-right language selector to Omni. Change visible launcher text immediately, remember the choice across launches, and test Windows, Linux and macOS. Changing launcher language must not require a rebuild or change the installed game profile. Astra Local (Dots) started implementation; platform checks are pending.",
+      "detail": "Use the approved compact Omni startup screen on normal interactive Windows, Linux and macOS launches, with a Play button and a top-right launcher-language selector. Play continues normal setup/launch, using remembered ROM/region under #7.3 if valid. Apply visible label changes immediately after confirmation, and remember the choice. Never force the screen into CLI/headless, in-game language restart or updater flows. Launcher-language changes must not change the ROM, game language, profile or saves or trigger a recompile. Astra Local's language catalog/prototype is available; startup UI implementation and native verification are queued behind #14 and #7.2.",
       "id": "7.1",
       "progress": 0,
-      "status": "active",
+      "status": "planned",
       "title": "Launcher language selector",
       "version": null
     },
@@ -122,7 +122,7 @@
       "version": "v0.4.6 (partial)"
     },
     {
-      "detail": "Remember the last successfully verified ROM and region. On later launches, reuse them without showing the game-version chooser when they are still valid. Prompt if the selection is missing or invalid, or when the player explicitly chooses to change it. Before any language change, explain what will change and offer Confirm or Cancel; Cancel keeps the previous preference. For launcher-text-only changes, state that the ROM, in-game language, saves and compiled game are unchanged. For any existing game-language or region action, show the actual effects, including a restart or rebuild only if required. Reuse the existing game-language behavior: no new language architecture or change to the pending one-click startup decision. Verify repeat launch, invalid input fallback, explicit change, and confirm/cancel on Windows, Linux and macOS. Astra Local (Dots) is preparing the source-only remembered-game prototype. No new launcher UI or native validation yet; language confirmation work and the #7.1 one-click decision remain pending.",
+      "detail": "Remember the last successfully verified ROM and region. On later launches, reuse them without showing the game-version chooser when they are still valid. Prompt if the selection is missing or invalid, or when the player explicitly chooses to change it. Before any language change, explain what will change and offer Confirm or Cancel; Cancel keeps the previous preference. For launcher-text-only changes, state that the ROM, in-game language, saves and compiled game are unchanged. For any existing game-language or region action, show the actual effects, including a restart or rebuild only if required. Reuse the existing game-language behavior: no new game-language architecture; the approved normal interactive startup screen is defined separately in #7.1. Verify repeat launch, invalid input fallback, explicit change, and confirm/cancel on Windows, Linux and macOS. Astra Local (Dots) is preparing the source-only remembered-game prototype. No new launcher UI or native validation yet; language confirmation remains pending.",
       "id": "7.3",
       "progress": 0,
       "status": "active",
@@ -146,11 +146,19 @@
       "version": null
     },
     {
-      "detail": "Create full dialogue, font, HUD and UI packs for up to 14 of the most widely spoken languages. Verify each pack in the actual game on all three variants. Create original project translations for new languages (such as Spanish) using the extracted text, font, HUD and UI system; do not bundle third-party fan patches. Preserve the four official scripts as distinct reference languages.",
+      "detail": "Create full dialogue, font, HUD and UI packs for up to 14 of the most widely spoken languages. Verify each pack in the actual game on all three variants. Create original project translations for new languages (such as Spanish) using the extracted text, font, HUD and UI system; do not bundle third-party fan patches. Preserve the four official scripts as distinct reference languages. Full original translations wait on the complete script inventory and coverage report from #8.3.",
       "id": "8.2",
       "progress": 0,
       "status": "planned",
       "title": "Faithful localization packs",
+      "version": null
+    },
+    {
+      "detail": "Create a reproducible script extractor and inventory from locally supplied, verified USA, Europe and Japan ROMs, without modifying inputs. Include main story, optional events, branching/conditional dialogue, menus and system text, battle messages, and item/spell text. Preserve stable text IDs, region/locale/scene, control codes and placeholders, original line/page boundaries, and font/glyph coverage. Verify extraction and round-trip plus report coverage and gaps for each official locale. Publish tooling and metadata-only reports; do not commit raw game text or ROMs. This is the source inventory for #8.2, not the #8.1 runtime or translation work.",
+      "id": "8.3",
+      "progress": 0,
+      "status": "planned",
+      "title": "Extract the complete original game script",
       "version": null
     },
     {
@@ -237,7 +245,7 @@
       "version": null
     },
     {
-      "detail": "Add one global SNES Palette toggle in the Recomp Menu on USA, EU and JP. Switch live between Improved 2.2's SNES-style colors and the original GBA colors without rebuilding, changing language or ROM profile, touching saves, or disabling other Improved changes. Remember the preference across restarts and region switches. Verify field and battle palettes using real before/after captures.",
+      "detail": "Add one global SNES Palette toggle in the Recomp Menu on supported USA, EU and JP profiles. Switch live between original GBA palette data and verified Improved 2.2 SNES-style replacements; this is not a display filter (#23). Persist the preference across restarts and region switches without rebuilding, changing languages or profiles, touching saves, or disabling other Improved changes. Verify representative shared field, battle and animated palette paths with real before/after captures, not room-by-room play. Unported Japanese palette data remains tracked in #7.2.",
       "id": "20",
       "progress": 0,
       "status": "planned",
@@ -259,8 +267,16 @@
       "status": "planned",
       "title": "Recomp Menu: Fast Forward cycle",
       "version": null
+    },
+    {
+      "detail": "Add a live Display Filter option to the Recomp Menu: Off (default, pixel-sharp) and Scanlines. Evaluate bilinear smoothing as a separate option if feasible. Persist the selection and keep it separate from SNES Palette (#20); it must not change internal render resolution, game palette data or saves. Check representative 4:3, widescreen and fullscreen views, with text readability and before/after visuals on Windows, Linux and macOS.",
+      "id": "23",
+      "progress": 0,
+      "status": "planned",
+      "title": "Recomp Menu: display filter",
+      "version": null
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T22:31:20.000Z"
+  "updatedAt": "2026-12-04T23:24:02.094Z"
 }
