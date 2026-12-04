@@ -75,6 +75,41 @@ def hashes(root):
     return {str(path.relative_to(root)): hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
 
 
+def check_tty_modes():
+    root = Path(tempfile.mkdtemp(prefix="bof1r-remembered-tty-"))
+    env = {**fixture(root), "FIXTURE_OS": "Linux", "DISPLAY": "", "WAYLAND_DISPLAY": ""}
+    for region in ("eu", "jp"):
+        (root / f"LocalBuild/profiles/{region}").rename(root / f"offline-{region}")
+        (root / f"game/{region}.gba").rename(root / f"{region}.gba")
+    before = hashes(root)
+
+    def run(extra=None, answer=b""):
+        master, slave = os.openpty()
+        try:
+            if answer:
+                os.write(master, answer)
+            return subprocess.run(["bash", str(root / "scripts/setup-linux.sh")], stdin=slave,
+                                  env={**env, **(extra or {})}, timeout=10, capture_output=True,
+                                  text=True, check=True)
+        finally:
+            os.close(slave)
+            os.close(master)
+
+    receipt = root / "LocalBuild/last-game.json"
+    assert run({"BOF1R_OMNI_HEADLESS": "1"}).stdout.strip() == "usa/"
+    assert not receipt.exists(), "Headless with a TTY must never record a selection"
+    stale = b'{"region":"eu","source":"/missing/synthetic-eu.gba"}\n'
+    receipt.write_bytes(stale)
+    assert run({"BOF1R_OMNI_HEADLESS": "1"}).stdout.strip() == "usa/"
+    assert run({"BOF1R_OMNI_BUILD_ONLY": "1"}).stdout == ""
+    assert receipt.read_bytes() == stale, "Internal TTY modes must skip a stale receipt"
+    interactive = run(answer=b"0\n")
+    assert "Choose a game:" in interactive.stderr and interactive.stdout.strip() == "usa/"
+    assert json.loads(receipt.read_bytes())["region"] == "usa"
+    assert hashes(root) == before and not (root / "build.log").exists()
+    print("TTY: headless/build-only ignore preferences; normal interactive selection still remembers.")
+
+
 def main():
     for system, dialog in (("Linux", "zenity"), ("Darwin", "osascript")):
         root = Path(tempfile.mkdtemp(prefix=f"bof1r-remembered-{system.lower()}-"))
@@ -145,6 +180,7 @@ def main():
         print(f"{system}: remembered launch, explicit overrides, offline/cancel/stale fallback, "
               "and no compiler/save changes passed.")
 
+    check_tty_modes()
     print("Both real launcher-script branches passed with synthetic binaries and stubbed platform dialogs.")
 
 

@@ -90,7 +90,8 @@ profiles="$local_build/profiles"
 catalog="$root/scripts/omni-catalog.py"
 identify() { python3 "$root/scripts/prepare-region.py" identify "$1"; }
 remember=false
-if [[ -z "$language" && ( "$gui" != tty || -t 0 ) ]] && (( ${#args[@]} == 0 )); then
+if [[ "${BOF1R_OMNI_HEADLESS:-}" != 1 && "${BOF1R_OMNI_BUILD_ONLY:-}" != 1 &&
+      -z "$language" && ( "$gui" != tty || -t 0 ) ]] && (( ${#args[@]} == 0 )); then
     remember=true
 fi
 remembered=
