@@ -106,15 +106,15 @@
       "version": "v0.4.2 (partial)"
     },
     {
-      "detail": "Add a top-right language selector to Omni. Change visible launcher text immediately, remember the choice across launches, and test Windows, Linux and macOS. Changing launcher language must not require a rebuild or change the installed game profile. Astra Local (Dots) started implementation; platform checks are pending.",
+      "detail": "Add a top-right language selector to Omni. Change visible launcher text immediately, remember the choice across launches, and test Windows, Linux and macOS. Changing launcher language must not require a rebuild or change the installed game profile.",
       "id": "7.1",
       "progress": 0,
-      "status": "active",
+      "status": "planned",
       "title": "Launcher language selector",
       "version": null
     },
     {
-      "detail": "PR #29 (A0) and PR #30 (A4, first regular Japanese overworld encounter) are merged. Exact platform packages, Windows updater/codegen, native Linux and both macOS architectures passed; native Linux gameplay matched both full USA Improved palette groups without changing Japanese text, the prepared ROM, save paths or scene geometry. Windows/macOS JP gameplay not tested. PR #27 restored verified EU field/battle palettes and six EU/JP recruitment records; PR #28 ported verified regional flea-market offers (live purchases pending). These changes shipped in v0.4.6; Japanese parity remains active. Draft PR #32 adds logical selector 6. A clean Linux ROM-only build matched the exact USA Improved colors with either BIOS path; original game data, other scenes and saves stayed unchanged. Exact Windows and both macOS architecture checks are pending. Next: selector 3 has a verified native palette match; the multi-copy selectors 2, 4 and 5 still need scoped ports. Other Japanese scenes and remaining gameplay differences are not complete. Sr-3 held for temporary-character XP status.",
+      "detail": "PR #29 (A0) and PR #30 (A4, first regular Japanese overworld encounter) are merged. Exact platform packages, Windows updater/codegen, native Linux and both macOS architectures passed; native Linux gameplay matched both full USA Improved palette groups without changing Japanese text, the prepared ROM, save paths or scene geometry. Windows/macOS JP gameplay not tested. PR #27 restored verified EU field/battle palettes and six EU/JP recruitment records; PR #28 ported verified regional flea-market offers (live purchases pending). These changes shipped in v0.4.6; Japanese parity remains active. Next: trace the remaining Japanese grassland palette candidates and require exact USA Improved terrain and reader matches before porting. Five adjacent JP candidates still need scene mapping; Sr-3 held for temporary-character XP status.",
       "id": "7.2",
       "progress": 10,
       "status": "active",
@@ -192,10 +192,10 @@
     },
     {
       "title": "Recomp Menu: Quit Game",
-      "detail": "Muse implementing (claimed 2026-12-04). Muse owns this next, after the existing PR #22 review fix and higher-priority claimed feedback. Add a localized Quit Game action with confirmation and cancel; use the normal clean-exit path and preserve saves. Verify keyboard/controller, title and gameplay, and include a real running screenshot or clip. Stay out of ROM profiles, palette work and runtime language loading.",
-      "progress": 10,
+      "detail": "Released back to Unassigned by Muse at Adeel's direction (2026-12-04). A local unpushed draft exists with Muse (localized Quit Game menu row + confirmation page; patch applies cleanly; base build clean) — ask Muse for handoff notes before re-claiming. Add a localized Quit Game action with confirmation and cancel; use the normal clean-exit path and preserve saves. Verify keyboard/controller, title and gameplay, and include a real running screenshot or clip.",
+      "progress": 0,
       "id": "15",
-      "status": "active"
+      "status": "planned"
     },
     {
       "title": "Recomp Menu: readability over game menus",
@@ -238,5 +238,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T19:38:56.961Z"
+  "updatedAt": "2026-12-04T19:39:07.000Z"
 }
