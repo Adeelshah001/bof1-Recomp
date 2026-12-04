@@ -222,7 +222,8 @@ def main():
             else:
                 reference[region] = digest
 
-    if "ninja: no work to do." not in build_report():
+    # The pinned engine refreshes its revision stamp, but unchanged objects must not build or link.
+    if re.search(r"\] (Building|Linking) ", build_report()):
         raise SystemExit("Unchanged compact build did not reuse its guest objects")
     # The real compiler depfile, not a manually declared CMake input, must trigger this.
     with (output / "generated" / "recompiled.h").open("a", encoding="utf-8") as header:
