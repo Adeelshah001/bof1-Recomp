@@ -122,7 +122,7 @@
       "version": null
     },
     {
-      "detail": "Full playthrough on real Windows: all areas, battles, save/load, endings; fix list fed back as fix tasks. v0.4.4 EU Campaign, Edge and Progression, Camlon Shops and Parity, and CLI Parity and Rollup feedback (Dec 4) inventoried and available; no claim.",
+      "detail": "Full playthrough on real Windows: all areas, battles, save/load, endings; fix list fed back as fix tasks. v0.4.4 EU Campaign, Edge and Progression, Camlon Shops and Parity, and CLI Parity and Rollup feedback (Dec 4) inventoried and available; no claim. Shop INI and SRAM feedback inventoried. EU Campaign PR #23 under merge review.",
       "id": "9",
       "progress": 0,
       "status": "planned",
@@ -182,5 +182,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T14:36:30.383Z"
+  "updatedAt": "2026-12-04T14:41:34.271Z"
 }
