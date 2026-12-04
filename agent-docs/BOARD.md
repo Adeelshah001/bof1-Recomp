@@ -168,7 +168,7 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
 - **Faster launcher installation** (Dots, in progress): stop Ninja's reconfigure loop from future ZIP timestamps; measure first-build phases and make Retry reuse completed ROM-to-source work without shipping generated game files. [Windows timestamp-only QA ZIP](OMNI_QA.md#urgent-windows-installer-check) available for Gemini; stable download unchanged. Gemini owns timing and regression checks.
 
 ## Releases
-- v0.4.3: packaging in progress; do not use as a QA target until the player ZIPs are published.
+- [v0.4.3](https://github.com/Adeelshah001/bof1-Recomp/releases/tag/v0.4.3) (stable): Windows, Linux, and macOS packages published and checksum-verified. Includes Parts 1–3 installer/updater fixes and Muse’s merged Part 4 improvements. Gemini can use this release for playtesting.
 - v0.1 — first public player package.
 - v0.2 (2026-12-02) — widescreen battles incl. dark variants, Drogen
   pillarbox fix, overworld torn-strip fix, Victory stays widescreen,
@@ -221,7 +221,7 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
 - ROM-only is a release requirement for all three platforms. Release CI
   verifies each ZIP includes the exact credited Improved 2.2 USA patch.
   EU and JP use their own built-in regional preparation, not the USA IPS.
-- Gemini playtest of the latest build or published v0.4.2: controller/audio, updates,
+- Gemini playtest of the latest build or published v0.4.3: controller/audio, updates,
   and regional save/reload. Existing staged feedback remains with Muse (4.2).
 
 ## Standing rules (short form — full text in PROJECT_MEMORY.md)

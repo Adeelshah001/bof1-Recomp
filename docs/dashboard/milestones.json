@@ -96,7 +96,7 @@
       "version": "v0.4.1"
     },
     {
-      "detail": "v0.4.3 packaging in progress. Parts 1–3 installer and updater fixes are merged, along with Muse’s Part 4 field rendering, Mac language restart, and cold-cache fixes. Full gameplay QA follows publication.",
+      "detail": "v0.4.3 stable published for Windows, Linux and macOS. Packages and checksums verified. Includes the installer/updater fixes, field rendering, Mac language restart, and cold-cache improvements. Gemini gameplay QA follows.",
       "id": "7",
       "progress": 70,
       "status": "active",
@@ -145,5 +145,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T03:33:41.605Z"
+  "updatedAt": "2026-12-04T03:36:27.579Z"
 }
