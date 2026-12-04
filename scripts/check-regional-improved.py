@@ -44,9 +44,11 @@ for region, index in (("eu", 1), ("jp", 2)):
     profile = tomllib.loads((root / f"profiles/{region}.toml").read_text(encoding="utf-8"))
     expected = regions["EXPECTED"][region]
     assert profile["identity"]["sha1"] == profile["rom"]["sha1"] == expected
-    assert profile["rom"]["path"] == f"game-data/omni-{region}-r2.gba"
+    assert profile["rom"]["path"] == f"game-data/omni-{region}-r3.gba"
     legacy = regions["LEGACY_EXPECTED"][region]
     assert expected != legacy
-    for identity in (expected, legacy):
+    before_market = {"eu": "a27c6dcbb51790fbe1552e805d1e2c7484533b98",
+                     "jp": "fbf84644f8578ff95a07e500d08eb3c6fc8317dc"}[region]
+    for identity in (expected, legacy, before_market):
         assert f'rom_sha1 == "{identity}" ? {index} :' in runtime_patch
 print("Verified IPS edges, original USA application behavior and both regional profile identities.")

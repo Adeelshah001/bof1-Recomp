@@ -240,7 +240,7 @@ build() (
             fi
             ;;
         eu|jp)
-            patched="$profile/game-data/omni-${region}-r2.gba"
+            patched="$profile/game-data/omni-${region}-r3.gba"
             python3 scripts/prepare-region.py prepare "$rom" "$patched"
             cp -- "$root/profiles/$region.toml" "$profile/game.toml"
             python3 - "$root/preparation/$bios_name" "$profile/game-data/$bios_name" <<'PYBIOS'
