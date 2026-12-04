@@ -95,7 +95,7 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
 
 ## Release blockers
 
-- **High priority: Windows v0.4.3 setup aborts at 30%.** The new Retry cache rejects valid generated output when the compiler emits `symbol_map.cpp`. Dots staged the validator fix in [PR #16](https://github.com/Adeelshah001/bof1-Recomp/pull/16). A native Windows install-path check is running against the bundled compiler with synthetic instructions and open BIOS. Windows package builds alone do not cover this install path.
+- **v0.4.3 launcher blocker:** The validator fix passed native Windows code generation with the bundled compiler and is targeted for the v0.4.4 hotfix. Do not use v0.4.3 for new Windows installs.
 
 ## Gemini feedback queue
 
@@ -173,6 +173,7 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
 - **Faster launcher installation** (Dots, in progress): stop Ninja's reconfigure loop from future ZIP timestamps; measure first-build phases and make Retry reuse completed ROM-to-source work without shipping generated game files. [Windows timestamp-only QA ZIP](OMNI_QA.md#urgent-windows-installer-check) available for Gemini; stable download unchanged. Gemini owns timing and regression checks.
 
 ## Releases
+- v0.4.4: launcher hotfix packaging pending. The current v0.4.3 downloads are not modified.
 - [v0.4.3](https://github.com/Adeelshah001/bof1-Recomp/releases/tag/v0.4.3) (stable): Windows, Linux, and macOS packages published and checksum-verified. Includes Parts 1–3 installer/updater fixes and Muse’s merged Part 4 improvements. Gemini can use this release for playtesting.
 - v0.1 — first public player package.
 - v0.2 (2026-12-02) — widescreen battles incl. dark variants, Drogen

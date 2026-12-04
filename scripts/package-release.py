@@ -64,9 +64,9 @@ def export(path, revision, destination, *members):
         zipped.extractall(destination, filter="data")
 
 
-def fetch_tools(cache):
+def fetch_tools(cache, references=WIN_TOOLS):
     results = []
-    for reference, digest in WIN_TOOLS:
+    for reference, digest in references:
         owner, repo, tag, name = reference.split("/")
         target = cache / name
         if not target.exists():

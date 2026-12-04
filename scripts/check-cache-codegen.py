@@ -23,10 +23,16 @@ def generate(command, check):
         stage = Path(command[-1])
         if "--rom" in command:
             input_bytes = Path(command[2]).read_bytes()
-            count = 2 if input_bytes == b"smaller" else 3
+            with_symbols = input_bytes.endswith(b"with symbols")
+            count = 96 if with_symbols else 2 if input_bytes == b"smaller" else 3
             (stage / "dispatch_table.cpp").write_bytes(b"dispatch")
             (stage / "recompiled.h").write_bytes(b"header")
-            for index in range(1 if input_bytes == b"partial" else count):
+            if with_symbols:
+                (stage / "symbol_map.cpp").write_bytes(b"symbol map")
+            if input_bytes == b"stray with symbols":
+                (stage / "stale.cpp").write_bytes(b"stray")
+            missing = input_bytes in (b"partial", b"missing with symbols")
+            for index in range(1 if missing else count):
                 (stage / f"recompiled_{index:03}.cpp").write_text(
                     f"// Deterministic guest-code shard {index} of {count}.\n", encoding="ascii"
                 )
@@ -35,6 +41,8 @@ def generate(command, check):
         else:
             for name in ("bios_recompiled.cpp", "bios_recompiled.h", "bios_dispatch_table.cpp"):
                 (stage / name).write_bytes(b"bios")
+            if Path(command[2]).read_bytes().endswith(b"with symbols"):
+                (stage / "bios_symbol_map.cpp").write_bytes(b"bios symbol map")
     else:
         stage = Path(command[-1]) / "_internal"
         stage.mkdir(exist_ok=True)
@@ -103,4 +111,32 @@ with patch.object(cached_generate.__globals__["subprocess"], "run", generate):
             assert {f.name: f.read_bytes() for f in out.iterdir()} == active
         else:
             raise AssertionError("Expected an interrupted directory promotion")
+    # Real v0.4.3 Windows layout: 96 cart shards plus the symbol translation unit.
+    source.write_bytes(b"with symbols")
+    rom()
+    calls_after_codegen = len(calls)
+    rom()
+    assert len(calls) == calls_after_codegen
+    active = {f.name: f.read_bytes() for f in out.iterdir()}
+    assert len(active) == 99 and active["symbol_map.cpp"] == b"symbol map"
+    assert "recompiled_095.cpp" in active
+    for invalid in (b"missing with symbols", b"stray with symbols"):
+        source.write_bytes(invalid)
+        try:
+            rom()
+        except ValueError:
+            assert {f.name: f.read_bytes() for f in out.iterdir()} == active
+        else:
+            raise AssertionError("A symbol map masked missing or unexpected C++ output")
+
+    source.write_bytes(b"with symbols")
+    bios_out = root / "bios"
+    cached_generate("bios", source, bios_out, str(tool), config)
+    calls_after_codegen = len(calls)
+    cached_generate("bios", source, bios_out, str(tool), config)
+    assert len(calls) == calls_after_codegen and (bios_out / "bios_symbol_map.cpp").is_file()
+    bios_names = {p.name for p in bios_out.iterdir()}
+    assert not api["complete_codegen"]("bios", bios_out, bios_names | {"stale.cpp"})
+    assert not api["complete_codegen"]("bios", bios_out, bios_names - {"bios_dispatch_table.cpp"})
+
 print("Retry cache validates its inputs and isolates changed output without deleting prior generated files.")
