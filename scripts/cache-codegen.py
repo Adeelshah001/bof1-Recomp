@@ -31,6 +31,8 @@ def stamp_for(output):
 
 
 def cached_generate(kind, source, output, tool, config=None, runtime=None):
+    if output.is_symlink():
+        raise ValueError(f"Refusing to replace a symbolic link: {output}")
     output = output.resolve()
     source = source.resolve()
     key = [1, kind, str(output), str(source), digest(source)]
@@ -46,16 +48,16 @@ def cached_generate(kind, source, output, tool, config=None, runtime=None):
         key += [digest(Path(tool)), str(config), digest(config), digest(runtime) if runtime else None]
         command = [tool, f"--{kind}", str(source), "--config", str(config), "--out", str(output)]
 
-    def snapshot():
+    def snapshot(directory):
         paths = expected if kind == "cli" else [
-            p.relative_to(output).as_posix() for p in output.rglob("*") if p.is_file()
+            p.relative_to(directory).as_posix() for p in directory.rglob("*") if p.is_file()
         ]
         if required not in paths:
             return None
         result = {}
         for relative in paths:
-            path = output / relative
-            if path.is_symlink() or not path.is_file() or not path.resolve().is_relative_to(output):
+            path = directory / relative
+            if path.is_symlink() or not path.is_file() or not path.resolve().is_relative_to(directory):
                 return None
             result[relative] = digest(path)
         return result
@@ -63,16 +65,29 @@ def cached_generate(kind, source, output, tool, config=None, runtime=None):
     stamp = stamp_for(output)
     try:
         saved = json.loads(stamp.read_text(encoding="utf-8"))
-        if saved.get("key") == key and saved.get("files") and snapshot() == saved["files"]:
+        if saved.get("key") == key and saved.get("files") and snapshot(output) == saved["files"]:
             print(f"Reusing checked {kind} output", flush=True)
             return
     except (OSError, ValueError, AttributeError):
         pass
-    output.mkdir(parents=True, exist_ok=True)
+    # A changed shard count must never mix older translation units into the active CMake glob.
+    output.parent.mkdir(parents=True, exist_ok=True)
+    staged = Path(tempfile.mkdtemp(prefix=f".{output.name}-new-", dir=output.parent))
+    command[-1] = str(staged)
     subprocess.run(command, check=True)
-    files = snapshot()
+    files = snapshot(staged)
     if not files:
         raise ValueError(f"The {kind} step did not produce its required output")
+    previous = None
+    if output.exists():
+        previous = output.with_name(staged.name + "-previous")
+        output.rename(previous)
+    try:
+        staged.rename(output)
+    except OSError:
+        if previous is not None and not output.exists():
+            previous.rename(output)
+        raise
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=stamp.parent, delete=False) as fresh:
         json.dump({"key": key, "files": files}, fresh)
     Path(fresh.name).replace(stamp)

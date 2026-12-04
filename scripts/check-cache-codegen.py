@@ -22,7 +22,8 @@ def generate(command, check):
         stage = Path(command[-1])
         name = "dispatch_table.cpp" if "--rom" in command else "bios_recompiled.cpp"
         (stage / name).write_bytes(b"output")
-        (stage / "shard.cpp").write_bytes(b"shard")
+        if Path(command[2]).read_bytes() != b"smaller":
+            (stage / "shard.cpp").write_bytes(b"shard")
     else:
         stage = Path(command[-1]) / "_internal"
         stage.mkdir(exist_ok=True)
@@ -58,4 +59,10 @@ with patch.object(cached_generate.__globals__["subprocess"], "run", generate):
     (root / "cli/_internal/sidecar.dll").write_bytes(b"wrong!!!")
     cached_generate("cli", bundle, root / "cli", "tar.exe")
     assert len(calls) == 9 and (root / "cli/_internal/sidecar.dll").read_bytes() == b"fake dll"
-print("Retry cache preserves untouched output and invalidates altered inputs, shards, or bundled CLI files.")
+    source.write_bytes(b"smaller")
+    rom()
+    rom()
+    assert len(calls) == 10 and not (out / "shard.cpp").exists()
+    assert any((previous / "shard.cpp").read_bytes() == b"shard"
+               for previous in root.glob(".generated code-new-*-previous") if (previous / "shard.cpp").is_file())
+print("Retry cache validates its inputs and isolates changed output without deleting prior generated files.")
