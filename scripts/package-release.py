@@ -21,7 +21,7 @@ TOML = "30172438cee64926dc41fdd9c11fb3ba5b2ba9de"
 PATCHES = (
     "stage2-overlay-76936bd", "hidden-title-startup", "wide-blank-margins",
     "live-widescreen-toggle", "bof1r-fixes", "bof1r-wide-perf", "bof1r-recomp-menu", "bof1r-improved-xp",
-    "bof1r-omni-language",
+    "bof1r-omni-language", "bof1r-input-remap",
 )
 WIN_TOOLS = (
     ("mstan/gbarecomp/v0.4.1/gbarecomp-cli-windows-x86_64.zip",

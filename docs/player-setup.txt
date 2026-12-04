@@ -24,6 +24,12 @@ in-game before confirming: the game restarts to change language. Europe
 supports English, French and German on the same save. Crossing regions
 uses a separate save. Switch back to pick up the previous playthrough.
 
+To change the controller layout, open the Recomp Menu, choose Controls,
+pick a game button, and press the new controller button, trigger, or
+stick direction. Your layout is saved and kept between launches; Reset
+defaults in the same list restores the original layout. The left stick
+also moves your character by default.
+
 The menu shows the running version and has a Check for Update option.
 That option does not quit the game. Stable installs check on launch,
 verify new packages, and use a side-by-side build when an update is ready.
