@@ -2,7 +2,7 @@
   "backlog": [
     {
       "title": "Faster launcher installation",
-      "detail": "Dots, top priority: native Windows cold-install logs show 124–188 s per generated C++ unit at GCC -O3. Benchmark the backend and verify a clean ROM-only setup; v0.4.4 remains stable.",
+      "detail": "Dots, top priority: 124–188 s per generated C++ unit at GCC -O3 in a cold Windows install. Benchmark faster builds, add safe cancellation, and verify clean ROM-only setup. v0.4.4 remains stable.",
       "progress": 20
     }
   ],
@@ -145,5 +145,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T04:11:25.903Z"
+  "updatedAt": "2026-12-04T04:13:22.658Z"
 }
