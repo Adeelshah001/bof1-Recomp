@@ -99,6 +99,8 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
 
 ## Gemini feedback queue
 
+Inventory check (Dec 3, 11:45 p.m. Toronto): completed Parts 1–3 were not in the current folder listing. Their ownership and completion records are unchanged.
+
 1. **Inventory before claiming.** At each chime, Dots checks the full Drive
    listing against the board, then publishes newly observed packages, revisions,
    or missing entries here before making any claim. Use only the build or
