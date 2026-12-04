@@ -252,8 +252,8 @@ PYBIOS
     cmake --build "$local_build/recompiler" --target gba_recompile --parallel "$jobs"
     recompiler="$local_build/recompiler/gba_recompile"
     printf '40\n#Recompiling the ROM and BIOS\n' >&3
-    "$recompiler" --rom "$patched" --config "$profile/game.toml" --out "$generated/generated"
-    "$recompiler" --bios "$profile/game-data/$bios_name" --config "$bios_config" --out "$generated/bios"
+    python3 scripts/cache-codegen.py rom "$patched" "$generated/generated" --tool "$recompiler" --config "$profile/game.toml"
+    python3 scripts/cache-codegen.py bios "$profile/game-data/$bios_name" "$generated/bios" --tool "$recompiler" --config "$bios_config"
     printf '65\n#Building the game\n' >&3
     cmake -S "$root" -B "$build_dir" -G Ninja -DCMAKE_BUILD_TYPE=Release \
         -DGBARECOMP_ROOT="$framework" -DBOF1R_RECOMP_OUTPUT="$generated" \

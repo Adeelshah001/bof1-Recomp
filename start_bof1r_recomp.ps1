@@ -457,13 +457,24 @@ Write-Output '##PHASE 26 SDL2 ready'
 $cliZip = Join-Path $root 'gbarecomp-cli-windows-x86_64.zip'
 if ($portable) { $cliZip = Join-Path $preparation 'gbarecomp-cli-windows-x86_64.zip' }
 Assert-Hash $cliZip '35e0d204026c5d3b13af77e5c02a869b9367f7865e9822c8f8233c6a45a23d9e' 'SHA256'
-Invoke-Checked tar.exe @('-xf', $cliZip, '-C', $cli)
 $core = Join-Path $cli '_internal/gba_recompile-core.exe'
-Write-Output '##PHASE 30-52 Recompiling game code'
 $gameConfig = if ($OmniBuild) { Join-Path $profile 'game.toml' } else { Join-Path $root 'game.toml' }
-Invoke-Checked $core @('--rom', $patched, '--config', $gameConfig, '--out', (Join-Path $output 'generated'))
-Write-Output '##PHASE 52 Game code recompiled'
-Invoke-Checked $core @('--bios', $bios, '--config', $biosConfig, '--out', $biosOutput)
+if ($OmniBuild) {
+    $cacheScript = Join-Path $root 'scripts/cache-codegen.py'
+    Invoke-Checked $python @($cacheScript, 'cli', $cliZip, $cli)
+    Write-Output '##PHASE 30-52 Recompiling game code'
+    Invoke-Checked $python @($cacheScript, 'rom', $patched, (Join-Path $output 'generated'),
+        '--tool', $core, '--config', $gameConfig, '--runtime', $cliZip)
+    Write-Output '##PHASE 52 Game code recompiled'
+    Invoke-Checked $python @($cacheScript, 'bios', $bios, $biosOutput,
+        '--tool', $core, '--config', $biosConfig, '--runtime', $cliZip)
+} else {
+    Invoke-Checked tar.exe @('-xf', $cliZip, '-C', $cli)
+    Write-Output '##PHASE 30-52 Recompiling game code'
+    Invoke-Checked $core @('--rom', $patched, '--config', $gameConfig, '--out', (Join-Path $output 'generated'))
+    Write-Output '##PHASE 52 Game code recompiled'
+    Invoke-Checked $core @('--bios', $bios, '--config', $biosConfig, '--out', $biosOutput)
+}
 Write-Output '##PHASE 58 BIOS recompiled'
 }
 

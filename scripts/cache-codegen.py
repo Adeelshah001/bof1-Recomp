@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Reuse verified recompiler output after an interrupted local install."""
+import argparse
+import hashlib
+import json
+from pathlib import Path, PurePosixPath
+import subprocess
+import tempfile
+import zipfile
+
+
+def digest(path):
+    sha = hashlib.sha256()
+    with path.open("rb") as source:
+        while chunk := source.read(1 << 20):
+            sha.update(chunk)
+    return sha.hexdigest()
+
+
+def cli_members(source):
+    with zipfile.ZipFile(source) as archive:
+        paths = [m.filename for m in archive.infolist() if not m.is_dir()]
+    if any(PurePosixPath(p).is_absolute() or ".." in PurePosixPath(p).parts or
+           "\\" in p or ":" in p for p in paths):
+        raise ValueError("Unexpected path in the recompiler archive")
+    return paths
+
+
+def stamp_for(output):
+    return output.with_name(f".{output.name}-bof1r-cache.json")
+
+
+def cached_generate(kind, source, output, tool, config=None, runtime=None):
+    output = output.resolve()
+    source = source.resolve()
+    key = [1, kind, str(output), str(source), digest(source)]
+    if kind == "cli":
+        expected = cli_members(source)
+        if "_internal/gba_recompile-core.exe" not in expected:
+            raise ValueError("The staged recompiler archive has no executable")
+        required = "_internal/gba_recompile-core.exe"
+        command = [tool, "-xf", str(source), "-C", str(output)]
+    else:
+        config = config.resolve()
+        required = "dispatch_table.cpp" if kind == "rom" else "bios_recompiled.cpp"
+        key += [digest(Path(tool)), str(config), digest(config), digest(runtime) if runtime else None]
+        command = [tool, f"--{kind}", str(source), "--config", str(config), "--out", str(output)]
+
+    def snapshot():
+        paths = expected if kind == "cli" else [
+            p.relative_to(output).as_posix() for p in output.rglob("*") if p.is_file()
+        ]
+        if required not in paths:
+            return None
+        result = {}
+        for relative in paths:
+            path = output / relative
+            if path.is_symlink() or not path.is_file() or not path.resolve().is_relative_to(output):
+                return None
+            result[relative] = digest(path)
+        return result
+
+    stamp = stamp_for(output)
+    try:
+        saved = json.loads(stamp.read_text(encoding="utf-8"))
+        if saved.get("key") == key and saved.get("files") and snapshot() == saved["files"]:
+            print(f"Reusing checked {kind} output", flush=True)
+            return
+    except (OSError, ValueError, AttributeError):
+        pass
+    output.mkdir(parents=True, exist_ok=True)
+    subprocess.run(command, check=True)
+    files = snapshot()
+    if not files:
+        raise ValueError(f"The {kind} step did not produce its required output")
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=stamp.parent, delete=False) as fresh:
+        json.dump({"key": key, "files": files}, fresh)
+    Path(fresh.name).replace(stamp)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("kind", choices=("rom", "bios", "cli"))
+    parser.add_argument("source", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--tool", default="tar.exe")
+    parser.add_argument("--config", type=Path)
+    parser.add_argument("--runtime", type=Path)
+    args = parser.parse_args()
+    if args.kind != "cli" and args.config is None:
+        parser.error("generation requires --config")
+    cached_generate(args.kind, args.source, args.output, args.tool, args.config, args.runtime)
