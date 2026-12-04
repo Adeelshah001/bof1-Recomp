@@ -263,8 +263,15 @@ struct LayerLatch {
     // absolute columns exactly; when false it compares modulo 64
     // (legitimate wrap on a wholesale-loaded 512-wide map).
     bool streamed = false;
+    // Lifecycle-hold amendment: whether the cold frame that seeded
+    // this domain proved the ring is one whole wrapped map, and
+    // which cells are cold-inferred marks (see LayerTrack). A cold
+    // mark vouches for its recorded column exactly — and for its
+    // ring repeats only when cold_whole is true.
+    bool cold_whole = false;
     const int (*written)[64] = nullptr;
     const bool (*known)[64] = nullptr;
+    const bool (*cold)[64] = nullptr;
 };
 
 struct ProviderLatch {
@@ -323,10 +330,14 @@ inline std::uint16_t entry_at(const LayerLatch& layer, const std::uint8_t* vram,
 // streamed layers and keeps the modulo comparison only on layers
 // that have never streamed (wholesale load — the legitimate
 // bounded-map wrap). One residual the tracker cannot close from a
-// single frame: at a cold start (first field frame, e.g. a
+// single frame: at a cold start (first field frame of an epoch —
+// boot, or the first field frame after a lifecycle reset, e.g. a
 // savestate load) a streamed map's ring is already fully populated,
 // so the antipode slot is still trusted until the first streaming
 // write proves the layer streams; the first scroll step closes it.
+// The lifecycle resets (reset_tracking below) bound that window to
+// the first frame(s) of each epoch: provenance never survives from
+// an older epoch into it.
 struct LayerTrack {
     bool valid = false;
     unsigned screenbase = 0;
@@ -344,10 +355,42 @@ struct LayerTrack {
     bool streamed = false;
     int load_min = 0;  // absolute columns spanned by the load frame
     int load_max = 0;  // (abs_tx - 32 .. abs_tx + 31 at reset)
+    // Lifecycle-hold amendment: marks made on a cold frame (no
+    // previous VRAM to diff — boot, or the first field frame after
+    // a lifecycle reset) are inferences, not observed writes: the
+    // cell's content is whatever the game's load path left for the
+    // representative column recorded in written[][]. cold[][] flags
+    // those cells; cold_whole records whether that cold frame's
+    // ring proved to be one whole wrapped map (loaded content in
+    // both frontier zones), in which case its cells vouch for their
+    // ring repeats too. A real diff re-mark replaces a cold mark
+    // with an observed one.
+    bool cold[64][64];
+    bool cold_whole = false;
 };
 inline LayerTrack layer_track[4];
 inline std::uint8_t prev_vram[65536];
 inline bool prev_vram_valid = false;
+
+// Lifecycle reset (board review hold on PR #22, 2026-12-04): the
+// tracker's provenance and the previous-VRAM snapshot are only
+// meaningful inside one continuous field epoch. A savestate load
+// (state_epoch change), leaving the field (battle, menu, transition,
+// forced blank) and re-entering, or a scene change underneath the
+// same screenbase all start a new epoch — records from the old one
+// must not vouch for cells in the new one, and a diff against the
+// old scene's VRAM must not mark the new scene's cells. This forgets
+// everything; the next field frame re-proves the ring under the
+// cold-start rules in track_layers. track_epoch is the last
+// state_epoch the tracker itself has seen, so the reset also fires
+// when an epoch change is first observed on a field frame (e.g. the
+// state was restored while a battle or menu owned the screen).
+inline std::uint64_t track_epoch = ~0ull;
+
+inline void reset_tracking() {
+    for (auto& track : layer_track) track = LayerTrack{};
+    prev_vram_valid = false;
+}
 
 // Byte offset of ring cell (tx, ty) — the same addressing entry_at
 // uses, without the VRAM read.
@@ -362,6 +405,15 @@ inline std::size_t cell_offset(unsigned screenbase, bool tall, int tx,
 
 inline void track_layers(const gbarecomp::ExtendedViewFrameInfo& frame,
                          const std::uint8_t* vram, std::size_t vram_size) {
+    // Savestate epoch change observed on a field frame: forget the
+    // old epoch's provenance before this frame's diff is read (see
+    // reset_tracking). update_field_view resets on the same signal
+    // too; this one covers an epoch change that happened while the
+    // field did not own the screen.
+    if (frame.state_epoch != track_epoch) {
+        track_epoch = frame.state_epoch;
+        reset_tracking();
+    }
     const auto* io = frame.io;
     const std::uint16_t dispcnt = read16(io, 0x00);
     for (unsigned layer = 0; layer < 4; ++layer) {
@@ -380,6 +432,8 @@ inline void track_layers(const gbarecomp::ExtendedViewFrameInfo& frame,
             // New content domain: forget the old map's records and
             // rebase the absolute frame on this origin.
             std::memset(track.known, 0, sizeof(track.known));
+            std::memset(track.cold, 0, sizeof(track.cold));
+            track.cold_whole = false;
             track.abs_tx = origin;
             reset_frame = true;
         } else {
@@ -388,6 +442,8 @@ inline void track_layers(const gbarecomp::ExtendedViewFrameInfo& frame,
             if (d > 8 || d < -8) {
                 // Teleport / map jump: same reset as a domain change.
                 std::memset(track.known, 0, sizeof(track.known));
+                std::memset(track.cold, 0, sizeof(track.cold));
+                track.cold_whole = false;
                 track.abs_tx = origin;
                 reset_frame = true;
             } else {
@@ -407,19 +463,31 @@ inline void track_layers(const gbarecomp::ExtendedViewFrameInfo& frame,
             track.load_min = track.abs_tx - 32;
             track.load_max = track.abs_tx + 31;
         }
-        // Cold start (prev_vram_valid false, once per process): the
-        // first field scene's VRAM was put there by the game's own
-        // boot/load path, but with no previous frame there is no
-        // diff to learn from, so trust is rationed by shape. A
-        // nonzero cell was certainly written by someone. A zero
-        // cell is trusted only when the ring looks like one whole
-        // wrapped map — loaded content in BOTH frontier zones,
-        // the mark of a 512-wide room whose ring is the entire
-        // map: its zeros are genuine empty cells. A streamed map
-        // (overworld coast) has an all-zero frontier zone on the
-        // unstreamed side; those zeros stay untrusted and keep
-        // the mirror, exactly as before this amendment. Later
-        // frames all learn from real diffs.
+        // Cold start (prev_vram_valid false: process start, or the
+        // first field frame after a lifecycle reset): the scene's
+        // VRAM was put there by the game's own boot/load path, but
+        // with no previous frame there is no diff to learn from.
+        // Every cell is therefore recorded as a COLD mark (see
+        // LayerTrack): its content vouches for the representative
+        // column it is recorded under — the column the load path
+        // left it for — and the provider trusts it for exactly
+        // that column, wherever the camera has since travelled.
+        // Whether it also vouches for its ring repeats (±64) is
+        // the whole-map question below: loaded content in BOTH
+        // frontier zones is the mark of a 512-wide room whose ring
+        // is the entire map (cold_whole). A streamed map (overworld
+        // coast) has an all-zero frontier zone on the unstreamed
+        // side, so its cold marks stay exact-only and its frontier
+        // repeats keep the mirror, exactly as before this
+        // amendment. Later frames all learn from real diffs, and
+        // a diff re-mark replaces a cold mark with an observed one.
+        // (Before the lifecycle resets, cold trust was rationed
+        // per cell by the whole-map test alone; that misjudged
+        // bounded maps whose ground layer is sparse in one
+        // frontier zone — Drogen's BG2 zeros over BG3 ground are
+        // genuine empty cells recorded under their own columns,
+        // and mirror-filling them was the EDGE-01 phantom class
+        // returning through the cold path.)
         bool cold_whole = false;
         if (!prev_vram_valid) {
             const unsigned rows0 = tall ? 64u : 32u;
@@ -441,6 +509,7 @@ inline void track_layers(const gbarecomp::ExtendedViewFrameInfo& frame,
                 }
             }
             cold_whole = east_nz >= 8 && west_nz >= 8;
+            track.cold_whole = cold_whole;
         }
         const unsigned rows = tall ? 64u : 32u;
         for (unsigned ty = 0; ty < rows; ++ty) {
@@ -451,13 +520,9 @@ inline void track_layers(const gbarecomp::ExtendedViewFrameInfo& frame,
                 if (off + 2 > vram_size || off + 2 > sizeof(prev_vram)) {
                     continue;
                 }
-                if (prev_vram_valid) {
-                    if (read16(vram, off) == read16(prev_vram, off)) {
-                        continue;
-                    }
-                } else if (!cold_whole &&
-                           (read16(vram, off) & 0x3FFu) == 0) {
-                    continue;  // cold zero on a streamed map: unproven
+                if (prev_vram_valid &&
+                    read16(vram, off) == read16(prev_vram, off)) {
+                    continue;
                 }
                 int w = (static_cast<int>(tx) - origin) & 63;
                 if (w >= 32) w -= 64;
@@ -479,6 +544,9 @@ inline void track_layers(const gbarecomp::ExtendedViewFrameInfo& frame,
                 }
                 track.written[tx][ty] = fresh;
                 track.known[tx][ty] = true;
+                // A mark from a real diff is an observed write; a
+                // mark on a cold frame is an inference (above).
+                track.cold[tx][ty] = !prev_vram_valid;
             }
         }
     }
@@ -536,11 +604,24 @@ inline int tilemap_provider(int bg_index, int hw_x, int screen_y,
         // opposite the origin is the same cell at win_col +32 and
         // -32, and there those are the same map column, so the
         // modulo match is the legitimate wrap.
-        if (layer.known[tx][ty] &&
-            (layer.streamed
-                 ? (layer.written[tx][ty] == current)
-                 : ((layer.written[tx][ty] - current) & 63) == 0)) {
-            return gba::kWsTilemapKeepWrapped;
+        // Cold-inferred marks (lifecycle-hold amendment) follow
+        // their own rule: the recorded column is the one the game's
+        // load path left this content for, so an exact match is
+        // genuine wherever the camera has since travelled; a ring
+        // repeat (current = recorded ± 64) is genuine only when the
+        // cold frame proved the ring is one whole wrapped map AND
+        // the layer has not since proven to stream (a single reuse
+        // write falsifies the whole-map inference).
+        if (layer.known[tx][ty]) {
+            const int recorded = layer.written[tx][ty];
+            const bool genuine =
+                layer.cold[tx][ty]
+                    ? (recorded == current ||
+                       (layer.cold_whole && !layer.streamed))
+                    : (layer.streamed
+                           ? (recorded == current)
+                           : ((recorded - current) & 63) == 0);
+            if (genuine) return gba::kWsTilemapKeepWrapped;
         }
     }
     if (!layer.dense) {
@@ -649,8 +730,10 @@ inline void build_provider_latch(const gbarecomp::ExtendedViewFrameInfo& frame,
         if (out.tracked) {
             out.abs_tx = track.abs_tx;
             out.streamed = track.streamed;
+            out.cold_whole = track.cold_whole;
             out.written = track.written;
             out.known = track.known;
+            out.cold = track.cold;
         }
     }
 }
@@ -691,7 +774,9 @@ inline void update_field_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
     static unsigned drop_frames = 0;
 
     // A restored state / soft reset starts a new epoch: yesterday's
-    // side decisions must not carry into the new scene.
+    // side decisions must not carry into the new scene — and neither
+    // may the frontier tracker's provenance or its previous-VRAM
+    // snapshot (board review hold on PR #22).
     static std::uint64_t last_epoch = ~0ull;
     if (frame && frame->state_epoch != last_epoch) {
         last_epoch = frame->state_epoch;
@@ -700,6 +785,7 @@ inline void update_field_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
         dropping_sides = 0;
         drop_frames = 0;
         field_view_v2::drop_provider();
+        field_view_v2::reset_tracking();
     }
 
     // While a battle is latched wide, the battle branch owns the
@@ -712,6 +798,9 @@ inline void update_field_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
         drop_frames = 0;
         if (menu_view::latch.active) menu_view::unlatch();
         field_view_v2::drop_provider();
+        // The field is not on screen: its tracker epoch ends here,
+        // so re-entry re-proves the ring (review hold, PR #22).
+        field_view_v2::reset_tracking();
         gba::g_ws_pillarbox = false;
         gba::g_ws_pillarbox_left = false;
         gba::g_ws_pillarbox_right = false;
@@ -727,6 +816,7 @@ inline void update_field_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
         dropping_sides = 0;
         drop_frames = 0;
         field_view_v2::drop_provider();
+        field_view_v2::reset_tracking();  // field epoch ends (above)
         gba::g_ws_pillarbox = false;
         gba::g_ws_pillarbox_left = false;
         gba::g_ws_pillarbox_right = false;
@@ -769,6 +859,14 @@ inline void update_field_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
         pending_frames = 0;
         dropping_sides = 0;
         drop_frames = 0;
+        // Leaving the field also ends the tracker epoch (review
+        // hold, PR #22): every real scene change passes through a
+        // non-field frame like this one (transition, forced blank,
+        // menu or battle), so the next field scene — even at the
+        // same screenbase and a small scroll offset, where the
+        // tracker's own domain reset cannot fire — re-proves its
+        // ring instead of inheriting the old scene's records.
+        field_view_v2::reset_tracking();
     } else if (published_sides & ~sides) {
         // A side that stops qualifying used to drop at once, but a
         // brief mid-scroll dip (the strip sampler catching a column
