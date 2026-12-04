@@ -210,11 +210,25 @@ def main():
     run(recompiler, "--bios", bios, "--config", bios_config, "--out", str(output / "bios"))
 
     build = work / "build with spaces"
+    # Keep the regression target out of production CMake and the player ZIP.
+    probe_source = ROOT / "tests/fixtures/compile-guest/audio-snapshot-padding.cpp"
+    probe_hook = work / "audio-snapshot-probe.cmake"
+    probe_hook.write_text(
+        'function(bof1r_audio_snapshot_probe)\n'
+        f'    add_executable(audio-snapshot-probe EXCLUDE_FROM_ALL [==[{probe_source}]==])\n'
+        '    target_compile_features(audio-snapshot-probe PRIVATE cxx_std_20)\n'
+        '    target_include_directories(audio-snapshot-probe PRIVATE "${GBARECOMP_ROOT}/src/debug")\n'
+        '    target_link_gbarecomp_runtime_stack(audio-snapshot-probe gbarecomp_game)\n'
+        'endfunction()\n'
+        'cmake_language(DEFER CALL bof1r_audio_snapshot_probe)\n',
+        encoding="utf-8",
+    )
     config = [
         "cmake", "-S", str(install), "-B", str(build), "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release",
         f"-DGBARECOMP_ROOT={framework}", f"-DBOF1R_RECOMP_OUTPUT={output}",
         f"-DGBARECOMP_GENERATED_BIOS_DIR={output / 'bios'}",
         f"-DCMAKE_PREFIX_PATH={args.sdl_prefix.resolve()}",
+        f"-DCMAKE_PROJECT_BOF1R_INCLUDE={probe_hook}",
     ]
     native_build = ["cmake", "--build", str(build), "--target", "BOF1R", "--parallel", jobs]
     executable = str(build / "BOF1R.exe")
@@ -258,6 +272,9 @@ def main():
             # Switching compiler launchers invalidates guest objects, not fixed host/runtime code.
             run(*config, f"-DBOF1R_OMNI_REGION={region}", f"-DBOF1R_COMPACT_GUEST_PYTHON={python}")
             log = build_report()
+            if region == "usa" and not compact:
+                run("cmake", "--build", str(build), "--target", "audio-snapshot-probe", "--parallel", jobs)
+                run(str(build / "audio-snapshot-probe"))
             if region == "usa" and compact:
                 require_compact(log)
             if not compact and "BOF1R_COMPACT_OK" in log:
