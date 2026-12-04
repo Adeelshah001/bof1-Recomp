@@ -577,6 +577,25 @@ inline void track_layers(const gbarecomp::ExtendedViewFrameInfo& frame,
     }
 }
 
+enum class CellProvenance { Unknown, Genuine, Stale };
+
+inline CellProvenance cell_provenance(const LayerLatch& layer,
+                                      int win_col, int row) {
+    if (!layer.tracked) return CellProvenance::Unknown;
+    const int tx = ((static_cast<int>(layer.scroll_x) >> 3) + win_col) & 63;
+    const int ty = row & (layer.tall ? 63 : 31);
+    if (!layer.known[tx][ty]) return CellProvenance::Unknown;
+    const int recorded = layer.written[tx][ty];
+    const int current = layer.abs_tx + win_col;
+    if (recorded == current) return CellProvenance::Genuine;
+    if (layer.streamed) return CellProvenance::Stale;
+    // Bounded rings may legitimately repeat. A cold inference without
+    // whole-map evidence cannot establish either owner of a repeated slot.
+    const bool repeats = layer.cold[tx][ty] ? layer.cold_whole
+                                           : ((recorded - current) & 63) == 0;
+    return repeats ? CellProvenance::Genuine : CellProvenance::Unknown;
+}
+
 inline int tilemap_provider(int bg_index, int hw_x, int screen_y,
                             std::uint16_t* out_entry) {
     const ProviderLatch& latch = provider_latch;
@@ -602,58 +621,32 @@ inline int tilemap_provider(int bg_index, int hw_x, int screen_y,
     const int map_px = static_cast<int>(layer.scroll_x) + hw_x;
     const int map_tile = map_px >= 0 ? map_px / 8 : -((-map_px + 7) / 8);
     const int win_col = map_tile - origin_tx;
+    // With sub-tile scroll the first/last native tile extends into the
+    // margin. Keep that continuous hardware sample, not a new tile.
+    if ((layer.scroll_x & 7u) && win_col == (east_side ? 30 : 0)) {
+        return gba::kWsTilemapKeepWrapped;
+    }
     const int row = (static_cast<int>(layer.scroll_y) + screen_y) >> 3;
     const std::uint8_t* vram = latch.vram;
     const std::size_t vram_size = latch.vram_size;
-    // EDGE-V044: a cell the game wrote for the very column it now
-    // maps to is genuine loaded art (or a genuine empty cell) —
-    // always keep the wrapped entry, on dense and sparse layers
-    // alike. Only never-written-for-this-column cells (streaming
-    // frontier, stale ring slots) fall through to the mirror/clip
-    // rules below.
-    if (layer.tracked) {
-        const int tx = (origin_tx + win_col) & 63;
-        const int ty = row & (layer.tall ? 63 : 31);
-        const int current = layer.abs_tx + win_col;
-        // Absolute-column provenance (review P2): on a layer that
-        // has streamed, the ring is reused for new map columns, so
-        // only an exact match is genuine — a modulo match is a stale
-        // cell from 64 columns ago (origin 33 exposing column 65 in
-        // a slot last written for column 1). On a layer that has
-        // never streamed (wholesale load, e.g. a 512-wide room),
-        // columns repeat every 64 by construction: the slot exactly
-        // opposite the origin is the same cell at win_col +32 and
-        // -32, and there those are the same map column, so the
-        // modulo match is the legitimate wrap.
-        // Cold-inferred marks (lifecycle-hold amendment) follow
-        // their own rule: the recorded column is the one the game's
-        // load path left this content for, so an exact match is
-        // genuine wherever the camera has since travelled; a ring
-        // repeat (current = recorded ± 64) is genuine only when the
-        // cold frame proved the ring is one whole wrapped map AND
-        // the layer has not since proven to stream (a single reuse
-        // write falsifies the whole-map inference).
-        if (layer.known[tx][ty]) {
-            const int recorded = layer.written[tx][ty];
-            const bool genuine =
-                layer.cold[tx][ty]
-                    ? (recorded == current ||
-                       (layer.cold_whole && !layer.streamed))
-                    : (layer.streamed
-                           ? (recorded == current)
-                           : ((recorded - current) & 63) == 0);
-            if (genuine) return gba::kWsTilemapKeepWrapped;
-        }
+    const CellProvenance provenance = cell_provenance(layer, win_col, row);
+    if (provenance == CellProvenance::Genuine) {
+        return gba::kWsTilemapKeepWrapped;  // Includes genuine empty cells.
     }
-    if (!layer.dense) {
-        // Sparse overlay: streamed band renders as today; past the
-        // frontier it draws nothing instead of wrapped garbage.
-        if (east_side) {
-            return win_col >= 32 ? gba::kWsTilemapUnavailable
-                                 : gba::kWsTilemapKeepWrapped;
+    const int wrapped = provenance == CellProvenance::Stale
+        ? gba::kWsTilemapUnavailable : gba::kWsTilemapKeepWrapped;
+    // A stale slot may be nonzero, but its old owner is neither evidence
+    // of a loaded frontier nor a tile we can reflect into another column.
+    const auto sample = [&](int col) -> std::uint16_t {
+        if (cell_provenance(layer, col, row) == CellProvenance::Stale) {
+            return 0;
         }
-        return win_col <= -3 ? gba::kWsTilemapUnavailable
-                             : gba::kWsTilemapKeepWrapped;
+        return entry_at(layer, vram, vram_size, origin_tx + col, row);
+    };
+    if (!layer.dense) {
+        // Sparse overlay: clip outside the streamed band as before.
+        const bool beyond_band = east_side ? win_col >= 32 : win_col <= -3;
+        return beyond_band ? gba::kWsTilemapUnavailable : wrapped;
     }
     // Dense ground: mirror-continue around this row's last streamed
     // column. East frontier f = largest loaded column <= 31; the
@@ -663,51 +656,44 @@ inline int tilemap_provider(int bg_index, int hw_x, int screen_y,
     if (east_side) {
         if (win_col < 30) return gba::kWsTilemapUnavailable;  // scroll guard
         if (win_col <= 31 &&
-            (entry_at(layer, vram, vram_size, origin_tx + win_col, row) & 0x3FFu) != 0) {
+            (sample(win_col) & 0x3FFu) != 0) {
             return gba::kWsTilemapKeepWrapped;  // genuine streamed cell
         }
         int f = -1;
         for (int c = 31; c >= 24; --c) {
-            if ((entry_at(layer, vram, vram_size, origin_tx + c, row) & 0x3FFu) != 0) {
+            if ((sample(c) & 0x3FFu) != 0) {
                 f = c;
                 break;
             }
         }
         if (f < 0) return gba::kWsTilemapUnavailable;  // nothing to continue
         if (win_col <= 31 && f > win_col) {
-            return gba::kWsTilemapKeepWrapped;  // isolated hole: genuine
+            return wrapped;  // Preserve an unknown hole, never a stale tile.
         }
         const int src = 2 * f + 1 - win_col;
-        const std::uint16_t e =
-            entry_at(layer, vram, vram_size, origin_tx + src, row);
+        const std::uint16_t e = sample(src);
         if ((e & 0x3FFu) == 0) return gba::kWsTilemapUnavailable;
         *out_entry = static_cast<std::uint16_t>(e ^ 0x0400u);
         return gba::kWsTilemapReplace;
     }
-    if (win_col > 0) return gba::kWsTilemapUnavailable;  // scroll guard
-    if (win_col == 0) {
-        // Sub-tile scroll: the window's first tile straddles the
-        // margin boundary — its margin part is the genuine tile.
-        return gba::kWsTilemapKeepWrapped;
-    }
+    if (win_col >= 0) return gba::kWsTilemapUnavailable;  // scroll guard
     if (win_col >= -2 &&
-        (entry_at(layer, vram, vram_size, origin_tx + win_col, row) & 0x3FFu) != 0) {
+        (sample(win_col) & 0x3FFu) != 0) {
         return gba::kWsTilemapKeepWrapped;  // genuine streamed cell
     }
     int f = 100;
     for (int c = -2; c <= 5; ++c) {
-        if ((entry_at(layer, vram, vram_size, origin_tx + c, row) & 0x3FFu) != 0) {
+        if ((sample(c) & 0x3FFu) != 0) {
             f = c;
             break;
         }
     }
     if (f == 100) return gba::kWsTilemapUnavailable;
     if (win_col >= -2 && f < win_col) {
-        return gba::kWsTilemapKeepWrapped;  // isolated hole: genuine
+        return wrapped;  // Preserve an unknown hole, never a stale tile.
     }
     const int src = 2 * f - 1 - win_col;
-    const std::uint16_t e =
-        entry_at(layer, vram, vram_size, origin_tx + src, row);
+    const std::uint16_t e = sample(src);
     if ((e & 0x3FFu) == 0) return gba::kWsTilemapUnavailable;
     *out_entry = static_cast<std::uint16_t>(e ^ 0x0400u);
     return gba::kWsTilemapReplace;
