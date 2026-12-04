@@ -106,10 +106,10 @@
       "version": "v0.4.2 (partial)"
     },
     {
-      "detail": "Add a top-right language selector to Omni. Change visible launcher text immediately, remember the choice across launches, and test Windows, Linux and macOS. Changing launcher language must not require a rebuild or change the installed game profile.",
+      "detail": "Add a top-right language selector to Omni. Change visible launcher text immediately, remember the choice across launches, and test Windows, Linux and macOS. Changing launcher language must not require a rebuild or change the installed game profile. Astra Local (Dots) started implementation; platform checks are pending.",
       "id": "7.1",
       "progress": 0,
-      "status": "planned",
+      "status": "active",
       "title": "Launcher language selector",
       "version": null
     },
@@ -238,5 +238,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T19:38:40.250Z"
+  "updatedAt": "2026-12-04T19:38:56.961Z"
 }
