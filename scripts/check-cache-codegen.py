@@ -2,6 +2,7 @@
 """Only an exact completed codegen attempt may be reused."""
 from pathlib import Path
 import runpy
+import subprocess
 import tempfile
 from unittest.mock import patch
 import zipfile
@@ -20,10 +21,20 @@ def generate(command, check):
     calls.append(command)
     if "--out" in command:
         stage = Path(command[-1])
-        name = "dispatch_table.cpp" if "--rom" in command else "bios_recompiled.cpp"
-        (stage / name).write_bytes(b"output")
-        if Path(command[2]).read_bytes() != b"smaller":
-            (stage / "shard.cpp").write_bytes(b"shard")
+        if "--rom" in command:
+            input_bytes = Path(command[2]).read_bytes()
+            count = 2 if input_bytes == b"smaller" else 3
+            (stage / "dispatch_table.cpp").write_bytes(b"dispatch")
+            (stage / "recompiled.h").write_bytes(b"header")
+            for index in range(1 if input_bytes == b"partial" else count):
+                (stage / f"recompiled_{index:03}.cpp").write_text(
+                    f"// Deterministic guest-code shard {index} of {count}.\n", encoding="ascii"
+                )
+            if input_bytes == b"failed":
+                raise subprocess.CalledProcessError(1, command)
+        else:
+            for name in ("bios_recompiled.cpp", "bios_recompiled.h", "bios_dispatch_table.cpp"):
+                (stage / name).write_bytes(b"bios")
     else:
         stage = Path(command[-1]) / "_internal"
         stage.mkdir(exist_ok=True)
@@ -62,7 +73,32 @@ with patch.object(cached_generate.__globals__["subprocess"], "run", generate):
     source.write_bytes(b"smaller")
     rom()
     rom()
-    assert len(calls) == 10 and not (out / "shard.cpp").exists()
-    assert any((previous / "shard.cpp").read_bytes() == b"shard"
-               for previous in root.glob(".generated code-new-*-previous") if (previous / "shard.cpp").is_file())
+    assert len(calls) == 10 and not (out / "recompiled_002.cpp").exists()
+    assert any((previous / "recompiled_002.cpp").is_file()
+               for previous in root.glob(".generated code-new-*-previous"))
+    active = {f.name: f.read_bytes() for f in out.iterdir()}
+
+    for invalid, error in ((b"failed", subprocess.CalledProcessError), (b"partial", ValueError)):
+        source.write_bytes(invalid)
+        try:
+            rom()
+        except error:
+            assert {f.name: f.read_bytes() for f in out.iterdir()} == active
+        else:
+            raise AssertionError("Incomplete generation replaced the previous output")
+
+    rename = Path.rename
+    def fail_promotion(folder, target):
+        if target == out and "-new-" in folder.name and not folder.name.endswith("-previous"):
+            raise OSError("synthetic promotion failure")
+        return rename(folder, target)
+
+    source.write_bytes(b"promotion blocked")
+    with patch.object(Path, "rename", fail_promotion):
+        try:
+            rom()
+        except OSError:
+            assert {f.name: f.read_bytes() for f in out.iterdir()} == active
+        else:
+            raise AssertionError("Expected an interrupted directory promotion")
 print("Retry cache validates its inputs and isolates changed output without deleting prior generated files.")

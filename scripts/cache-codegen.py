@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path, PurePosixPath
+import re
 import subprocess
 import tempfile
 import zipfile
@@ -26,6 +27,21 @@ def cli_members(source):
     return paths
 
 
+def complete_codegen(kind, directory, names):
+    if kind == "bios":
+        return ({"bios_recompiled.h", "bios_recompiled.cpp", "bios_dispatch_table.cpp"} <= names
+                and sum(name.endswith(".cpp") for name in names) == 2)
+    if not {"recompiled.h", "dispatch_table.cpp", "recompiled_000.cpp"} <= names:
+        return False
+    # The pinned generator reports the total in every shard, including empty shards.
+    with (directory / "recompiled_000.cpp").open("rb") as first:
+        count = re.search(rb"Deterministic guest-code shard 0 of ([0-9]{1,3})\.", first.read(512))
+    if not count or not 2 <= int(count[1]) <= 256:
+        return False
+    expected = {"dispatch_table.cpp"} | {f"recompiled_{i:03}.cpp" for i in range(int(count[1]))}
+    return {name for name in names if name.endswith(".cpp")} == expected
+
+
 def stamp_for(output):
     return output.with_name(f".{output.name}-bof1r-cache.json")
 
@@ -40,11 +56,9 @@ def cached_generate(kind, source, output, tool, config=None, runtime=None):
         expected = cli_members(source)
         if "_internal/gba_recompile-core.exe" not in expected:
             raise ValueError("The staged recompiler archive has no executable")
-        required = "_internal/gba_recompile-core.exe"
         command = [tool, "-xf", str(source), "-C", str(output)]
     else:
         config = config.resolve()
-        required = "dispatch_table.cpp" if kind == "rom" else "bios_recompiled.cpp"
         key += [digest(Path(tool)), str(config), digest(config), digest(runtime) if runtime else None]
         command = [tool, f"--{kind}", str(source), "--config", str(config), "--out", str(output)]
 
@@ -52,7 +66,7 @@ def cached_generate(kind, source, output, tool, config=None, runtime=None):
         paths = expected if kind == "cli" else [
             p.relative_to(directory).as_posix() for p in directory.rglob("*") if p.is_file()
         ]
-        if required not in paths:
+        if kind != "cli" and not complete_codegen(kind, directory, set(paths)):
             return None
         result = {}
         for relative in paths:
