@@ -130,7 +130,7 @@
       "version": null
     },
     {
-      "detail": "Create full dialogue, font, HUD and UI packs for up to 14 of the most widely spoken languages. Verify each pack in the actual game on all three variants.",
+      "detail": "Create full dialogue, font, HUD and UI packs for up to 14 of the most widely spoken languages. Verify each pack in the actual game on all three variants. Create original project translations for new languages (such as Spanish) using the extracted text, font, HUD and UI system; do not bundle third-party fan patches. Preserve the four official scripts as distinct reference languages.",
       "id": "8.2",
       "progress": 0,
       "status": "planned",
@@ -230,5 +230,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T17:03:25.261Z"
+  "updatedAt": "2026-12-04T17:11:39.557Z"
 }
