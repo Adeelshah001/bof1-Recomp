@@ -118,7 +118,7 @@ void verify_cycle(const Group& group, std::uint8_t scene) {
 void verify_field(unsigned index) {
     std::array<std::uint8_t, 0x8000> iram{};
     constexpr unsigned sp = 0x7000;
-    const auto map = first_field_map + index;
+    const auto map = field_groups[index].map;
     iram[0x24A4] = map;
     Fields data;
     for (std::size_t i = 0; i < data.size(); ++i) {
@@ -133,8 +133,10 @@ void verify_field(unsigned index) {
     auto check = [&](std::uint32_t address, bool expected, unsigned want_index, unsigned offset) {
         std::uint32_t out = 0xDEADBEEFu;
         assert(read_field(data, cpu, address, iram.data(), out) == expected);
-        assert(out == (expected ? 0x03020100u + 0x01010101u * (offset + 17u * want_index)
-                               : 0xDEADBEEFu));
+        std::uint32_t word = 0;
+        for (unsigned lane = 0; lane < 4; ++lane)
+            word |= ((offset + 17u * want_index + lane) & 0xFFu) << (8u * lane);
+        assert(out == (expected ? word : 0xDEADBEEFu));
     };
     unsigned sum = 0;
     for (const auto& copy : field_groups[index].copies) {
@@ -159,11 +161,19 @@ void verify_field(unsigned index) {
             }
             cpu.R[0] = copy.source;
             cpu.R[1] = dest;
-            iram[0x24A4] = first_field_map + (index ^ 1);
-            const bool shared = copy.source == 0x0819FDC0u || copy.source == 0x0819FE00u;
-            check(copy.source, shared, index ^ 1, copy.start);
-            iram[0x24A4] = 7;
-            check(copy.source, false, index, 0);
+            check(copy.source + copy.bytes, false, index, 0);
+            check(copy.source + 1, false, index, 0);
+            for (unsigned other = 0; other < field_groups.size(); ++other) {
+                if (other == index) continue;
+                iram[0x24A4] = field_groups[other].map;
+                const bool shared = field_groups[other].map != 1 && map != 1 &&
+                    (copy.source == 0x0819FDC0u || copy.source == 0x0819FE00u);
+                check(copy.source, shared, other, copy.start);
+            }
+            for (auto absent_map : {2u, 7u}) {
+                iram[0x24A4] = absent_map;
+                check(copy.source, false, index, 0);
+            }
             iram[0x24A4] = map;
             auto original = data[index];
             data[index].reset();
@@ -195,7 +205,7 @@ void verify_field(unsigned index) {
 
 void verify_downstairs_cycle() {
     std::array<std::uint8_t, 0x8000> iram{};
-    iram[0x24A4] = first_field_map;
+    iram[0x24A4] = downstairs_map;
     ArmCpuState cpu{};
     cpu.cpsr = 0x3F;
     cpu.R[5] = 0x03000894u;
@@ -219,7 +229,7 @@ void verify_downstairs_cycle() {
                 assert(!matches_downstairs_cycle(cpu, pc, downstairs_cycle + downstairs_cycle_bytes, 1, iram.data()));
                 iram[0x24A4] = 6;
                 assert(!check());
-                iram[0x24A4] = first_field_map;
+                iram[0x24A4] = downstairs_map;
                 iram[0x24A5] = 1;
                 assert(!check());
                 iram[0x24A5] = 0;
@@ -248,9 +258,10 @@ void verify_downstairs_cycle() {
 
 int main() {
     verify_downstairs_cycle();
-    static_assert(field_groups.size() == 2 && first_field_map == 5 &&
+    static_assert(field_groups.size() == 3 && downstairs_map == 5 &&
+                  field_groups[0].map == 5 && field_groups[1].map == 6 && field_groups[2].map == 1 &&
                   field_groups[0].bytes == FieldPalette{}.size() &&
-                  field_groups[1].bytes == field_copy_bytes);
+                  field_groups[1].bytes == field_copy_bytes && field_groups[2].bytes == field_copy_bytes);
     for (unsigned i = 0; i < field_groups.size(); ++i) verify_field(i);
     static_assert(groups.size() == 6 && groups[0].scene_mask == 0x01 &&
                   groups[1].scene_mask == 0x0A && groups[2].scene_mask == 0x40 &&

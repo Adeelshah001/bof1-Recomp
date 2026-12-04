@@ -17,9 +17,10 @@ also go to FlamePurge (text cleanup), Asaki (color restoration), and
 Bregalad (music restoration). The same bundled patch supplies verified
 regional changes for Europe and Japan. Those versions are still partial:
 Europe has the restored field and battle color tables. Japan uses the
-restored palettes in seven verified battle backgrounds and both floors of
-the burning Drogen house, including the original fire animation. Other
-Japanese scenes and missing verified palettes keep the original colors.
+restored palettes in seven verified battle backgrounds, the two rooms in
+the burning Drogen house, and the surrounding village scene. The native
+Japanese lighting and fire animation still run as before. Other Japanese
+scenes and missing verified palettes keep their original colors.
 The package includes the MIT-licensed Cult-of-GBA BIOS, not a Nintendo BIOS
 or any ROM.
 
