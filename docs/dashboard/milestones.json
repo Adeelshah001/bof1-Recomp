@@ -96,7 +96,7 @@
       "version": "v0.4.1"
     },
     {
-      "detail": "High priority: v0.4.3 Windows setup can stop at 30% because the Retry cache rejects valid compiler output. Dots is fixing and testing the validator. Published package checks passed, but did not cover this install path.",
+      "detail": "High priority: v0.4.3 Windows setup can stop at 30% because the Retry cache rejects valid compiler output. Dots is fixing and testing the validator. Published package checks passed, but did not cover this install path. Part 7 is available on the board; the Windows blocker has priority.",
       "id": "7",
       "progress": 70,
       "status": "active",
@@ -145,5 +145,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T03:41:59.070Z"
+  "updatedAt": "2026-12-04T03:44:09.123Z"
 }
