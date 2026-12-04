@@ -143,6 +143,8 @@ Inventory check (Dec 3, 11:45 p.m. Toronto): completed Parts 1–3 were not in t
 
 | v0.4.4 · Dec 4 · Camlon Shops and Parity | Unassigned | Available | Stable-release feedback is present and unclaimed. |
 
+| v0.4.4 · Dec 4 · CLI Parity and Rollup | Unassigned | Available | Stable-release feedback is present and unclaimed. |
+
 ## Roadmap / tasks — 2026-12-03 00:29 EST
 
 | Task | Work | Status | % | Release | Owner | Depends on | Notes |
