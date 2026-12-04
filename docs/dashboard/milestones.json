@@ -213,7 +213,7 @@
       "status": "planned"
     },
     {
-      "detail": "Add a normal Save Game action wherever the player can open the in-game menu. Use a persistent save slot that remains available after loading and after quitting or restarting; do not consume the save on load or use the temporary Quick Save path. Preserve existing saves on cancel or write failure. Verify save-anywhere entry points, repeated loads of the same slot, and cross-platform reopen checks.",
+      "detail": "Add a normal Save Game action wherever the player can open the in-game menu. Use a persistent save slot that remains available after loading and after quitting or restarting; do not consume the save on load or use the temporary Quick Save path. Preserve existing saves on cancel or write failure. Verify save-anywhere entry points, repeated loads of the same slot, and cross-platform reopen checks. Feasibility: reuse the guest's permanent Dragon Shrine SRAM writer and standard slot loader, not Quick Save, suspend, or emulator snapshots. Start with stable field frames where the in-game menu is available; exact-location reload away from shrines is unverified. Verify USA/EU/JP old-save compatibility and slot/region isolation, including the EU language marker. Cancellation, invalid reads, unwritable or locked targets, and interrupted writes must leave the previous save readable without reporting success.",
       "id": "17",
       "progress": 0,
       "status": "planned",
@@ -262,5 +262,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T19:57:55.533Z"
+  "updatedAt": "2026-12-04T20:13:15.776Z"
 }
