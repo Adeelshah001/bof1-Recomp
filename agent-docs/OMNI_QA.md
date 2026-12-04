@@ -70,15 +70,18 @@ At :00 Toronto, test the latest **published stable GitHub release**, using
 the same download and launcher a player gets. Do not use a checkout, preview
 artifact, or development build for this QA.
 
-- When testing a new release for the first time, download the public asset
-  for the test platform, extract it to an empty directory, and launch it as
-  a new player would, supplying only a clean ROM. Use an isolated clean
-  install again when reproducing a first-run or setup bug.
-- On subsequent chimes, keep playing the installed release with the normal
-  launcher and per-region QA saves. Cover progression and reproduce bugs
-  in the release build; a fresh install is not required every hour. Use
-  the private USA, Europe and Japan ROM collection as appropriate. Keep
-  saves separate by region, back them up before moving them, and never
+- Run all three regional profiles (USA, Europe and Japan) each chime. Use
+  the normal launcher and reuse each ready installation and its existing
+  regional QA saves on the latest stable release. Continue or rotate the
+  gameplay routes to find bugs, check regressions and retest prior tasks.
+  Record any profile you could not run as blocked and test the others.
+- Do not cold-install or recompile from scratch at each chime. Complete the
+  normal first-run setup for a profile that is not yet ready, allow any build
+  the published stable update actually requires, or use a separate clean
+  install for a targeted installer or compile regression. Do not bypass any
+  setup the release requires. Use the public asset and a clean supported ROM
+  for first setup or an isolated clean reproduction, just as a player would.
+  Keep saves separate by region, back them up before moving them, and never
   overwrite a good save to bypass a blocker.
 - For each new stable release, build a checklist of the merged changes and
   fixes included since the previous stable tag. Use release notes, the tag

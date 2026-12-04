@@ -62,11 +62,12 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   changelog for the next release.
 - Before every push or pull, check the current remote ref, local changes,
   and overlapping work on this board or in open PRs. Preserve parallel work.
-- Gemini tests the latest published stable release at :00 Toronto and
-  posts one feedback package per chime to the shared Drive. Start with
-  the public download and normal launcher on a new release; continue
-  gameplay on the installed release in later chimes. No repo builds or
-  separate development packages. See [published-release QA](OMNI_QA.md#published-release-qa-for-gemini).
+- Gemini tests USA, Europe and Japan on the latest published stable release
+  at :00 Toronto and posts one feedback package per chime to the shared
+  Drive. Reuse the ready installs and regional saves; continue or rotate
+  gameplay. Cold setup is for required first setup, published updates that
+  require a build, or targeted installer/compile regression tests only.
+  No repo builds or preview artifacts. See [published-release QA](OMNI_QA.md#published-release-qa-for-gemini).
   On each new release, track and retest every newly shipped feature and fix by PR or changelog item. Include pass, fail, blocked, or not yet tested in the same QA package. Do not test unreleased merges from a checkout.
   Packages are not preassigned; whichever agent is free can claim one.
   For Muse, available feedback packages take priority over assigned
