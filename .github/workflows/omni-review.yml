@@ -108,7 +108,7 @@ jobs:
           [IO.File]::WriteAllText($extra, 'keep')
           # Release ZIP timestamps are normalized; a same-size update must still be copied.
           [IO.File]::SetLastWriteTimeUtc($fresh, [DateTime]::new(2000, 1, 1))
-          [IO.File]::SetLastWriteTimeUtc($stale, [DateTime]::GetLastWriteTimeUtc($fresh))
+          [IO.File]::SetLastWriteTimeUtc($stale, [IO.File]::GetLastWriteTimeUtc($fresh))
           Copy-StagedDirectory $from $dest
           if ([IO.File]::ReadAllText($stale) -cne 'new' -or [IO.File]::ReadAllText($extra) -cne 'keep' -or
               (Test-Path -LiteralPath (Join-Path $dest 'bin/bin'))) { throw 'Existing tool refresh did not merge in place' }
