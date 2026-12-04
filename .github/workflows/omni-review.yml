@@ -61,8 +61,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  windows-updater:
-    needs: package
+  windows-codegen:
     runs-on: windows-2025
     timeout-minutes: 8
     steps:
@@ -72,6 +71,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Verify pinned Windows cart and BIOS codegen and retry
+        run: python scripts/check-windows-codegen.py
+
+  windows-updater:
+    needs: package
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
       - uses: actions/download-artifact@v4
         with:
           name: Omni-preview-windows
@@ -93,12 +100,6 @@ jobs:
           $log = Get-Content (Join-Path $install 'LocalBuild/setup.log') -Raw
           if ($p.ExitCode -ne 0 -or $log -notmatch 'OMNI_MANUAL_FIXTURE') { throw 'Manual updater route did not invoke Python helper' }
           if ((Test-Path (Join-Path $install 'LocalBuild/update')) -or (Test-Path (Join-Path $install 'LocalBuild/profiles'))) { throw 'Preview update check staged or built files' }
-
-      - name: Verify actual bundled cart and BIOS codegen and retry
-        shell: pwsh
-        run: |
-          $install = Join-Path $env:RUNNER_TEMP 'omni windows updater test/Breath of Fire Recomp'
-          python scripts/check-windows-codegen.py $install
 
       - name: Refresh existing staged tools and preserve profile settings
         shell: powershell

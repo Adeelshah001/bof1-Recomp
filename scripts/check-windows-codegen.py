@@ -2,16 +2,21 @@
 """Exercise cart and BIOS codegen using the actual packaged Windows compiler."""
 import hashlib
 from pathlib import Path
+import runpy
 import subprocess
 import sys
 import tempfile
 
 
-install = Path(sys.argv[1]).resolve()
-prep = install / "preparation"
-cache = install / "scripts/cache-codegen.py"
-cli_zip = prep / "gbarecomp-cli-windows-x86_64.zip"
-work = Path(tempfile.mkdtemp(prefix="native codegen fixture ", dir=install))
+scripts = Path(__file__).resolve().parent
+work = Path(tempfile.mkdtemp(prefix="native codegen fixture "))
+prep = work / "preparation"
+prep.mkdir()
+packager = runpy.run_path(str(scripts / "package-release.py"))
+packager["stage_open_bios"](prep)
+# Use the same pinned archive and checksum verification as the player package.
+cli_zip, = packager["fetch_tools"](prep, packager["WIN_TOOLS"][:1])
+cache = scripts / "cache-codegen.py"
 cli = work / "staged compiler"
 
 
