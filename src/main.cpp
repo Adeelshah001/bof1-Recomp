@@ -111,6 +111,41 @@ std::filesystem::path EnvPath(const char* key
     return std::filesystem::path(reinterpret_cast<const char8_t*>(value_utf8));
 }
 
+#ifdef _WIN32
+struct WindowsHealPaths {
+    std::filesystem::path compiler;
+    std::filesystem::path engine;
+};
+
+WindowsHealPaths ResolveWindowsHealPaths(const std::filesystem::path& app,
+                                         const std::filesystem::path& root) {
+    namespace fs = std::filesystem;
+    const auto engine_at = [](const fs::path& package) -> fs::path {
+        const auto engine = package / "preparation" / "gbarecomp";
+        for (const auto* header : {"src/runtime/overlay_runtime_arm.h", "src/runtime/overlay_abi.h",
+                                   "src/armv4t/runtime_arm_types.h", "src/armv4t/runtime_wait_inline.h"}) {
+            std::error_code ec;
+            if (!fs::is_regular_file(engine / header, ec)) return {};
+        }
+        return engine;
+    };
+    const auto active_engine = app.empty() ? fs::path{} : engine_at(app);
+    for (const auto& package : {app, root}) {
+        if (package.empty()) continue;
+        const auto engine = active_engine.empty() ? engine_at(package) : active_engine;
+        const auto mingw = package / "preparation" / "mingw64";
+        const auto compiler = mingw / "bin" / "g++.exe";
+        std::error_code ec;
+        if (!engine.empty() && fs::is_regular_file(compiler, ec) &&
+            fs::is_regular_file(mingw / "lib/gcc/x86_64-w64-mingw32/16.2.0/specs", ec))
+            return {compiler, engine};
+        const auto legacy = package / "overlay_toolchain" / "mingw64" / "bin" / "g++.exe";
+        if (fs::is_regular_file(legacy, ec)) return {legacy, engine};
+    }
+    return {root / "overlay_toolchain" / "mingw64" / "bin" / "g++.exe", active_engine};
+}
+#endif
+
 std::filesystem::path OmniLauncher() {
     auto path = EnvPath("BOF1R_OMNI_LAUNCHER"
 #ifdef _WIN32
@@ -298,9 +333,12 @@ int main(int argc, char** argv) {
                                      std::string(game_code) + ".toml.frag")));
 #ifdef _WIN32
     const auto omni_root = EnvPath("BOF1R_OMNI_ROOT", L"BOF1R_OMNI_ROOT");
-    const auto tools = omni_root.empty() ? install : omni_root;
-    SetDefaultEnv("GBARECOMP_HEAL_CXX",
-                  PathString(tools / "overlay_toolchain" / "mingw64" / "bin" / "g++.exe"));
+    const auto app = EnvPath("BOF1R_OMNI_APP", L"BOF1R_OMNI_APP");
+    const auto tools = ResolveWindowsHealPaths(app, omni_root.empty() ? install : omni_root);
+    const bool set_heal_compiler = !std::getenv("GBARECOMP_HEAL_CXX");
+    const bool set_heal_headers = !tools.engine.empty() && !std::getenv("GBARECOMP_HEAL_INCLUDE_ROOT");
+    SetDefaultEnv("GBARECOMP_HEAL_CXX", PathString(tools.compiler));
+    if (set_heal_headers) SetDefaultEnv("GBARECOMP_HEAL_INCLUDE_ROOT", PathString(tools.engine));
 #else
     // The compiler setup-linux.sh checks for and the framework's
     // default on this platform.
@@ -386,5 +424,9 @@ int main(int argc, char** argv) {
                    logs / ("recomp_coverage_" + std::string(game_code) + ".json"));
     ClearIfDefault("GBARECOMP_MISS_FRAG",
                    logs / ("recomp_master_misses_" + std::string(game_code) + ".toml.frag"));
+#ifdef _WIN32
+    if (set_heal_compiler) ClearIfDefault("GBARECOMP_HEAL_CXX", tools.compiler);
+    if (set_heal_headers) ClearIfDefault("GBARECOMP_HEAL_INCLUDE_ROOT", tools.engine);
+#endif
     return RestartWithLanguage(launcher, next_language);
 }

@@ -419,7 +419,7 @@ Invoke-Checked git @('-C', $framework, 'config', 'core.autocrlf', 'false')
 Invoke-Checked git @('-C', $framework, 'reset', '--hard', 'HEAD')
 foreach ($patchName in 'gbarecomp-stage2-overlay-76936bd.patch', 'gbarecomp-hidden-title-startup.patch',
     'gbarecomp-wide-blank-margins.patch', 'gbarecomp-live-widescreen-toggle.patch', 'gbarecomp-bof1r-fixes.patch',
-    'gbarecomp-bof1r-wide-perf.patch', 'gbarecomp-bof1r-recomp-menu.patch', 'gbarecomp-bof1r-improved-xp.patch', 'gbarecomp-bof1r-omni-language.patch', 'gbarecomp-bof1r-audio-snapshot.patch', 'gbarecomp-bof1r-input-remap.patch') {
+    'gbarecomp-bof1r-wide-perf.patch', 'gbarecomp-bof1r-recomp-menu.patch', 'gbarecomp-bof1r-improved-xp.patch', 'gbarecomp-bof1r-omni-language.patch', 'gbarecomp-bof1r-audio-snapshot.patch', 'gbarecomp-bof1r-input-remap.patch', 'gbarecomp-bof1r-overlay-include-root.patch') {
     $frameworkPatch = Join-Path $root "patches/$patchName"
     # Probe with the error level downgraded just for this call: "not applied
     # yet" makes git exit nonzero, which must not kill the script.
@@ -515,20 +515,45 @@ function Repair-WinLibsManifestSpec($Compiler) {
     }
 }
 
-# Use the same portable GCC for the game build and runtime overlay compiler.
-# The player package stages a pruned MinGW tree (preparation/mingw64:
-# the drivers, C/C++ front-ends, binutils and libraries the build and
-# the heal compile actually invoke); copy it into the overlay toolchain
-# location both consumers expect. The package SHA256SUMS manifest covers
-# the staged files. A bare checkout keeps the download-and-verify flow.
+function Get-PackagedCompiler($Preparation, $CacheFile) {
+    $toolchain = Join-Path $Preparation 'mingw64'
+    $bin = Join-Path $toolchain 'bin'
+    foreach ($relative in 'bin/gcc.exe', 'bin/g++.exe', 'bin/windres.exe', 'lib/gcc/x86_64-w64-mingw32/16.2.0/specs') {
+        if (-not (Test-Path -LiteralPath (Join-Path $toolchain $relative) -PathType Leaf)) { return }
+    }
+    # An interrupted older install must keep the compiler already in its cache.
+    if (Test-Path -LiteralPath $CacheFile -PathType Leaf) {
+        $existing = [regex]::Match((Get-Content -LiteralPath $CacheFile -Raw),
+            '(?m)^CMAKE_CXX_COMPILER:[^=\r\n]+=([^\r\n]+)')
+        if ($existing.Success -and $existing.Groups[1].Value.Replace('\', '/') -ne
+                (Join-Path $bin 'g++.exe').Replace('\', '/')) { return }
+    }
+    return $bin
+}
+
+# New packages already contain the corrected WinLibs specs. Use that tree
+# directly; keep the old staging path for previous archives and their caches.
 $overlay = Join-Path $root 'overlay_toolchain'
 $gccStaged = Join-Path $preparation 'mingw64'
-if ($portable -and (Test-Path -LiteralPath (Join-Path $gccStaged 'bin/g++.exe'))) {
+$cacheFile = Join-Path $build 'CMakeCache.txt'
+# A CMake cache remembers absolute paths from the run that created it. If
+# this one points at a different project or framework location, it is stale:
+# stop and let the player use a separate folder.
+if (Test-Path -LiteralPath $cacheFile) {
+    $cacheText = Get-Content -LiteralPath $cacheFile -Raw
+    if (-not $cacheText.Contains(($root -replace '\\', '/')) -or
+        -not $cacheText.Contains(($framework -replace '\\', '/'))) {
+        throw "Build cache belongs to another install. Use a new folder."
+    }
+}
+
+$packagedCompiler = if ($portable) { Get-PackagedCompiler $preparation $cacheFile }
+if (-not $packagedCompiler -and $portable -and (Test-Path -LiteralPath (Join-Path $gccStaged 'bin/g++.exe'))) {
     if ($updatePending -or -not (Test-Path -LiteralPath (Join-Path $overlay 'mingw64/bin/g++.exe'))) {
         New-Item -ItemType Directory -Force $overlay | Out-Null
         Copy-StagedDirectory $gccStaged (Join-Path $overlay 'mingw64')
     }
-} else {
+} elseif (-not $packagedCompiler) {
 $gccName = 'winlibs-x86_64-posix-seh-gcc-16.2.0-mingw-w64ucrt-14.0.0-r3.zip'
 $gccZip = Join-Path $local $gccName
 if ($portable) { $gccZip = Join-Path $preparation $gccName }
@@ -549,8 +574,11 @@ if ($private -or $OmniBuild) { $configureOptions += "-DGBARECOMP_GENERATED_BIOS_
 if ($portable) {
     $cmake = Join-Path $preparation 'cmake/bin/cmake.exe'
     $ninja = Join-Path $preparation 'ninja.exe'
-    $compiler = Join-Path $overlay 'mingw64/bin'
-    Repair-WinLibsManifestSpec $compiler
+    $compiler = if ($packagedCompiler) { $packagedCompiler } else {
+        $legacy = Join-Path $overlay 'mingw64/bin'
+        Repair-WinLibsManifestSpec $legacy
+        $legacy
+    }
     $configureOptions += @("-DCMAKE_MAKE_PROGRAM=$ninja",
         "-DCMAKE_C_COMPILER=$(Join-Path $compiler 'gcc.exe')",
         "-DCMAKE_CXX_COMPILER=$(Join-Path $compiler 'g++.exe')",
@@ -561,18 +589,6 @@ if ($portable) {
     $cmake = 'cmake.exe'
 }
 if ($FastBuild) { Write-Output '##PHASE 25 Build tools ready' } else { Write-Output '##PHASE 64 Build tools ready' }
-
-# A CMake cache remembers absolute paths from the run that created it. If
-# this one points at a different project or framework location, it is stale:
-# stop and let the player use a separate folder.
-$cacheFile = Join-Path $build 'CMakeCache.txt'
-if (Test-Path -LiteralPath $cacheFile) {
-    $cacheText = Get-Content -LiteralPath $cacheFile -Raw
-    if (-not $cacheText.Contains(($root -replace '\\', '/')) -or
-        -not $cacheText.Contains(($framework -replace '\\', '/'))) {
-        throw "Build cache belongs to another install. Use a new folder."
-    }
-}
 
 # Build
 if ($FastBuild -and -not (Test-Path -LiteralPath (Join-Path $build 'CMakeCache.txt'))) {
@@ -589,9 +605,11 @@ $buildOwner = if ($portable -and $OmniBuild) { $OmniOwner } else { 0 }
 Invoke-PlayerBuild $cmake @('--build', $build, '--target', 'BOF1R', '--parallel', '4') $buildOwner
 Write-Output '##PHASE 94 Built'
 
-New-Item -ItemType Directory -Force (Join-Path $overlay 'include') | Out-Null
-foreach ($header in 'overlay_abi.h', 'overlay_runtime_arm.h') {
-    Copy-Item -LiteralPath (Join-Path $framework "src/runtime/$header") -Destination (Join-Path $overlay "include/$header") -Force
+if (-not $packagedCompiler) {
+    New-Item -ItemType Directory -Force (Join-Path $overlay 'include') | Out-Null
+    foreach ($header in 'overlay_abi.h', 'overlay_runtime_arm.h') {
+        Copy-Item -LiteralPath (Join-Path $framework "src/runtime/$header") -Destination (Join-Path $overlay "include/$header") -Force
+    }
 }
 Write-Output '##PHASE 98 Toolchain ready'
 
