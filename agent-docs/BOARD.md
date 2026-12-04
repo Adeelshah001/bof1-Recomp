@@ -94,7 +94,7 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
 
 ## Release blockers
 
-- **Next stable release: launcher rework first (Adeel, Dec 3 Toronto).** Finish the Windows, Linux, and macOS launcher work and perform the [launcher release quality pass](OMNI_QA.md#launcher-release-quality-pass) before merging verified completed work into `main` and publishing the next stable release. A draft or partial implementation does not trigger a release.
+- **Release hold (Adeel, Dec 4 Toronto):** v0.4.5 remains the latest release. Do not tag or publish another build until Adeel explicitly asks. Keep using the [launcher quality pass](OMNI_QA.md#launcher-release-quality-pass) for future release candidates. Safe merges to `main` follow the normal rules.
 
 - **v0.4.3 launcher blocker resolved in v0.4.4.** The native Windows fixture passed fresh and repeat code generation with both expected symbol maps, and the shipped Windows ZIP was verified. Use v0.4.4 for new installs; full game ROM testing is separate.
 
@@ -167,7 +167,7 @@ Inventory check (Dec 3, 11:45 p.m. Toronto): completed Parts 1–3 were not in t
 | 9 | Full-game verification & polish | planned | 0 | — | Gemini | 8 | Full playthrough on real Windows: all areas, battles, save/load, endings; fix list fed back as fix tasks |
 | 10 | v1.0 final release | planned | 0 | v1.0 | Dots | 9, 11–16 | The complete recomp: all tasks above done, packaged for Windows/Linux/Mac |
 | 11 | Faster launcher installation | complete | 100 | v0.4.5 | Dots | — | Merged in PR #21. Fresh USA Windows test reached a responsive game in 6m 10s, down from 10m 25s on #18; compile 5m 26s vs 13m 02s on v0.4.4. Combined Windows/Linux/macOS CI, release ZIP preflight, and real Japanese ROM replay passed. All three public ZIPs and their SHA-256 checksums verified. |
-| 12 | Smaller Windows release and install | active | 0 | — | Astra | 11 | Investigation underway after #11 shipped. Measure the Windows release ZIP and installed footprint separately. Investigate duplicate ~406 MiB MinGW trees, generated C++, build outputs and staged copies. Preserve Retry, updates, runtime code generation, ROMs and saves. |
+| 12 | Smaller Windows release and install | active | 0 | — | Astra | 11 | Investigation underway after #11 shipped. Measure the Windows release ZIP and installed footprint separately. Investigate duplicate ~406 MiB MinGW trees, generated C++, build outputs and staged copies. Preserve Retry, updates, runtime code generation, ROMs and saves. Astra is also benchmarking further compile-time gains against v0.4.5. Keep gains only if repeatable and safe; otherwise close speed tuning for now without blocking the size investigation. |
 | 13 | Whole-game performance pass | planned | 0 | — | TBD | 11 | After the launcher rework: profile the runtime end to end on representative hardware; prioritize measured CPU, frame-time, audio and memory bottlenecks without sacrificing correctness. |
 | 14 | Edge rendering across the game | planned | 0 | — | TBD | 11 | After the launcher rework: reproduce widescreen edge artifacts seen in the opening gameplay clip, audit other interiors, overworld, battles and transitions, and verify with real before/after captures. |
 | 15 | Recomp Menu: Quit Game | planned | 0 | — | TBD | 5, 11 | Localized clean exit with confirmation; preserve saves. Queued behind the launcher rework. |

@@ -147,7 +147,7 @@
     },
     {
       "title": "Smaller Windows release and install",
-      "detail": "Astra is investigating now that v0.4.5 shipped. Measure the Windows release ZIP and installed footprint separately. Investigate duplicate ~406 MiB MinGW trees, generated C++, build outputs and staged copies. Preserve Retry, updates, runtime code generation, ROMs and saves.",
+      "detail": "Astra is investigating now that v0.4.5 shipped. Measure the Windows release ZIP and installed footprint separately. Investigate duplicate ~406 MiB MinGW trees, generated C++, build outputs and staged copies. Preserve Retry, updates, runtime code generation, ROMs and saves. Astra is also benchmarking further compile-time gains against v0.4.5. Keep gains only if repeatable and safe; otherwise close speed tuning for now without blocking the size investigation. No new release without Adeel's go-ahead.",
       "progress": 0,
       "id": "12",
       "status": "active"
@@ -182,5 +182,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T13:42:25.594Z"
+  "updatedAt": "2026-12-04T13:51:24.266Z"
 }
