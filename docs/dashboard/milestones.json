@@ -106,9 +106,9 @@
       "version": null
     },
     {
-      "detail": "Finish Improved 2.2 behavior on USA, EU and JP. USA remains the reference with deliberate corrections; map the SNES-style world and battle colors first, then the remaining gameplay, art and localizable changes. Preserve regional source language and saves. Verify mapped changes and real gameplay before claiming full parity.",
+      "detail": "Finish Improved 2.2 behavior on USA, EU and JP. USA remains the reference with deliberate corrections; map the SNES-style world and battle colors first, then the remaining gameplay, art and localizable changes. Preserve regional source language and saves. Verify mapped changes and real gameplay before claiming full parity. First bounded slice in draft PR #27: EU field/battle colors, verified JP grassland ground bank, and six recruitment changes. Real same-scene EU before/after captured on Linux; JP visual and Windows cold checks pending. Not full parity; no release.",
       "id": "7.2",
-      "progress": 0,
+      "progress": 10,
       "status": "active",
       "title": "Improved 2.2 full regional parity",
       "version": null
@@ -222,5 +222,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T15:34:51.310Z"
+  "updatedAt": "2026-12-04T15:40:05.000Z"
 }
