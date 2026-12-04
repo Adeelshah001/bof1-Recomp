@@ -1,42 +1,5 @@
 {
-  "backlog": [
-    {
-      "title": "Faster launcher installation",
-      "detail": "Dots, top priority: 124–188 s per generated C++ unit at GCC -O3 in a cold Windows install. Benchmark faster builds, add safe cancellation, and verify clean ROM-only setup. v0.4.4 remains stable. Draft PR #18 is in verification.",
-      "progress": 20,
-      "id": "11"
-    },
-    {
-      "title": "Smaller Windows install",
-      "detail": "Cold USA install retains two ~406 MiB copies of MinGW, 247 MiB generated C++, 204 MiB build output and a staged game copy. Deduplicate tools first; preserve Retry, updates, runtime code generation, ROMs and saves.",
-      "progress": 0,
-      "id": "12"
-    },
-    {
-      "title": "Whole-game performance pass",
-      "detail": "After the launcher rework: profile the runtime end to end on representative hardware; prioritize measured CPU, frame-time, audio and memory bottlenecks without sacrificing correctness.",
-      "progress": 0,
-      "id": "13"
-    },
-    {
-      "title": "Edge rendering across the game",
-      "detail": "After the launcher rework: reproduce widescreen edge artifacts seen in the opening gameplay clip, audit other interiors, overworld, battles and transitions, and verify with real before/after captures.",
-      "progress": 0,
-      "id": "14"
-    },
-    {
-      "title": "Recomp Menu: Quit Game",
-      "detail": "Localized clean exit with confirmation; preserve saves. Queued behind the launcher rework.",
-      "progress": 0,
-      "id": "15"
-    },
-    {
-      "title": "Recomp Menu: readability over game menus",
-      "detail": "Mask file-select text and highlight bleed-through without losing the Improved style. Verify title and gameplay menus. Queued behind the launcher rework.",
-      "progress": 0,
-      "id": "16"
-    }
-  ],
+  "backlog": [],
   "milestones": [
     {
       "detail": "Overworld wrap strip, margin flash, battle cleanups, Linux launcher.",
@@ -173,8 +136,50 @@
       "status": "planned",
       "title": "v1.0 final release",
       "version": "v1.0"
+    },
+    {
+      "title": "Faster launcher installation",
+      "detail": "Dots, top priority: v0.4.4 USA compilation took 13m 02s. Draft PR #18 passed native Cancel and is benchmarking faster builds. Verify clean ROM-only setup.",
+      "progress": 20,
+      "id": "11",
+      "status": "active"
+    },
+    {
+      "title": "Smaller Windows install",
+      "detail": "Cold USA install retains two ~406 MiB copies of MinGW, 247 MiB generated C++, 204 MiB build output and a staged game copy. Deduplicate tools first; preserve Retry, updates, runtime code generation, ROMs and saves.",
+      "progress": 0,
+      "id": "12",
+      "status": "planned"
+    },
+    {
+      "title": "Whole-game performance pass",
+      "detail": "After the launcher rework: profile the runtime end to end on representative hardware; prioritize measured CPU, frame-time, audio and memory bottlenecks without sacrificing correctness.",
+      "progress": 0,
+      "id": "13",
+      "status": "planned"
+    },
+    {
+      "title": "Edge rendering across the game",
+      "detail": "After the launcher rework: reproduce widescreen edge artifacts seen in the opening gameplay clip, audit other interiors, overworld, battles and transitions, and verify with real before/after captures.",
+      "progress": 0,
+      "id": "14",
+      "status": "planned"
+    },
+    {
+      "title": "Recomp Menu: Quit Game",
+      "detail": "Localized clean exit with confirmation; preserve saves. Queued behind the launcher rework.",
+      "progress": 0,
+      "id": "15",
+      "status": "planned"
+    },
+    {
+      "title": "Recomp Menu: readability over game menus",
+      "detail": "Mask file-select text and highlight bleed-through without losing the Improved style. Verify title and gameplay menus. Queued behind the launcher rework.",
+      "progress": 0,
+      "id": "16",
+      "status": "planned"
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T04:24:50.181Z"
+  "updatedAt": "2026-12-04T04:27:38Z"
 }
