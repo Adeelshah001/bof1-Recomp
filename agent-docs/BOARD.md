@@ -148,6 +148,8 @@ Inventory check (Dec 3, 11:45 p.m. Toronto): completed Parts 1–3 were not in t
 
 | v0.4.4 · Dec 4 · Shop INI and SRAM | Unassigned | Available | Release QA feedback is present and unclaimed. |
 | v0.4.5 · Dec 4 · Stable Release | Unassigned | Available | Published-release feedback is present and unclaimed. |
+| v0.4.5 · Dec 4 · Level-up Controls and EU/JP | Unassigned | Available | Published-release feedback is present and unclaimed. |
+| v0.4.5 · Dec 4 · Palette Reference and USA SRAM | Unassigned | Available | Published-release feedback is present and unclaimed. |
 
 ## Roadmap / tasks — 2026-12-03 00:29 EST
 
