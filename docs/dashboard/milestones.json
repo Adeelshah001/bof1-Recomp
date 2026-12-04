@@ -203,8 +203,16 @@
       "status": "planned",
       "title": "In-game menu: persistent Save Game",
       "version": null
+    },
+    {
+      "detail": "Add a Resolution selector with integer scale choices from 1× through 10× relative to the active native resolution. Apply changes while the game is running without a restart or rebuild; preserve the active aspect ratio and verify windowed, fullscreen and widescreen behavior. Remember the selected scale and verify keyboard/controller navigation and real in-game visuals.",
+      "id": "18",
+      "progress": 0,
+      "status": "planned",
+      "title": "Recomp Menu: live resolution scaling",
+      "version": null
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T15:26:30.048Z"
+  "updatedAt": "2026-12-04T15:31:11.111Z"
 }
