@@ -27,3 +27,1263 @@ skip_intro = true
 type = "sram"
 size = 32768
 path = "Saves/bof1_eu.sav"
+
+# EU cold-cache self-heal misses (Gemini v0.4.4 EU campaign QA, 2026-12-04):
+# Full cold-cache European campaign on the published v0.4.4 Linux release
+# (Opening -> Burning Drogen -> Sara/Jade cutscene -> Drogen Dragon Shrine
+# in-game Slot 1 save -> EU Overworld -> first random battle; populated Slot 1
+# reloaded across EN/FR/DE with SRAM locale-switch byte-exact). 248 unique
+# ABFX miss PCs logged, 234 compiled into the heal cache in Gemini's run,
+# 0 failed heals. These live HERE, not in the root game.toml: the root file
+# is the USA (ABFE) profile, and these EU (ABFX) ROM addresses are different
+# code in the USA ROM. The EU build reads this file as its game.toml
+# (start_bof1r_recomp.ps1 copies profiles/eu.toml to the profile dir;
+# setup-linux.sh passes the profile game.toml to cache-codegen). Mode is
+# thumb throughout, matching the Part 2 / Part 4 USA entries and the Part 6 JP
+# entries in profiles/jp.toml. 247 of the 248 are added below; the one
+# exception is 0x08B18EC3, recorded in PROJECT_MEMORY (mirror alias outside
+# the 4 MB ROM; appears only in the aggregate list, in no stage log).
+# The 3 jump-table candidate PCs in [0x080B64D4, 0x080B65A2] are declared as
+# [[extra_func]] per the USA game.toml jump-table-cluster precedent (e.g.
+# 0x08068D78/94/A6, 0x08068E10/30/34/3C); a sized [[jump_table]] would need
+# the abs32 table base + CMP bound from EU ROM disassembly, which needs the
+# ROM (not available on this VM).
+# 10 of the 248 were first seen in the later Camlon Shops and Parity
+# run (3:45 AM, same night) and are folded in here; their entries carry
+# that note. That package's JP (ABFJ) list is separate and is not
+# covered by this section.
+
+[[extra_func]]
+addr = 0x08000898
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080008BC
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080008CC
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080008EE
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08000902
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0800092C
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08000936
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0800093A
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0800093E
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08000942
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08000A64
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08000B24
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08000B6C
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08000BC2
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08000D18
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08000E24
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08000E6E
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08000EB0
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08000EF2
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08000F34
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08000F74
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08000FA0
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08000FA2
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08001006
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0800101A
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08001050
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080010E4
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080010F2
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08001228
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0800123C
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08001272
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080012CE
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0800190C
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08001914
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08001918
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08001920
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08001928
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0800192C
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08001930
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08009228
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08009232
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08009262
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08009288
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080092C8
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08010294
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080102CC
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080102D2
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080102DA
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080104C4
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080104F0
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080104FC
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08010508
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08010580
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04; new vs 1 AM baseline, 3:45 AM run)."
+
+[[extra_func]]
+addr = 0x08010588
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08010594
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080105A0
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0801060C
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08010DF0
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08010DFA
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08010E10
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08010E2A
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08010E6C
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08010E74
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08010E92
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08010E98
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08010EA0
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08010EB0
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08010EC8
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08010F14
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08010F18
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08010F20
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08010F4C
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08010F54
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08010F64
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08010F7C
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08010FA0
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08040754
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0804077A
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08040780
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08040798
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080426A8
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04; new vs 1 AM baseline, 3:45 AM run)."
+
+[[extra_func]]
+addr = 0x080426C2
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04; new vs 1 AM baseline, 3:45 AM run)."
+
+[[extra_func]]
+addr = 0x080426F6
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04; new vs 1 AM baseline, 3:45 AM run)."
+
+[[extra_func]]
+addr = 0x080426FA
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04; new vs 1 AM baseline, 3:45 AM run)."
+
+[[extra_func]]
+addr = 0x08043550
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0804359C
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080682C0
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08068300
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08068334
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08068358
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080683D0
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08068422
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08068628
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0806863C
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0806865A
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0806865C
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08068670
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0806AA04
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0806AA1A
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0806AA28
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0806AA36
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0806AA48
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0806AA62
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0806AA6C
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0806AAA4
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0806AAA6
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0806AAAC
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0806AAB6
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0806AAF4
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0806AB10
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08071230
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0807125A
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08071274
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080712D4
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080712D6
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080712D8
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0807131E
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0807133E
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0807135C
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0807137C
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08071688
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0807172C
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08071734
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080718C0
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0807190A
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0807191C
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08071924
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08071C1C
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08071DE6
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08071E54
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08071E9A
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08071EB6
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08071EBE
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08071EC8
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080721A4
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080721B6
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080721C0
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080721EC
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08072268
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080722E8
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08072360
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080723A6
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080723CA
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080723D4
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08072614
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0807263A
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08072644
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0807264C
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08072746
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08072840
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0807284A
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080728C0
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08072B08
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08072B28
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08072B2A
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08072E3C
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08072E64
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08072E7C
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08072EA2
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08072F54
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08072FCC
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080730E4
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08073204
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0807335E
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08073426
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0807342E
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0807344A
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080734A8
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080734BE
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08082360
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080823A4
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0808291C
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0808293A
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08082948
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08082E2C
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08082E84
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08082E8C
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08082F12
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08084364
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08084378
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0808438A
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08084392
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080846B0
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080846C4
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080846DE
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0809AC2C
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0809AC90
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0809BCDC
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0809BD16
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04; new vs 1 AM baseline, 3:45 AM run)."
+
+[[extra_func]]
+addr = 0x0809BD1C
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0809BD24
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0809BD34
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0809BD3C
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04; new vs 1 AM baseline, 3:45 AM run)."
+
+[[extra_func]]
+addr = 0x0809BD52
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04; new vs 1 AM baseline, 3:45 AM run)."
+
+[[extra_func]]
+addr = 0x0809BD64
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04; new vs 1 AM baseline, 3:45 AM run)."
+
+[[extra_func]]
+addr = 0x0809BD8C
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04; new vs 1 AM baseline, 3:45 AM run)."
+
+[[extra_func]]
+addr = 0x080B3D28
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080B3D48
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080B3D74
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080B3D7C
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080B3D80
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080B64D4
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04); part of a JUMP-TABLE CANDIDATE in [0x080B64D4, 0x080B65A2] (prefer a sized [[jump_table]] once the table base/bound are found)."
+
+[[extra_func]]
+addr = 0x080B654C
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04); part of a JUMP-TABLE CANDIDATE in [0x080B64D4, 0x080B65A2] (prefer a sized [[jump_table]] once the table base/bound are found)."
+
+[[extra_func]]
+addr = 0x080B6578
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080B65A2
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04); part of a JUMP-TABLE CANDIDATE in [0x080B64D4, 0x080B65A2] (prefer a sized [[jump_table]] once the table base/bound are found)."
+
+[[extra_func]]
+addr = 0x080B66D4
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080B66F2
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080B87D4
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080BC2CC
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117D6C
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117D84
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117D96
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117D98
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117D9E
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117DA2
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117DA4
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117DAE
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117DBC
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117DC2
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117DC8
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117DEC
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117E08
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117E14
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117E2C
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117E34
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117E50
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117E62
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117EA0
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117EA6
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117EB4
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117EBA
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117EC8
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117EE2
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117EEA
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117EF2
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117EF8
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117EFE
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117F0C
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117F12
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117F20
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117F26
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117F34
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117F3A
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117F48
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117F4E
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117F6C
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08117F72
+mode = "thumb"
+note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
