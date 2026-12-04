@@ -147,7 +147,7 @@
     },
     {
       "title": "Smaller Windows release and install",
-      "detail": "Astra is investigating now that v0.4.5 shipped. Measure the Windows release ZIP and installed footprint separately. Investigate duplicate ~406 MiB MinGW trees, generated C++, build outputs and staged copies. Preserve Retry, updates, runtime code generation, ROMs and saves. Astra is also benchmarking further compile-time gains against v0.4.5. Keep gains only if repeatable and safe; otherwise close speed tuning for now without blocking the size investigation. No new release without Adeel's go-ahead. Measured baseline: 124.80 MiB public ZIP, 473.01 MiB extracted software, and 406.11 MiB of byte-identical duplicate compiler data added during setup. One-copy setup is staged in draft PR #24. Local package and overlay checks passed; native Windows checks pending. No existing install cleanup. This saves install space, not download size.",
+      "detail": "Astra is investigating now that v0.4.5 shipped. Measure the Windows release ZIP and installed footprint separately. Investigate duplicate ~406 MiB MinGW trees, generated C++, build outputs and staged copies. Preserve Retry, updates, runtime code generation, ROMs and saves. Further compile-time tuning closed for now: headers did not give a repeatable gain, and 32 smaller chunks were about 9% slower than 16 in the real USA Linux setup test. No speed changes shipped. No new release without Adeel's go-ahead. Measured baseline: 124.80 MiB public ZIP, 473.01 MiB extracted software, and 406.11 MiB of byte-identical duplicate compiler data added during setup. One-copy setup is staged in draft PR #24. Local packaging passed; native Windows overlay test failed and is being diagnosed. Hold from merge. No existing install cleanup. This saves install space, not download size.",
       "progress": 0,
       "id": "12",
       "status": "active"
@@ -182,5 +182,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T14:10:18.966Z"
+  "updatedAt": "2026-12-04T14:17:19.541Z"
 }
