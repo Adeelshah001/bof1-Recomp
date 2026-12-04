@@ -75,6 +75,7 @@ foreach ($region in 'usa', 'eu') {
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 Add-Type -TypeDefinition @'
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text;
 public static class RememberedGameDialog {
@@ -85,10 +86,13 @@ public static class RememberedGameDialog {
     [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr window, uint flags);
     [DllImport("user32.dll", CharSet=CharSet.Unicode)]
     private static extern int GetClassName(IntPtr window, StringBuilder output, int length);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)]
+    private static extern int GetWindowText(IntPtr window, StringBuilder output, int length);
     [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr hwnd, uint msg, IntPtr wp, IntPtr lp);
 
-    public static IntPtr Find(int pid) {
-        IntPtr owner = IntPtr.Zero, dialog = IntPtr.Zero;
+    public static IntPtr[] Owned(int pid) {
+        IntPtr owner = IntPtr.Zero;
+        var windows = new List<IntPtr>();
         EnumWindows(delegate (IntPtr window, IntPtr data) {
             uint process;
             GetWindowThreadProcessId(window, out process);
@@ -98,16 +102,21 @@ public static class RememberedGameDialog {
             owner = window;
             return false;
         }, IntPtr.Zero);
-        if (owner == IntPtr.Zero) return IntPtr.Zero;
+        if (owner == IntPtr.Zero) return windows.ToArray();
         EnumWindows(delegate (IntPtr window, IntPtr data) {
-            if (window == owner || !IsWindowVisible(window) || GetAncestor(window, 3) != owner) return true;
-            var type = new StringBuilder(128);
-            GetClassName(window, type, type.Capacity);
-            if (!type.ToString().StartsWith("WindowsForms", StringComparison.Ordinal)) return true;
-            dialog = window;
-            return false;
+            if (window != owner && IsWindowVisible(window) && GetAncestor(window, 3) == owner)
+                windows.Add(window);
+            return true;
         }, IntPtr.Zero);
-        return dialog;
+        return windows.ToArray();
+    }
+
+    public static string Describe(IntPtr window) {
+        var type = new StringBuilder(128);
+        var text = new StringBuilder(256);
+        GetClassName(window, type, type.Capacity);
+        GetWindowText(window, text, text.Capacity);
+        return String.Format("{0}: {1}", type, text);
     }
 
     public static bool Cancel(IntPtr dialog) {
@@ -125,24 +134,38 @@ function Invoke-FixtureLaunch {
     if ($Flags) { $arguments.ArgumentList = $Flags }
     $process = Start-Process @arguments
     $sawDialog = $false
+    $windows = @{}
+    $playName = [Windows.Automation.PropertyCondition]::new(
+        [Windows.Automation.AutomationElement]::NameProperty, 'Play')
+    $buttonType = [Windows.Automation.PropertyCondition]::new(
+        [Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Button)
+    $playButton = [Windows.Automation.AndCondition]::new($playName, $buttonType)
     try {
         $until = [DateTime]::UtcNow.AddSeconds(35)
         do {
-            $window = [RememberedGameDialog]::Find($process.Id)
-            if ($window -ne [IntPtr]::Zero -and -not $sawDialog) {
+            foreach ($window in [RememberedGameDialog]::Owned($process.Id)) {
+                $description = [RememberedGameDialog]::Describe($window)
+                if (-not $windows.ContainsKey($window)) {
+                    $windows[$window] = $description
+                    Write-Host "Observed owned window in ${Name}: $description"
+                }
+                if ($sawDialog) { continue }
+                $element = [Windows.Automation.AutomationElement]::FromHandle($window)
+                $button = $element.FindFirst([Windows.Automation.TreeScope]::Descendants, $playButton)
+                if (-not $button) { continue }
                 if ($Dialog -eq 'none') { throw "$Name unexpectedly opened a game chooser." }
+                $sawDialog = $true
                 if ($Dialog -eq 'cancel') {
-                    if (-not [RememberedGameDialog]::Cancel($window)) { throw "$Name could not dismiss its chooser." }
-                    $sawDialog = $true
+                    $close = $null
+                    if ($element.TryGetCurrentPattern([Windows.Automation.WindowPattern]::Pattern, [ref]$close)) {
+                        Write-Host "Dismissing $Name through owned chooser WindowPattern."
+                        $close.Close()
+                    } elseif ([RememberedGameDialog]::Cancel($window)) {
+                        Write-Host "Sent close to the owned chooser in $Name."
+                    } else { throw "$Name could not dismiss its chooser." }
                 } else {
-                    $element = [Windows.Automation.AutomationElement]::FromHandle($window)
-                    $playName = [Windows.Automation.PropertyCondition]::new(
-                        [Windows.Automation.AutomationElement]::NameProperty, 'Play')
-                    $button = $element.FindFirst([Windows.Automation.TreeScope]::Descendants, $playName)
-                    if ($button) {
-                        $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
-                        $sawDialog = $true
-                    }
+                    $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+                    Write-Host "Invoked Play in the owned chooser for $Name."
                 }
             }
             if ($process.HasExited -and (-not $Expected -or (Test-Path -LiteralPath $marker -PathType Leaf))) { break }
@@ -158,9 +181,22 @@ function Invoke-FixtureLaunch {
             throw "$Name unexpectedly started a game."
         }
         Write-Host "Passed: $Name"
+    } catch {
+        Write-Host ("Fixture state: case={0}; chooser-found={1}; launcher-exited={2}; marker-created={3}" -f
+            $Name, $sawDialog, $process.HasExited, (Test-Path -LiteralPath $marker))
+        $setupLog = Join-Path $install 'LocalBuild/setup.log'
+        if (Test-Path -LiteralPath $setupLog) {
+            Write-Host 'Last launcher diagnostics (synthetic fixture):'
+            foreach ($line in (Get-Content -LiteralPath $setupLog -Tail 35 -ErrorAction SilentlyContinue)) {
+                Write-Host ($line -replace [regex]::Escape($work), '<fixture>')
+            }
+        }
+        throw
     } finally {
         if (-not $process.HasExited) {
-            [void][RememberedGameDialog]::Cancel([RememberedGameDialog]::Find($process.Id))
+            foreach ($window in [RememberedGameDialog]::Owned($process.Id)) {
+                [void][RememberedGameDialog]::Cancel($window)
+            }
             if (-not $process.WaitForExit(4000)) { $process.Kill(); [void]$process.WaitForExit(4000) }
         }
         $process.Dispose()
