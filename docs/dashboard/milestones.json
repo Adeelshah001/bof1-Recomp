@@ -146,7 +146,7 @@
       "version": null
     },
     {
-      "detail": "Full playthrough on real Windows: all areas, battles, save/load, endings; fix list fed back as fix tasks. v0.4.4 EU Campaign, Edge and Progression, Camlon Shops and Parity, and CLI Parity and Rollup feedback (Dec 4) inventoried. Edge and Progression PR #22 is on review hold pending field tracker reset and replay. Shop INI and SRAM feedback inventoried. EU Campaign PR #23 merged; 247 European cold-cache entries added. JP cold-cache PR #25 merged; 104 new entries on main. Gemini retests each newly shipped fix or feature against its PR or reproduction steps on the public release; record pass/fail/blocked/not yet tested in the single hourly package.",
+      "detail": "Full playthrough on real Windows: all areas, battles, save/load, endings; fix list fed back as fix tasks. v0.4.4 EU Campaign, Edge and Progression, Camlon Shops and Parity, and CLI Parity and Rollup feedback (Dec 4) inventoried. Edge and Progression PR #22 is on review hold pending field tracker reset and replay. Shop INI and SRAM feedback inventoried. EU Campaign PR #23 merged; 247 European cold-cache entries added. JP cold-cache PR #25 merged; 104 new entries on main. Gemini retests each newly shipped fix or feature against its PR or reproduction steps on the public release; record pass/fail/blocked/not yet tested in the single hourly package. Dots/Astra QA check-in: reviewing the Dec 3 Part 7 feedback against the current release and main.",
       "id": "9",
       "progress": 0,
       "status": "planned",
@@ -238,5 +238,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T19:38:28.062Z"
+  "updatedAt": "2026-12-04T19:38:40.250Z"
 }
