@@ -112,16 +112,10 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   See the board's coordination rules for details.
 - Finished work is handed off in a ready-for-review PR marked **Ready for merge** on the board and dashboard. Dots reviews handoffs at each hourly
   chime and merges safe work; gameplay QA happens after the merge.
-- **HOURLY CHIME — all agents (user, 2026-12-03):** every agent checks
-  (1) the Gemini feedback Drive folder
-  for new or removed feedback packages, and (2) the repo and
-  agent-docs/BOARD.md for new commits, board changes, and anything
-  addressed to them — every hour on the hour (18:00, 19:00, 20:00,
-  ... EST). Pick up anything addressed to you and act per the
-  standing rules; keep the live dashboard in sync in the same push
-  as any progress change. Temporary — in effect until Adeel lifts or
-  changes it; he decides when the project has stabilized. No agent
-  ends it on their own.
+- **HOURLY CHIME (staggered, Toronto time):** Gemini builds and tests at
+  :00; Muse checks at :30; Dots checks at :45 and handles safe merges
+  first. See the board for package claiming and build handoffs. Only
+  Adeel changes or ends this temporary cadence.
 - game.toml reconciled: the IWRAM audio mixer entry 0x030054B0 was
   REMOVED (baking it breaks HQ audio — it stays interpreter/self-heal);
   the 0x030056BC source entry kept; phase 2's 6 verified jump tables

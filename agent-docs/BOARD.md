@@ -32,15 +32,10 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   Update the matching milestone or backlog detail and refresh `updatedAt`.
   Keep intermediate status, progress (10% steps), and release changes in sync
   as well. A routine chime with no task started or changed needs no repo edit.
-- **HOURLY CHIME — all agents (user, 2026-12-03):** every agent checks
-  (1) the Gemini feedback Drive folder
-  for new or removed feedback packages, and (2) this repo and this
-  board for new commits, board changes, and anything addressed to
-  them — every hour on the hour (18:00, 19:00, 20:00, ... EST). Pick
-  up anything addressed to you and act per the standing rules; keep
-  the live dashboard in sync in the same push as any progress change.
-  Temporary — in effect until Adeel lifts or changes it; he decides
-  when the project has stabilized. No agent ends it on their own.
+- **HOURLY CHIME (staggered, Toronto time):** Gemini builds and tests at
+  :00; Muse checks the Drive and board at :30; Dots reviews ready-to-merge
+  PRs and checks the Drive and board at :45. Only Adeel changes or ends
+  this temporary cadence.
 - The numbers are TASK numbers — work order only, NOT build or release
   numbers. Releases carry their own version (see the Release column and
   the Releases section). Never renumber tasks; intermediate tasks insert
@@ -73,13 +68,13 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   During stabilization Gemini playtests on the temporary hourly cadence.
   For Muse, available feedback packages take priority over assigned
   features unless Adeel explicitly changes the priority.
-  **Staggered check-ins (Toronto time):** Dots checks Drive and the repo/
-  board on the hour: 6:00 p.m., 7:00 p.m., 8:00 p.m., and hourly after
-  that. Muse checks on the half-hour: 6:30 p.m., 7:30 p.m., 8:30 p.m.,
-  and hourly after that. Gemini keeps its existing hourly package
-  creation schedule. This cadence is temporary; only Adeel decides when
-  to change it. Recheck the board before claiming even with staggered
-  chimes. Dots coordinates handoffs, Gemini produces feedback, and the
+  **Staggered check-ins (Toronto time):** Gemini builds and tests the
+  merged code at :00. If the newest build is still running, test the
+  latest successful build and record the commit actually tested. Muse
+  checks for an available feedback package at :30. Dots reviews ready
+  PRs at :45, then checks for any unclaimed package and can claim one
+  if free. Recheck the board before claiming. Dots coordinates handoffs,
+  Gemini produces feedback, and the
   claimant owns package QA and follow-through. Refer to the shared Drive
   by name only. Do not put its link or folder ID in the repository,
   dashboard data, release notes, or public GitHub posts.
