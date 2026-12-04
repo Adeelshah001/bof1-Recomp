@@ -31,11 +31,13 @@ reference, with the approved XP correction tracked separately. The later
   Linux with either BIOS path. Japanese lighting timing, upstairs and the
   natural next map, regional ROMs and saves stayed unchanged. Windows,
   Linux and both macOS architectures passed CI. This is not a full port.
-- Outside Drogen (map 1) is a separate mapping: the same native opening
-  route and 151 samples confirmed retail USA and USA Improved share the
-  fixed lighting level; Japan's original scene lighting differs. Do not
-  substitute USA's lighting or compare a USA frame directly as an exact
-  Japanese target. The base colors still require an isolated review.
+- [#38](https://github.com/Adeelshah001/bof1-Recomp/pull/38) is in native-platform
+  review for the Drogen exterior (map 1) base palettes only. Unpatched
+  USA and USA Improved use the same fixed original scene lighting, while
+  Japan's original lighting differs. The change keeps Japanese lighting.
+  Both BIOS paths matched an independent Japanese-lighting projection in
+  native Linux, with exact original dialogue pixels. Missing/corrupt data
+  and all checked off-map areas retained the previous game behavior.
 - Wider Japanese field/battle/art families, the audio changes actually
   present in the pinned IPS, regional-safe naming/dialogue or other
   event/code edits, live recruitment/purchases and full populated-save
