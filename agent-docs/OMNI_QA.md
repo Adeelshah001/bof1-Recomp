@@ -80,6 +80,15 @@ artifact, or development build for this QA.
   the private USA, Europe and Japan ROM collection as appropriate. Keep
   saves separate by region, back them up before moving them, and never
   overwrite a good save to bypass a blocker.
+- For each new stable release, build a checklist of the merged changes and
+  fixes included since the previous stable tag. Use release notes, the tag
+  comparison, and relevant PR or bug links so a shipped fix is not missed.
+  Re-run each original reproduction on the downloaded release, or use a
+  focused acceptance test for a new feature. Record **pass**, **fail**,
+  **blocked**, or **not yet tested** by PR or changelog item, with platform,
+  ROM region and evidence. Carry untested items forward to the next chime;
+  never mark unavailable hardware or an unreproduced case as passed.
+  Unreleased merges wait until they appear in a public release.
 - Post **one feedback package per chime** to the existing shared Drive.
   Record the exact release tag, platform, ROM region, clean or continued
   install, save checkpoint, reproduction steps and result. If setup fails,

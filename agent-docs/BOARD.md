@@ -67,6 +67,7 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   the public download and normal launcher on a new release; continue
   gameplay on the installed release in later chimes. No repo builds or
   separate development packages. See [published-release QA](OMNI_QA.md#published-release-qa-for-gemini).
+  On each new release, track and retest every newly shipped feature and fix by PR or changelog item. Include pass, fail, blocked, or not yet tested in the same QA package. Do not test unreleased merges from a checkout.
   Packages are not preassigned; whichever agent is free can claim one.
   For Muse, available feedback packages take priority over assigned
   features unless Adeel explicitly changes the priority. Muse checks
