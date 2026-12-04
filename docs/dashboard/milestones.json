@@ -82,6 +82,14 @@
       "version": "v0.4.5"
     },
     {
+      "detail": "Adeel reports the remap menu seems to listen only to the controller; cause unconfirmed. Make keyboard navigation and key capture work with no controller connected. When a connected controller is idle, switch to keyboard on real key input; ignore stick drift and switch back only on deliberate controller input. Verify keyboard-only rebinding, cancel preserving the previous binding, saved bindings persisting after relaunch, and controller disconnect/reconnect while the remap menu is open. Check for regressions in gameplay controls.",
+      "id": "5.2",
+      "progress": 0,
+      "status": "planned",
+      "title": "Keyboard remapping and input handoff",
+      "version": null
+    },
+    {
       "detail": "Universal ROM-only package shipped in v0.4.1. Mac gameplay and Finder/controller/audio QA remain pending and are not required to stage otherwise ready changes.",
       "id": "6",
       "progress": 100,
