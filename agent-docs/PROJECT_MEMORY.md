@@ -1499,6 +1499,8 @@ re-streams them (savestate-only artifact — the shipped game has
 no state loads, and SRAM/fresh-boot first scenes are genuinely
 wholesale-loaded).
 
+Review fix (2026-12-04, Codex P2 discussion r4800657202, reply r4803561289; commit e3e1c293 on the same branch): the provider compared columns modulo the 64-tile ring, so a stale ring cell was indistinguishable from its current occupant once the camera had travelled a full ring cycle (origin 33 exposing absolute column 65 in a slot last written for column 1). LayerTrack now records, per layer, whether the ring has been observed streaming since its last domain reset (streamed, with the load frame's 64-column span load_min/load_max = abs_tx-32..+31): a slot rewritten for a different absolute column, or a first mark outside the load span, proves the ring is reused for new map content. The provider compares absolute columns exactly on streamed layers and keeps the modulo-64 comparison only on layers that have never streamed (wholesale load - the legitimate bounded-map wrap). Domain reset (new screenbase/size, scroll jump >8 tiles, layer re-enable) clears streamed and re-captures the load span. Verified: synthetic harness 9/9 (reviewer's stale cell now mirrors; genuine cells kept; bounded wrap at win_col 32/33 kept; cold-start antipode closes after 1 scroll); rig A/B on a fresh 9-patch rehearsal build pixel-identical to the PR-head build (086361a0) on the full regression set - 0 px on every frame (load, Drogen North route, both coast scenes, shrine east walk, 300-frame east walk with all leg shots); centres 0 px; FULLY_STATIC, dispatch_misses=0, interpreted_insns=0. Two environment notes from this round: the rehearsal script archives the project at HEAD, so the fix had to be committed locally before the build saw it; and the VM had lost its SDL2 dev headers mid-round (restored from the Ubuntu 24.04 libsdl2-dev 2.30.0 package), plus the game now builds as BOF1R.exe (CMake SUFFIX .exe landed on main since the original round). The 'fix3' rig outputs from the original round are a superseded iteration, not the PR head - the PR head (committed 13:47 UTC) already behaved as 'fix4'. Residual: cold-start antipode trusted on the first field frame(s) after a savestate load until the first streaming write (undecidable from a single frame); MinGW x86_64 g++ is not installed on this VM (binutils only) - syntax pass skipped this round.
+
 ## v0.4.4 QA EU Campaign package round (Muse, 2026-12-04)
 
 Package verdict PASS: full EU cold-cache campaign on the published
@@ -1532,13 +1534,14 @@ Edge round (PR #22) ran first.
   pre-existing sections unchanged. Placement matches the JP
   precedent: these are EU-ROM addresses (different code in the USA
   ROM), so they live in the profile file, not the root game.toml.
-- OPEN NOTE — outlier 0x08B18EC3 stays EXCLUDED: it lies outside
-  the 4 MB ROM (0x08000000-0x08400000), is the mirror alias of
-  0x08118EC3 (never itself logged as a miss), and appears only in
-  the aggregate 238-list — in no stage log and no coverage JSON.
-  Declaring it would point codegen past the end of the ROM file.
-  Needs Gemini to confirm whether the dispatch PC was the mirror
-  address or a logging artifact before it is added.
+- RESOLVED 2026-12-04 (v0.4.5 Level-up/controls QA, PR #31) — outlier
+  0x08B18EC3 is a FALSE POSITIVE, not a PC: it is the 32-bit hex hash
+  of the Stage-2 self-heal cache filename
+  08082E8C_08B18EC3_t.{c,dll,log} for genuine Thumb function 0x08082E8C
+  (already declared in profiles/eu.toml); a cache-filename regex
+  mistook it for a PC because the hash starts with 08. It never
+  appeared in any runtime miss log. Drop it permanently from ABFP
+  seed lists. PR #23's exclusion was correct.
 - OPEN NOTE — jump-table region [0x080B64D4, 0x080B65A2]: the 3
   candidate PCs are declared as [[extra_func]] (USA game.toml
   jump-table-cluster precedent, e.g. 0x08068D78/94/A6,
@@ -1604,9 +1607,9 @@ close-out restores the row with its final Ready-for-merge state.
 - EU rollup — VERIFIED NO-OP, nothing landed. The rollup's 248
   EU (ABFX) PCs vs profiles/eu.toml on current main (247
   entries, PR #23, since merged): audit minus eu.toml =
-  {0x08B18EC3} exactly — the outlier already excluded by the EU
-  round's open note (outside the 4 MB ROM, mirror alias, needs
-  Gemini to confirm); eu.toml minus audit = empty.
+  {0x08B18EC3} exactly — since resolved 2026-12-04 as a false
+  positive (cache-filename hash for 0x08082E8C, PR #31); eu.toml
+  minus audit = empty.
 - CLI-V044-01 (Low) — CLASSIFIED TO DOTS, no fix. Verified live
   on current main: in scripts/setup-linux.sh's argument loop,
   --region/--rom/--language are handled in space form only;
@@ -1670,3 +1673,22 @@ close-out restores the row with its final Ready-for-merge state.
   integration are his, and the guard sits inside the regional
   wiring block) and Gemini (real-ROM playtest evidence).
   Until step (1) is even possible, the guard stays.
+
+## v0.4.5 Stable Release QA package round (Muse, 2026-12-04)
+
+Package verdict PASS across USA, JP, EU on the published v0.4.5 release (Linux ZIP, SHA-256 verified; main @ 1e75b3e at test time). Claimed on the board first (commit ca3b2a5c), closed with no code changes — both actionable items were already covered on current main by merges that landed after v0.4.5 was cut:
+
+- 63 "remaining unseeded" ABFJ PCs: recomputed from reports/jp_eu_v045_report.json against current main — all 63 are already in profiles/jp.toml (all inside the PR #25 block of 104; jp.toml now 214 entries: 110 from PR #17 + 104 from PR #25). The package tested v0.4.5, whose jp.toml carried only the 110, so it reported them as unseeded. 0 new. Live JP 0-miss confirmation remains Gemini's next JP run.
+- 62 EU en miss PCs: all 62 already in profiles/eu.toml (247 entries, PR #23). 0 new.
+- UPD-V045-01 (Low) classified to Dots: headless --check-update with no DISPLAY/zenity — scripts/omni-update.py dialog() (~line 198) falls to the else branch and returns False silently when ask=True, so the update-available prompt is swallowed and the check exits 0. Fix direction: print the notice to stdout/stderr in the no-GUI-backend branch even when ask=True. Omni/launcher territory; not fixed here.
+- Verified PASS, no action: updater prompt exact (v0.4.4 -> v0.4.5), 5.1 Controls live (F1 menu, custom keybinds.ini [pad1], Reset restores all 10 defaults), USA cold-cache FULLY_STATIC 0/0, binary shrink 67.79 -> 46.88 MB (PR #20), EU locale switch byte-exact except 0x7FFF, JP 110-PC seeding verified live (overworld 74 -> 42, battle 186 -> 63, 0 failed heals).
+
+## v0.4.5 Level-up Controls and EU/JP QA package round (Muse, 2026-12-04)
+
+Package verdict PASS (0 new regressions on published v0.4.5). Claimed on the board first (commit 2d3fc865), fix shipped as PR #31 (branch `muse/bof1r-v045-lvl-eu-jp`, head e001e91d), board row marked Ready for merge. One file changed: profiles/eu.toml (+1 [[extra_func]] entry + header comment correction).
+
+- EU: landed 1 new cold-cache PC — 0x0808240A (battle flee-exit; RIGHT+A fled cleanly to overworld in 2 tries, 106 cold misses, 0 failed heals). Verified absent from eu.toml on current main before landing. File now 248 entries, TOML-validated, unique, all thumb, all inside the 4 MB ROM, sorted ascending. 0x08082E8C confirmed already declared.
+- JP: 0 new. The package's 9 "new" ABFJ flee PCs (0x0803FEAC, 0x0804001C, 0x080400DC, 0x0804014A, 0x080401C4, 0x080401CC, 0x0804020C, 0x0804095C, 0x08040966) are all already declared in profiles/jp.toml (PR #25 block, 214 entries) — verified against current main; the package's "new vs 10 AM Round 1" claim does not hold against the merged file. Same pattern as the v0.4.5 Stable Release round's 63 "remaining" PCs. The report JSON's 10th flee delta PC (0x0803FEA4) is also already declared.
+- 0x08B18EC3 RESOLVED as a false positive (see the corrected notes in the EU Campaign and CLI Parity round entries above, and the eu.toml header): the 32-bit hex hash of the Stage-2 self-heal cache filename 08082E8C_08B18EC3_t.{c,dll,log} for genuine Thumb function 0x08082E8C. A cache-filename regex in the 1 AM report mistook it for a PC because the hash starts with 08. It never appeared in any runtime miss log (recomp_coverage_ABFP.json, recomp_master_misses_ABFP.toml.frag, session logs). Drop it permanently from ABFP seed lists. PR #23's exclusion was correct.
+- Verified PASS, no action: USA level-up LV 1 -> LV 2 (HP +7, Str +2, Vig +2, Agi +1, Wis +2; FULLY_STATIC, 0 ABFE misses, 0 interpreted insns), 5.1 controls persistence (custom keybinds.ini [pad1] survives close + relaunch; Reset restores a=1, b=2).
+- Outstanding coverage: Gemini's next EU run for live cold-cache 0-miss confirmation of 0x0808240A (no EU ROM on this VM). JP flee-to-overworld itself unconfirmed by the package (RNG failed 4x, Ryu wiped out, clean exit to Drogen Dragon Shrine) — Gemini coverage, not a code item. No local build this round (data-only profile change).

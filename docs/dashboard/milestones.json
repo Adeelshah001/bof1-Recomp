@@ -106,7 +106,7 @@
       "version": null
     },
     {
-      "detail": "Merged PR #27: EU field/battle palette and six EU/JP recruitment records. Merged PR #28: verified flea-market offers; exact Windows/Linux/macOS CI and 504 native selector checks passed, live purchases pending. Draft PR #29 ports Japanese A0 battle colors only for the verified scene; native Linux matched all three USA banks with Japanese dialogue/saves intact, verified BIOS modes, fallback and off-scene behavior. A4 is a separate candidate in native test. The Sr-3 data port is held for an invalid temporary-character XP lookup. Full regional parity remains open. No release.",
+      "detail": "Merged PR #27 restores EU field/battle palette and six EU/JP recruitment records. Merged PR #28 ports verified flea-market offers (504 selector checks; live purchases pending). PR #29 (A0) and stacked PR #30 (A4, first natural encounter) restore complete USA Improved color groups only in the matching Japanese battles. Same-frame native Linux comparisons passed, including both BIOS paths, isolated activation, original-color fallback and independent scene checks. Japanese text, prepared ROM bytes and saves are unchanged by both. PR #29 passed Windows, macOS, Linux and package checks and is Ready for merge. PR #30 will be rechecked against main after #29 lands. v0.4.6 is approved only after both fixes merge safely. Five remaining adjacent palette candidates still need scene mapping; Sr-3 remains held for invalid temporary-character XP lookup.",
       "id": "7.2",
       "progress": 10,
       "status": "active",
@@ -138,7 +138,7 @@
       "version": null
     },
     {
-      "detail": "Full playthrough on real Windows: all areas, battles, save/load, endings; fix list fed back as fix tasks. v0.4.4 EU Campaign, Edge and Progression, Camlon Shops and Parity, and CLI Parity and Rollup feedback (Dec 4) inventoried and available; no claim. Shop INI and SRAM feedback inventoried. EU Campaign PR #23 merged; 247 European cold-cache entries added. JP cold-cache PR #25 merged; 104 new entries on main. Gemini retests each newly shipped fix or feature against its PR or reproduction steps on the public release; record pass/fail/blocked/not yet tested in the single hourly package.",
+      "detail": "Full playthrough on real Windows: all areas, battles, save/load, endings; fix list fed back as fix tasks. v0.4.4 EU Campaign, Edge and Progression, Camlon Shops and Parity, and CLI Parity and Rollup feedback (Dec 4) inventoried. Edge and Progression PR #22 review fix addressed, Ready for merge (head e3e1c29). Shop INI and SRAM feedback inventoried. EU Campaign PR #23 merged; 247 European cold-cache entries added. JP cold-cache PR #25 merged; 104 new entries on main. Gemini retests each newly shipped fix or feature against its PR or reproduction steps on the public release; record pass/fail/blocked/not yet tested in the single hourly package.",
       "id": "9",
       "progress": 0,
       "status": "planned",
@@ -177,7 +177,7 @@
     },
     {
       "title": "Edge rendering across the game",
-      "detail": "After the launcher rework: reproduce widescreen edge artifacts seen in the opening gameplay clip, audit other interiors, overworld, battles and transitions, and verify with real before/after captures. PR #22 held for Muse: stale streamed cells versus legitimate bounded-map wrapping must both be covered.",
+      "detail": "After the launcher rework: reproduce widescreen edge artifacts seen in the opening gameplay clip, audit other interiors, overworld, battles and transitions, and verify with real before/after captures. PR #22 review addressed (stale streamed cells + legitimate bounded-map wrap covered, head e3e1c29), Ready for merge.",
       "progress": 0,
       "id": "14",
       "status": "planned"
@@ -230,5 +230,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T17:24:04.707Z"
+  "updatedAt": "2026-12-04T17:28:43.077Z"
 }
