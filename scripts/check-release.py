@@ -92,6 +92,22 @@ for supplied in (arg for arg in sys.argv[1:] if arg != "--require-bundled-improv
             assert archive.getinfo(boot).external_attr >> 16 & 0o111
         assert required <= manifest.keys(), required - manifest.keys()
 
+        if macos:
+            # This tests the packaged shell wrapper independently of the Mac build toolchain.
+            fixture = pathlib.Path(tempfile.mkdtemp(prefix="bof1r-mac-launcher-"))
+            executable = pathlib.Path(archive.extract(boot, fixture))
+            executable.chmod(0o755)
+            scripts = executable.parent / "scripts"
+            scripts.mkdir()
+            (scripts / "setup-linux.sh").write_text('printf "%s" "$1"\n', encoding="utf-8")
+            desktop = fixture / "fixture desktop"
+            desktop.mkdir()
+            shortcut = desktop / "BOF1R.command"
+            shortcut.symlink_to(pathlib.Path("..") / executable.relative_to(fixture))
+            started = subprocess.run([shortcut, "forwarded argument"], cwd=desktop,
+                                     capture_output=True, text=True, timeout=10)
+            assert started.returncode == 0 and started.stdout == "forwarded argument", started
+
         matching_host = (not windows and not macos and sys.platform.startswith("linux") or
                          macos and sys.platform == "darwin")
         if matching_host:

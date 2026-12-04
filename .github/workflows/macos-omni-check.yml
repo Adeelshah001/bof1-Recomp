@@ -37,6 +37,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Verify AppleScript accepts dash-prefixed dialog text
+        run: |
+          result=$(osascript -e 'on run argv' -e 'return item 1 of argv' -e 'end run' -- '-fixture')
+          test "$result" = '-fixture'
       - name: Install SDL2
         env:
           HOMEBREW_NO_AUTO_UPDATE: '1'

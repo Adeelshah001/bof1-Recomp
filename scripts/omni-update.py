@@ -200,7 +200,7 @@ def dialog(message, ask=False):
         command = ["osascript", "-e", "on run argv",
                    "-e", ('display alert "Breath of Fire Recomp Update" message (item 1 of argv) '
                           + ('buttons {"Later", "Download"} default button "Download" cancel button "Later"' if ask else "")),
-                   "-e", "end run", message]
+                   "-e", "end run", "--", message]
     elif shutil.which("zenity") and (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
         command = ["zenity", "--question" if ask else "--info", "--title", TITLE, "--text", message]
     else:

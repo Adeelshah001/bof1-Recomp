@@ -316,7 +316,15 @@ def assemble(platform, version, out, cache, cxx, improved_ips=None, bundled_ips=
             launcher.write_text(
                 '#!/bin/bash\n'
                 'unset BASH_ENV\n'
-                'exec /bin/bash "$(dirname "$0")/scripts/setup-linux.sh" "$@"\n',
+                'launcher=$0\n'
+                'while [[ -L "$launcher" ]]; do\n'
+                '  target=$(readlink -- "$launcher") || exit 1\n'
+                '  case "$target" in\n'
+                '    /*) launcher=$target ;;\n'
+                '    *) launcher="$(dirname -- "$launcher")/$target" ;;\n'
+                '  esac\n'
+                'done\n'
+                'exec /bin/bash "$(dirname -- "$launcher")/scripts/setup-linux.sh" "$@"\n',
                 encoding="utf-8",
             )
             launcher.chmod(0o755)
