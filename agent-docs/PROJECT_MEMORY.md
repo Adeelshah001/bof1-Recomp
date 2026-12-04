@@ -1568,3 +1568,105 @@ Edge round (PR #22) ran first.
   check and left untouched, so all file work was done through the
   connector on fetched text copies (claim, branch, PR and this
   entry all blob-verified).
+
+## v0.4.4 QA CLI Parity and Rollup package round (Muse, 2026-12-04)
+
+Package: launcher CLI finding + cross-region cold-cache / native
+mixer rollup across all v0.4.4 QA runs (qa-1am, qa-230am, qa-345am,
+qa-640am), tested on the published v0.4.4 release. USA parity is a
+clean PASS (0 ABFE misses, FULLY_STATIC; centre-240px parity
+0/38,400 differing pixels) — no action. Claimed on the board first
+(commit 6e99fee1, blob-verified). Claim incident, recorded so the
+pattern stays visible: one minute later an unrelated docs commit
+(8bc77e20, launcher localization plan) landed from a pre-claim
+board snapshot and silently restored this row's "Available" text —
+the same stale-base class as the EU round's near-miss on Astra's
+task-12 text. The round proceeded on the verified claim; the
+close-out restores the row with its final Ready-for-merge state.
+
+- JP cold-cache — LANDED as PR #25 (branch
+  muse/bof1r-v044-cli-jp-cold-cache, head 7f0eaae), board row
+  marked Ready for merge. One file changed: profiles/jp.toml
+  (+104 [[extra_func]] entries). Set math recomputed from the
+  package's reports/audit_640am_report.json against current main
+  (not the stale prep clone): 204 deduplicated ABFJ miss PCs
+  (186 in reports + 18 log-only); 110 already seeded in
+  profiles/jp.toml (PR #17, merged); overlap 100; new = 104 —
+  exactly the prepared draft's set. Merged file re-validated:
+  TOML parses; 214 entries, all unique, all mode = "thumb", all
+  inside 0x08000000-0x08400000 (new entries span
+  0x08000DF4-0x0809E4B6); the audit's 204 are fully covered.
+  Placement matches the EU/JP precedent: JP-ROM addresses live in
+  the profile file, not the root (USA) game.toml. No local build
+  this round (data-only profile change); live JP cold-cache
+  0-miss confirmation is Gemini's next JP run — no JP ROM on
+  this VM, same as the PR #17 JP round.
+- EU rollup — VERIFIED NO-OP, nothing landed. The rollup's 248
+  EU (ABFX) PCs vs profiles/eu.toml on current main (247
+  entries, PR #23, since merged): audit minus eu.toml =
+  {0x08B18EC3} exactly — the outlier already excluded by the EU
+  round's open note (outside the 4 MB ROM, mirror alias, needs
+  Gemini to confirm); eu.toml minus audit = empty.
+- CLI-V044-01 (Low) — CLASSIFIED TO DOTS, no fix. Verified live
+  on current main: in scripts/setup-linux.sh's argument loop,
+  --region/--rom/--language are handled in space form only;
+  everything else falls through `*) args+=("$1")`. So an unknown
+  flag (--bogus-flag) or the equals form (--region=invalid)
+  lands in args[] — failing later with rc=1 ("Place a verified
+  ROM in game/ or pass --rom."), or forwarded to the compiled
+  game binary when a ROM is present. (The space form
+  `--region invalid` IS rejected rc=2 by the post-loop case
+  check.) Package's fix direction: handle --region=* alongside
+  --region and reject unknown --* flags with rc=2 unless after
+  `--`. Launcher script = Dots' territory; not touched here.
+- EU/JP native-mixer gating — INVESTIGATION ONLY, no code
+  change. The guard: src/main.cpp wraps
+  bof1r::mixer::install() in
+  `#if !defined(BOF1R_REGIONAL_PROFILE)` (line ~416 on current
+  main; the v0.4.4 package cited :378 — same guard, drifted
+  lines). Sibling guards wrap the rest of the USA-only wiring
+  (builtin ROM SHA-1, widescreen/title hooks, --rom-sha1
+  injection), so EU (profile 1) and JP (profile 2) builds skip
+  the whole block, mixer included. What install() arms is
+  USA-specific by construction (src/native_mixer.h): a hook on
+  the USA SoundMainRAM loop at IWRAM 0x030054B0 whose constants
+  are USA-ROM-derived addresses — exit 0x030056AC, save cell
+  0x03005600, staging buffer 0x030058E0, and 48 slot words
+  validated against three 6-word step templates from the ROM
+  table at 0x03005614. Its proof is USA-only: offline sim
+  939/939 bridges bit-exact against a USA instruction trace,
+  end-to-end A/B identical on USA savestates. No EU/JP driver
+  layout has ever been measured, and the regional ROMs are
+  different code (established for JP in Part 6), so the
+  template table, staging buffer, save cell and loop entry
+  must be re-derived per ROM — the mp2k family being shared
+  across localizations in principle does not move addresses.
+  Safety shape if the guard were simply deleted: the hook
+  declines (interpreter bridge runs the pass exactly as
+  before) on any entry state or slot word it cannot prove, so
+  the likely outcome is "declines every pass" — but likely is
+  not proof; a regional layout coincidentally satisfying the
+  slot-word checks with different semantics is exactly what
+  the USA A/B gate existed to exclude, and the framework
+  mixer's A/B failure on this driver family (silence where
+  the guest plays full-level audio, 2026-12-02) shows the
+  cost of assuming. Do NOT retry the framework mp2k_native_mix
+  route either (recorded above). Cost of the status quo
+  (Gemini v0.4.4 rollup): EU 66,680,169 and JP 50,257,445
+  interpreted instructions per campaign vs 0 for USA — on USA
+  the interpreted mixer was the ~3/4-speed pacing cost before
+  the hook. Safe validation path, per region, in order:
+  (1) derive the regional driver layout from the EU/JP ROMs
+  (loop entry, template table + step classes, staging buffer,
+  save cell, epilogue) — needs the regional ROMs, which are
+  not on this VM; (2) offline trace simulation to the USA bar
+  (bit-exact incl. registers, flags, per-instruction cycles);
+  (3) in-game GBARECOMP_BOF1R_NATIVE_MIXER=verify
+  (predict-only, never alters execution) across
+  title/field/battle; (4) end-to-end A/B, hook off vs on —
+  state hash + cycle count + audio capture identical at every
+  checkpoint; (5) only then ungate that region, as its own PR.
+  Coordination: this needs Dots (profiles and launcher
+  integration are his, and the guard sits inside the regional
+  wiring block) and Gemini (real-ROM playtest evidence).
+  Until step (1) is even possible, the guard stays.
