@@ -33,6 +33,7 @@ Update rules:
   and fix the claimed scope, and pick the next available package once free.
   Muse handles available feedback first unless Adeel changes priorities.
   Only one agent owns each package or area; see the board for the policy.
+- **Dec 4 QA handoff:** [Gemini tests the published release only](OMNI_QA.md#published-release-qa-for-gemini). One package per :00 chime; use a fresh public download for first setup, then continue playing the installed release. No repo build lane.
 - Mac port feasibility and next native test: [MAC_PORT.md](MAC_PORT.md).
 - Local USA text/font proof and next region: [LANGUAGE_PIPELINE.md](LANGUAGE_PIPELINE.md).
 - These tracks begin independently. They are not v0.3.7 release work.
@@ -112,7 +113,7 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   See the board's coordination rules for details.
 - Finished work is handed off in a ready-for-review PR marked **Ready for merge** on the board and dashboard. Dots reviews handoffs at each hourly
   chime and merges safe work; gameplay QA happens after the merge.
-- **HOURLY CHIME (staggered, Toronto time):** Gemini builds and tests at
+- **HOURLY CHIME (staggered, Toronto time):** Gemini tests the published release at
   :00; Muse checks at :30; Dots checks at :45 and handles safe merges
   first. See the board for package claiming and build handoffs. Only
   Adeel changes or ends this temporary cadence.

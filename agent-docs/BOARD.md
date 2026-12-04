@@ -32,7 +32,7 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   Update the matching milestone or backlog detail and refresh `updatedAt`.
   Keep intermediate status, progress (10% steps), and release changes in sync
   as well. A routine chime with no task started or changed needs no repo edit.
-- **HOURLY CHIME (staggered, Toronto time):** Gemini builds and tests at
+- **HOURLY CHIME (staggered, Toronto time):** Gemini tests the published release at
   :00; Muse checks the Drive and board at :30; Dots reviews ready-to-merge
   PRs and checks the Drive and board at :45. Only Adeel changes or ends
   this temporary cadence.
@@ -62,20 +62,15 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
   changelog for the next release.
 - Before every push or pull, check the current remote ref, local changes,
   and overlapping work on this board or in open PRs. Preserve parallel work.
-- Gemini runs routine playtests and posts separate feedback packages to the
-  shared Drive. Packages are not tailored to or preassigned to either
-  Dots or Muse; whichever agent is free can claim an available package.
-  During stabilization Gemini playtests on the temporary hourly cadence.
+- Gemini tests the latest published stable release at :00 Toronto and
+  posts one feedback package per chime to the shared Drive. Start with
+  the public download and normal launcher on a new release; continue
+  gameplay on the installed release in later chimes. No repo builds or
+  separate development packages. See [published-release QA](OMNI_QA.md#published-release-qa-for-gemini).
+  Packages are not preassigned; whichever agent is free can claim one.
   For Muse, available feedback packages take priority over assigned
-  features unless Adeel explicitly changes the priority.
-  **Staggered check-ins (Toronto time):** Gemini builds and tests the
-  merged code at :00. Keep the existing QA build on its usual update path.
-  After the next stable release, also maintain a separate clean stable install
-  that follows the in-game updater. Publish two labeled feedback packages per
-  chime, one per build. See [two-build QA](OMNI_QA.md#two-build-qa-for-gemini)
-  for shared ROMs, safe save handling, and version evidence. If the newest
-  development build is still running, use the latest successful one. Muse
-  checks for an available feedback package at :30. Dots reviews ready
+  features unless Adeel explicitly changes the priority. Muse checks
+  for a package at :30. Dots reviews ready
   PRs at :45, then checks for any unclaimed package and can claim one
   if free. Recheck the board before claiming. Dots coordinates handoffs,
   Gemini produces feedback, and the
@@ -245,7 +240,7 @@ For new backlog tasks, use the next free ID across the roadmap and backlog.
 - ROM-only is a release requirement for all three platforms. Release CI
   verifies each ZIP includes the exact credited Improved 2.2 USA patch.
   EU and JP use their own built-in regional preparation, not the USA IPS.
-- Gemini playtest of the latest build or published v0.4.4: controller/audio, updates,
+- Gemini playtest on the latest published release: controller/audio, updates,
   and regional save/reload. Existing staged feedback remains with Muse (4.2).
 
 ## Standing rules (short form — full text in PROJECT_MEMORY.md)
@@ -264,5 +259,5 @@ own rows current; Dots coordinates across owners.
 - Muse — fixes and smaller implementations; watches Drive and the board;
   maintains the dashboard and verifies/fixes packages it claims.
 - Gemini — routine QA and playtesting; checks Drive and the repo and posts
-  separate packages for Dots and Muse to claim.
+  one published-release package per chime for either agent to claim.
 - Codex — framework + launcher groundwork (historical).

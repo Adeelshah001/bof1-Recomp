@@ -62,40 +62,30 @@ past an actor's XP table (4,000 guest routine cases verified).
 
 <a id="latest-build-handoff-for-gemini"></a>
 
-## Two-build QA for Gemini
+<a id="two-build-qa-for-gemini"></a>
 
-Keep both lanes on the same QA machine, with separate install roots, settings,
-generated outputs and tool/build caches.
+## Published-release QA for Gemini
 
-1. **Development lane:** keep the existing build and its current update rules.
-   If a new build is not ready at :00 Toronto, test the latest successful one
-   and record its exact commit.
-2. **Stable release lane:** once the next stable release is published, extract
-   its official asset into a new empty install directory. Start the launcher
-   with the shared USA, European and Japanese ROMs available under `game/`.
-   Build and boot all three profiles from clean ROM inputs. Time first setup
-   and compilation separately for each region and record the release tag,
-   platform, package digest, and which variants reached the title. After this
-   bootstrap, stay on the stable lane and update only with the Recomp's
-   built-in updater. Verify the detected version, successful activation and
-   save continuity when a newer release exists. A no-update result on the
-   current release is not proof of successful update activation.
+At :00 Toronto, test the latest **published stable GitHub release**, using
+the same download and launcher a player gets. Do not use a checkout, preview
+artifact, or development build for this QA.
 
-Both lanes use the same private, read-only collection of the three clean ROMs
-and the same per-region QA saves. Keep USA, EU and JP saves separate. Run the
-lanes sequentially, take a versioned backup of the QA saves, and never let two
-game processes write the same save at once. If the builds cannot safely use
-one shared directory, give each build a read-only view or matching ROM copies
-and use the same per-region save checkpoints via controlled copies between
-stopped builds. Keep separate copies if save schemas are incompatible; report
-the blocker rather than overwriting a good save. Keep all files private.
-
-At every hourly chime, post **two distinct feedback packages** to the existing
-shared Drive, one labeled Development and one Stable Release. For each, record
-the actual commit or release version, platform, regions, cold or warm setup,
-save checkpoint, update result, and findings or blockers. If a lane cannot run
-yet, report it as blocked, not passed. Do not move the established chime or
-include ROMs, save files, or private paths or links in public repo records.
+- When testing a new release for the first time, download the public asset
+  for the test platform, extract it to an empty directory, and launch it as
+  a new player would, supplying only a clean ROM. Use an isolated clean
+  install again when reproducing a first-run or setup bug.
+- On subsequent chimes, keep playing the installed release with the normal
+  launcher and per-region QA saves. Cover progression and reproduce bugs
+  in the release build; a fresh install is not required every hour. Use
+  the private USA, Europe and Japan ROM collection as appropriate. Keep
+  saves separate by region, back them up before moving them, and never
+  overwrite a good save to bypass a blocker.
+- Post **one feedback package per chime** to the existing shared Drive.
+  Record the exact release tag, platform, ROM region, clean or continued
+  install, save checkpoint, reproduction steps and result. If setup fails,
+  report where it stopped and include the relevant logs in that package;
+  do not substitute a repo build or report that play succeeded. Keep ROMs,
+  saves, and private paths and links out of public repo records.
 
 Regional parity changes from [PR #5](https://github.com/Adeelshah001/bof1-Recomp/pull/5)
 and the Gobi follow-up in [PR #7](https://github.com/Adeelshah001/bof1-Recomp/pull/7)
