@@ -1,0 +1,169 @@
+diff --git a/src/runtime/bof1r_recomp_menu.h b/src/runtime/bof1r_recomp_menu.h
+--- a/src/runtime/bof1r_recomp_menu.h
++++ b/src/runtime/bof1r_recomp_menu.h
+@@ -8,7 +8,7 @@
+ #include <string_view>
+ 
+ struct Bof1rRecompMenu {
+-    static constexpr int width = 160, height = 120;
++    static constexpr int width = 160, height = 136;
+     struct Art {
+         std::size_t frame, cursor, bgpal, objpal, font, fontpal;
+     };
+@@ -20,25 +20,26 @@
+     using Label = std::u32string_view;
+     struct Copy {
+         Label menu, wide, faster, language, preview, game_language, save, restart, update, on, off,
+-            controls, reset, press, none;
++            controls, reset, press, none, quit, confirm_quit;
+         std::array<Label, 4> languages;
+     };
+     static constexpr Copy copy[] = {
+         {U"Recomp Menu", U"Widescreen", U"Fast forward", U"Language", U"Regional Preview",
+          U"Game Language", U"Save in game first", U"Confirm to restart", U"Check for Update",
+          U"On", U"Off", U"Controls", U"Reset defaults", U"Press a button", U"None",
+-         {U"English", U"French", U"German", U"Japanese"}},
++         U"Quit Game", U"Confirm to quit", {U"English", U"French", U"German", U"Japanese"}},
+         {U"Menu Recomp", U"Grand \u00e9cran", U"Avance rapide", U"Langue", U"Version r\u00e9gionale",
+          U"Langue du jeu", U"Sauvegardez avant", U"Valider red\u00e9marre", U"V\u00e9rifier la MAJ",
+          U"Oui", U"Non", U"Commandes", U"R\u00e9initialiser", U"Appuyez sur bouton", U"Aucun",
+-         {U"Anglais", U"Fran\u00e7ais", U"Allemand", U"Japonais"}},
++         U"Quitter le jeu", U"Valider quitter", {U"Anglais", U"Fran\u00e7ais", U"Allemand", U"Japonais"}},
+         {U"Recomp Men\u00fc", U"Breitbild", U"Vorspulen", U"Sprache", U"Regionale Vorschau",
+          U"Spielsprache", U"Erst speichern", U"Zum Neustart OK", U"Updates pr\u00fcfen",
+          U"An", U"Aus", U"Steuerung", U"Zur\u00fccksetzen", U"Taste dr\u00fccken", U"Kein",
+-         {U"Englisch", U"Franz\u00f6sisch", U"Deutsch", U"Japanisch"}},
++         U"Spiel beenden", U"Zum Beenden OK", {U"Englisch", U"Franz\u00f6sisch", U"Deutsch", U"Japanisch"}},
+         {U"\u30ea\u30b3\u30f3\u30d7\u30e1\u30cb\u30e5\u30fc", U"\u30ef\u30a4\u30c9\u304c\u3081\u3093", U"\u306f\u3084\u304a\u304f\u308a", U"\u3053\u3068\u3070", U"\u3061\u3044\u304d\u3070\u3093\u30c6\u30b9\u30c8",
+          U"\u30b2\u30fc\u30e0\u306e\u3053\u3068\u3070", U"\u3055\u304d\u306b\u30bb\u30fc\u30d6", U"\u3051\u3063\u3066\u3044\u3067\u3055\u3044\u304d\u3069\u3046", U"\u3053\u3046\u3057\u3093\u3092\u30c1\u30a7\u30c3\u30af",
+          U"\u30aa\u30f3", U"\u30aa\u30d5", U"\u30b3\u30f3\u30c8\u30ed\u30fc\u30eb", U"\u30ea\u30bb\u30c3\u30c8", U"\u30dc\u30bf\u30f3\u3092\u304a\u3057\u3066", U"\u306a\u3057",
++         U"\u30b2\u30fc\u30e0\u3092\u304a\u308f\u308b", U"\u3051\u3063\u3066\u3044\u3067\u304a\u308f\u308b",
+          {U"\u3048\u3044\u3054", U"\u30d5\u30e9\u30f3\u30b9\u3054", U"\u30c9\u30a4\u30c4\u3054", U"\u306b\u307b\u3093\u3054"}},
+     };
+ 
+@@ -88,6 +89,7 @@
+     std::uint16_t blocked_keys = 0;
+     int row = 0;
+     bool controls_page = false;
++    bool quit_page = false;
+     int controls_row = 0, controls_scroll = 0, capture_bit = -1;
+     std::array<int, 10> pad_bind_show{};
+     std::int64_t drawn_state = -1;
+@@ -147,7 +149,8 @@
+                                   (language << 5) | (pending_language << 8) | (int(language_page) << 11) |
+                                   (int(controls_page) << 12) | (controls_row << 13) |
+                                   (controls_scroll << 17) | ((capture_bit + 1) << 20) |
+-                                  (std::int64_t{bind_check} << 24);
++                                  (std::int64_t{bind_check} << 24) |
++                                  (std::int64_t{quit_page} << 32);
+         if (drawn_state != state) {
+             std::array<std::uint32_t, width * height> pixels{};
+             auto tile = [&](int tx, int ty, std::size_t source, std::size_t palette) {
+@@ -175,7 +178,7 @@
+                 return;
+             pixels.fill(0);
+             const int highlight = controls_page ? 24 + (controls_row - controls_scroll) * 16
+-                                              : language_page ? 24 : 24 + row * 16;
++                                              : (language_page || quit_page) ? 24 : 24 + row * 16;
+             for (int ix = 8; ix < width - 8; ix += 8) {
+                 tile(ix, highlight, art.cursor, art.objpal);
+                 tile(ix, highlight + 8, art.cursor + 4, art.objpal);
+@@ -214,7 +217,11 @@
+             auto right_ascii = [&](int y, std::string_view label) {
+                 text_ascii(width - 8 - static_cast<int>(label.size()) * 8, y, label);
+             };
+-            if (controls_page) {
++            if (quit_page) {
++                centered(8, labels.quit);
++                text(8, 24, labels.confirm_quit);
++                text(8, 40, labels.save);
++            } else if (controls_page) {
+                 centered(8, capture_bit >= 0 ? labels.press : labels.controls);
+                 // GBA button labels in bit order 0..9, then the reset row.
+                 static constexpr const char* button_labels[] = {
+@@ -255,6 +262,7 @@
+                 }
+                 if (can_check_updates) text(8, 72, labels.update);
+                 text(8, 88, labels.controls);
++                text(8, 104, labels.quit);
+             }
+             int tx = 8;
+             for (char c : version) {
+@@ -301,7 +309,8 @@
+         const auto strings = std::array{labels.menu, labels.wide, labels.faster,
+             labels.language, labels.preview, labels.game_language, labels.save,
+             labels.restart, labels.update, labels.on, labels.off, labels.controls,
+-            labels.reset, labels.press, labels.none, labels.languages[0],
++            labels.reset, labels.press, labels.none, labels.quit, labels.confirm_quit,
++            labels.languages[0],
+             labels.languages[1], labels.languages[2], labels.languages[3]};
+         for (auto label : strings) {
+             if (label.size() > Menu::width / 8 - 2) return false;
+diff --git a/src/runtime/host_window.cpp b/src/runtime/host_window.cpp
+--- a/src/runtime/host_window.cpp
++++ b/src/runtime/host_window.cpp
+@@ -3496,6 +3496,7 @@
+                         menu.open = !menu.open;
+                         menu.language_page = false;
+                         menu.controls_page = false;
++                        menu.quit_page = false;
+                         menu.capture_bit = -1;
+                         bof_menu_engaged = true;
+                     }
+@@ -3512,6 +3513,7 @@
+                     menu.open = !menu.open;
+                     menu.language_page = false;
+                     menu.controls_page = false;
++                    menu.quit_page = false;
+                     menu.capture_bit = -1;
+                     bof_menu_engaged = true;
+                 }
+@@ -3582,6 +3584,21 @@
+                             }
+                         }
+                     }
++                    else if (menu.quit_page) {
++                        const bool accept = key == SDL_SCANCODE_RETURN || key == SDL_SCANCODE_SPACE ||
++                                            pad == SDL_CONTROLLER_BUTTON_A;
++                        if (key == SDL_SCANCODE_ESCAPE || pad == SDL_CONTROLLER_BUTTON_B ||
++                            pad == SDL_CONTROLLER_BUTTON_START) menu.quit_page = false;
++                        else if (accept) {
++                            // The normal clean exit, identical to closing the
++                            // window: pump() reports quit and the runtime
++                            // shuts down through its usual path, saves kept.
++                            menu.quit_page = false;
++                            menu.open = false;
++                            ev.quit = true;
++                            play_bof1r_menu_cue(b, 1);
++                        }
++                    }
+                     else if (menu.language_page) {
+                         const bool confirm = key == SDL_SCANCODE_RETURN || key == SDL_SCANCODE_SPACE ||
+                                              pad == SDL_CONTROLLER_BUTTON_A;
+@@ -3607,9 +3624,9 @@
+                         const bool up = key == SDL_SCANCODE_UP || pad == SDL_CONTROLLER_BUTTON_DPAD_UP;
+                         const int first = menu.region == 0 ? 0 : 1;
+                         // Rows 0,1 always exist, 2 needs can_switch, 3 needs
+-                        // can_check_updates, and 4 (Controls) always exists;
+-                        // step until a present row is reached.
+-                        const int count = 5 - first;
++                        // can_check_updates, and 4 (Controls) and 5 (Quit
++                        // Game) always exist; step until a present row lands.
++                        const int count = 6 - first;
+                         int r = menu.row;
+                         do {
+                             r = first + (r - first + (up ? count - 1 : 1)) % count;
+@@ -3623,6 +3640,13 @@
+                                             pad == SDL_CONTROLLER_BUTTON_A;
+                         const bool left = key == SDL_SCANCODE_LEFT || pad == SDL_CONTROLLER_BUTTON_DPAD_LEFT;
+                         const bool right = key == SDL_SCANCODE_RIGHT || pad == SDL_CONTROLLER_BUTTON_DPAD_RIGHT;
++                        if (menu.row == 5) {
++                            if (accept) {
++                                menu.quit_page = true;
++                                play_bof1r_menu_cue(b, 0);
++                            }
++                            continue;
++                        }
+                         if (menu.row == 4) {
+                             if (accept) {
+                                 menu.controls_page = true;
