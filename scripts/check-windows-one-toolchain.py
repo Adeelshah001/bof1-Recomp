@@ -54,6 +54,7 @@ def resolver(build):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("install", type=Path, help="Extracted Windows benchmark package")
+    parser.add_argument("--objdump", type=Path, required=True, help="Verified bootstrap PE inspection tool")
     args = parser.parse_args()
     if os.name != "nt":
         parser.error("this check needs native Windows")
@@ -92,8 +93,19 @@ def main():
     probe = build_probe("build")
     cache = work / "cold overlay cache"
     env = dict(os.environ)
+    # Don't let the hosted runner's own compiler/DLLs mask a missing file.
+    system_dir = Path(env["SystemRoot"])
+    env["PATH"] = os.pathsep.join((str(system_dir / "System32"), str(system_dir)))
     for key in ("GBARECOMP_HEAL_BACKEND", "GBARECOMP_HEAL_CXX", "GBARECOMP_HEAL_INCLUDE_ROOT"):
         env.pop(key, None)
+
+    def report_imports(library):
+        result = subprocess.run([str(args.objdump.resolve()), "-p", str(library)], env=env,
+                                text=True, capture_output=True, check=True, timeout=15)
+        imports = re.findall(r"(?m)^\s*DLL Name: (\S+)", result.stdout)
+        if not imports:
+            raise SystemExit("Cannot inspect the test overlay's Windows DLL imports")
+        print(f"Native overlay DLL imports: {', '.join(imports)}", flush=True)
 
     def check(app, root, expected_compiler, expected_engine, mode="resolve", test_env=env,
               executable=probe, overlay_cache=cache):
@@ -105,6 +117,8 @@ def main():
                 with log.open("rb") as stream:
                     print(f"--- {mode} compiler stderr/stdout ({log.name}) ---",
                           stream.read(64 * 1024).decode("utf-8", errors="replace"), sep="\n", flush=True)
+            for library in overlay_cache.glob("*.dll"):
+                report_imports(library)
             raise
 
     current = work / "other package Ω 日本"
@@ -139,6 +153,7 @@ def main():
     dll = list(cache.glob("*.dll"))
     if len(dll) != 1:
         raise SystemExit("Cold self-heal did not publish exactly one native DLL")
+    report_imports(dll[0])
     check("", install, compiler, engine, "warm",
           dict(env, GBARECOMP_HEAL_CXX=str(work / "compiler absent.exe"),
                GBARECOMP_HEAL_INCLUDE_ROOT=str(work / "headers absent")))

@@ -179,7 +179,8 @@ jobs:
         shell: pwsh
         run: |
           $install = Join-Path $env:BOF1R_BENCH_ROOT 'unpacked with spaces/Breath of Fire Recomp'
-          & (Join-Path $install 'preparation/python/python.exe') scripts/check-windows-one-toolchain.py $install
+          $objdump = Join-Path $env:BOF1R_BENCH_ROOT 'bootstrap/mingw64/bin/objdump.exe'
+          & (Join-Path $install 'preparation/python/python.exe') scripts/check-windows-one-toolchain.py $install --objdump $objdump
 
       - name: Verify controller settings persistence with the packaged compiler
         shell: pwsh

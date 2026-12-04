@@ -165,9 +165,11 @@ def stage_mingw(source, dest):
         raise ValueError("WinLibs C and C++ endfile specs differ")
     with (dest / libgcc / "specs").open("xb") as output:
         output.write(b"*endfile:\n" + spec.replace(guard, b"default-manifest.o%s") + b"\n\n")
-    # lib: only the C++ runtime archives — the bundled python (gdb's),
-    # yasm and friends are dropped.
+    # The game links statically, but G++'s runtime overlay DLL links
+    # against the shared libgcc import archive.
     (dest / "lib").mkdir(exist_ok=True)
+    shutil.copy2(source / "lib/libgcc_s.a", dest / "lib/libgcc_s.a")
+    # Keep the C++ runtime archives; don't ship gdb's Python or yasm.
     for path in (source / "lib").iterdir():
         if path.is_file() and path.name.startswith(
                 ("libstdc++", "libsupc++", "libssp")):
