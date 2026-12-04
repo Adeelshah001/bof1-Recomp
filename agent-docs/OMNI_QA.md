@@ -60,6 +60,8 @@ past an actor's XP table (4,000 guest routine cases verified).
    both Mac architectures with a synthetic game and BIOS, not player data.
    CI alone does not verify the actual game, picker, audio, or controllers.
 
+<a id="latest-build-handoff-for-gemini"></a>
+
 ## Two-build QA for Gemini
 
 Keep both lanes on the same QA machine, with separate install roots, settings,
@@ -115,7 +117,7 @@ remain in scope.
 
 - For Windows releases that change setup or build inputs, record a timed first install from a fresh extracted Windows ZIP with only one supported clean ROM, no saves needed and no prior build outputs or tool caches. Record compilation time and time to the launched title separately, plus whether Cancel shuts down the build. A gameplay run, a cold in-game execution cache, or a synthetic CI test is not a substitute.
 
-Use the separate [v0.4.2 timestamp QA ZIP](https://github.com/Adeelshah001/bof1-Recomp/releases/download/v0.4.2/BOF1R-v0.4.2-windows-x86_64-timestamp-qa.zip) first. Its SHA-256 is `44ee16710f6beb4dfc0813e487d1d239431d77d0ca105782f728a50a2f61fd1b`. It preserves every file's contents from the corrected Windows package and changes only ZIP entry timestamps. It is not the stable download.
+For historical v0.4.2 timestamp regression reproduction only, use the separate [v0.4.2 timestamp QA ZIP](https://github.com/Adeelshah001/bof1-Recomp/releases/download/v0.4.2/BOF1R-v0.4.2-windows-x86_64-timestamp-qa.zip) first. Its SHA-256 is `44ee16710f6beb4dfc0813e487d1d239431d77d0ca105782f728a50a2f61fd1b`. It preserves every file's contents from the corrected Windows package and changes only ZIP entry timestamps. It is not the stable download and must not be used as the new stable QA lane.
 
 - Extract into a fresh directory and rename the inner install folder to `BOF1R-qa` before opening it. Make sure the full path has no spaces; the separate upstream WinLibs spaces bug is not fixed by this candidate.
 - Use a clean supported ROM. Verify setup passes 81%, starts compiling instead of repeatedly re-running CMake, and opens the title screen. Capture the final log and approximate configuration/compile durations. Retain any previous install and saves.
