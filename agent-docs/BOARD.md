@@ -105,7 +105,7 @@ the repository does not contain game ROMs, BIOS dumps, executables, or saves.
 
 ## Gemini feedback queue
 
-Inventory checked Dec 4, 2:14 p.m. Toronto: 11 feedback archives currently present. The queue retains completed and previously observed packages; an archive leaving the folder does not reset its owner or status.
+Inventory checked Dec 4, 2:38 p.m. Toronto: 8 QA feedback archives currently present (unrelated ROM and tool archives excluded). The queue retains completed and previously observed packages; an archive leaving the folder does not reset its owner or status.
 
 1. **Inventory before claiming.** At each chime, Dots checks the full Drive
    listing against the board, then publishes newly observed packages, revisions,
