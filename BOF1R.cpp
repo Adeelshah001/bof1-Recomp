@@ -223,7 +223,8 @@ void Build(const fs::path& root, const fs::path& rom) {
     bool started = pipeReady && input != INVALID_HANDLE_VALUE && systemLength && systemLength < MAX_PATH &&
         Spawn(shell, Quote(shell) + L" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File " +
               Quote(root / L"start_bof1r_recomp.ps1") +
-              (ui.omni ? L" -OmniLaunch" + ui.omni_arguments :
+              (ui.omni ? L" -OmniLaunch -OmniOwner " +
+                             std::to_wstring(reinterpret_cast<std::uintptr_t>(ui.handle)) + ui.omni_arguments :
                          L" -StageBootstrap" + (rom.empty() ? std::wstring{} : L" -RomPath " + Quote(rom))),
               root, startup, process, true);
     CloseHandle(write);

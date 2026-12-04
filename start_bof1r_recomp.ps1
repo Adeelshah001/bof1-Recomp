@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param([switch]$FastBuild, [switch]$BuildBootstrap, [switch]$StageBootstrap, [string]$RomPath,
       [switch]$OmniLaunch, [switch]$OmniBuild, [switch]$CheckUpdate, [ValidateSet('usa','eu','jp')][string]$Region,
-      [ValidateSet('en','fr','de','ja')][string]$Language)
+      [ValidateSet('en','fr','de','ja')][string]$Language, [long]$OmniOwner)
 
 $ErrorActionPreference = 'Stop'
 # The patch loop below probes git with commands that are EXPECTED to fail
@@ -114,13 +114,27 @@ function Get-VerifiedRegion($Python, $Path) {
     return $value
 }
 
+function Get-OmniDialogOwner {
+    if ($OmniOwner -eq 0) { return }
+    # Wrap the launcher's HWND without subclassing a different process's window.
+    if (-not ('Bof1rDialogOwner' -as [type])) {
+        Add-Type -ReferencedAssemblies ([Windows.Forms.IWin32Window].Assembly.Location) -TypeDefinition @'
+public sealed class Bof1rDialogOwner : System.Windows.Forms.IWin32Window {
+    public Bof1rDialogOwner(long handle) { Handle = new System.IntPtr(handle); }
+    public System.IntPtr Handle { get; private set; }
+}
+'@
+    }
+    return [Bof1rDialogOwner]::new($OmniOwner)
+}
+
 function Choose-OmniFile($Prompt, $Filter) {
     $picker = New-Object Windows.Forms.OpenFileDialog
     $picker.Title = $Prompt
     $picker.Filter = $Filter
     $picker.InitialDirectory = Join-Path $root 'game'
     try {
-        if ($picker.ShowDialog() -eq [Windows.Forms.DialogResult]::OK) { return $picker.FileName }
+        if ($picker.ShowDialog((Get-OmniDialogOwner)) -eq [Windows.Forms.DialogResult]::OK) { return $picker.FileName }
     } finally { $picker.Dispose() }
 }
 
@@ -189,7 +203,7 @@ if ($OmniLaunch) {
                 $form.Controls.AddRange(@($combo, $play))
                 $form.AcceptButton = $play
                 try {
-                    if ($form.ShowDialog() -ne [Windows.Forms.DialogResult]::OK) { return }
+                    if ($form.ShowDialog((Get-OmniDialogOwner)) -ne [Windows.Forms.DialogResult]::OK) { return }
                     $entries = @($entries[$combo.SelectedIndex])
                 } finally { $form.Dispose() }
             }
@@ -238,7 +252,7 @@ if ($OmniLaunch) {
         Start-Process -FilePath $game -WorkingDirectory $selectedProfile
         return
     } catch {
-        [void][Windows.Forms.MessageBox]::Show($_.Exception.Message, 'Breath of Fire Recomp')
+        [void][Windows.Forms.MessageBox]::Show((Get-OmniDialogOwner), $_.Exception.Message, 'Breath of Fire Recomp')
         throw
     }
 }
