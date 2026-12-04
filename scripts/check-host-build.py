@@ -129,6 +129,55 @@ def require_compact(build_log):
     print(f"PASS: compiled {sum(int(count) for _, count in folded)} folded instructions", flush=True)
 
 
+def snapshot_sections(data):
+    # Pinned GBAS v5: magic/version/ROM SHA-1/count, then tagged payloads.
+    if len(data) < 52 or data[:8] != b"GBAS\x05\x00\x00\x00":
+        raise ValueError("unexpected GBAS version or truncated header")
+    count, = struct.unpack_from("<I", data, 48)
+    sections = {"HEAD": data[:52]}
+    offset = 52
+    for _ in range(count):
+        tag, length = struct.unpack_from("<4sI", data, offset)
+        offset += 8
+        tag = tag.decode("ascii")
+        if not tag.isprintable() or tag in sections or offset + length > len(data):
+            raise ValueError("invalid GBAS section table")
+        sections[tag] = data[offset:offset + length]
+        offset += length
+    if offset != len(data):
+        raise ValueError("unframed GBAS data")
+    return sections
+
+
+def explain_difference(label, left, right):
+    print(f"Mismatch: {label}", flush=True)
+    try:
+        states = []
+        for data, counters in (left, right):
+            print(f"  SHA256={hashlib.sha256(data).hexdigest()} {counters}", flush=True)
+            chunks = snapshot_sections(data)
+            states.append(chunks)
+            cpu = struct.unpack_from("<17I", chunks["CPU0"])
+            timing = struct.unpack("<4Qq", chunks["TIME"])
+            meta = struct.unpack("<3Q", chunks["META"])
+            print(f"  registers={','.join(f'{reg:08x}' for reg in cpu[:16])} cpsr={cpu[16]:08x} "
+                  f"guest_cycles/vblanks/yield/pending/budget={timing} steps/idle_cycles/frames={meta}",
+                  flush=True)
+    except (KeyError, UnicodeError, ValueError, struct.error) as error:
+        print(f"  Cannot decode pinned diagnostic fields: {error}", flush=True)
+        return
+    a, b = states
+    for tag in sorted(a.keys() | b.keys()):
+        src, dst = a.get(tag, b""), b.get(tag, b"")
+        if src == dst:
+            continue
+        # Byte offsets within each differing section locate real fields or compiler padding.
+        offsets = [i for i, (x, y) in enumerate(zip(src, dst)) if x != y]
+        sample = ", ".join(f"+{i:#x}:{src[i]:02x}>{dst[i]:02x}" for i in offsets[:12])
+        print(f"  {tag}: lengths {len(src)}/{len(dst)}; {len(offsets) + abs(len(src)-len(dst))}"
+              f" differing bytes; {sample}", flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("work", type=Path, help="A new directory to hold test outputs")
@@ -170,7 +219,7 @@ def main():
     native_build = ["cmake", "--build", str(build), "--target", "BOF1R", "--parallel", jobs]
     executable = str(build / "BOF1R.exe")
     fixture_sha1 = hashlib.sha1(Path(rom).read_bytes()).hexdigest()
-    env = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy",
+    env = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy", TZ="UTC", LC_ALL="C",
                GBARECOMP_DIAGNOSTICS="0", GBARECOMP_BIOS_SKIP_INTRO="1", RECOMP_RTC_EPOCH="1700000000")
     benchmark_env = dict(os.environ, BOF1R_COMPACT_REPORT="1")
 
@@ -181,7 +230,29 @@ def main():
         result.check_returncode()
         return result.stdout
 
+    def replay(region, label, frames):
+        case = work / f"{region}-{label}"
+        case.mkdir()
+        save = case / "player.sav"
+        save_contents = bytes(range(256)) * 128
+        save.write_bytes(save_contents)
+        state = case / "final.state"
+        smoke = subprocess.check_output(
+            (executable, "--config", rom_config, "--rom", rom, "--bios", bios,
+             "--rom-sha1", fixture_sha1, "--save", str(save), "--dump-state", str(state),
+             "--frames", str(frames), "--uncapped", "--no-window"),
+            cwd=case, env=env, text=True, timeout=30, stderr=subprocess.STDOUT)
+        if ("self_heal_coverage=FULLY_STATIC dispatch_misses=0" not in smoke or
+                not any(f"final_pc=0x{pc:08x}" in smoke for pc in tail) or
+                not re.search(rf"\bend_frame={frames}\b", smoke)):
+            raise SystemExit(f"{region} {label} did not execute the entire Thumb fixture:\n{smoke}")
+        if save.read_bytes() != save_contents:
+            raise SystemExit(f"{region} {label} corrupted the pre-existing save fixture")
+        counters = next(line for line in smoke.splitlines() if line.startswith("final_pc="))
+        return state.read_bytes(), counters
+
     reference = {}
+    divergent = []
     for compact, python in ((False, ""), (True, sys.executable)):
         for region in ("usa", "eu", "jp"):
             # Switching compiler launchers invalidates guest objects, not fixed host/runtime code.
@@ -196,31 +267,30 @@ def main():
                 if native != machine:
                     raise SystemExit(f"unexpected {region} executable architecture: {native}")
             mode = "compact" if compact else "stock"
-            case = work / f"{region}-{mode}"
-            case.mkdir()
-            save = case / "player.sav"
-            save_contents = bytes(range(256)) * 128
-            save.write_bytes(save_contents)
-            state = case / "final.state"
-            smoke = subprocess.check_output(
-                (executable, "--config", rom_config, "--rom", rom, "--bios", bios,
-                 "--rom-sha1", fixture_sha1, "--save", str(save), "--dump-state", str(state),
-                 "--frames", "2", "--uncapped", "--no-window"),
-                cwd=case, env=env, text=True, timeout=30, stderr=subprocess.STDOUT)
-            if ("self_heal_coverage=FULLY_STATIC dispatch_misses=0" not in smoke or
-                    not any(f"final_pc=0x{pc:08x}" in smoke for pc in tail) or
-                    "end_frame=2" not in smoke):
-                raise SystemExit(f"{region} {mode} did not execute the entire Thumb fixture:\n{smoke}")
-            if save.read_bytes() != save_contents:
-                raise SystemExit(f"{region} {mode} corrupted the pre-existing save fixture")
-            digest = (hashlib.sha256(state.read_bytes()).hexdigest(),
-                      next(line for line in smoke.splitlines() if line.startswith("final_pc=")))
-            if compact:
-                if digest != reference[region]:
-                    raise SystemExit(f"Guest state mismatch between stock and compact in {region}")
-                print(f"PASS: {region} stock vs compact full guest state and existing save match ({machine})", flush=True)
-            else:
-                reference[region] = digest
+            frame1 = replay(region, f"{mode}-frame1", 1)
+            final = replay(region, f"{mode}-frame2-a", 2)
+            repeat = replay(region, f"{mode}-frame2-b", 2)
+            if not compact:
+                reference[region] = (frame1, final, repeat)
+                continue
+            stock_frame1, stock_final, stock_repeat = reference[region]
+            comparisons = (
+                ("stock A/A at frame 2", stock_final, stock_repeat),
+                ("compact B/B at frame 2", final, repeat),
+                ("stock vs compact at frame 1", stock_frame1, frame1),
+                ("stock vs compact at frame 2", stock_final, final),
+            )
+            failed = False
+            for label, lhs, rhs in comparisons:
+                if lhs != rhs:
+                    explain_difference(f"{region} {label}", lhs, rhs)
+                    failed = True
+                else:
+                    print(f"PASS: {region} {label} guest state and counters match ({machine})", flush=True)
+            if failed:
+                divergent.append(region)
+    if divergent:
+        raise SystemExit("Guest state mismatch in " + ", ".join(divergent))
 
     # The pinned engine refreshes its revision stamp, but unchanged objects must not build or link.
     if re.search(r"\] (Building|Linking) ", build_report()):

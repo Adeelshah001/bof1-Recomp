@@ -50,11 +50,14 @@ if(BOF1R_COMPACT_GUEST_PYTHON)
     endif()
     set(guest_wrapper "${CMAKE_CURRENT_SOURCE_DIR}/scripts/compile-guest.py")
     set(pin_args --pinned-emitter "${GBARECOMP_ROOT}")
+    # VerifyGlobs.cmake serializes these as quoted CMake literals. Normalize native
+    # Win32 backslashes first; otherwise paths such as C:\temp acquire escape sequences.
+    file(TO_CMAKE_PATH "${GBARECOMP_ROOT}" emitter_root)
     file(GLOB pinned_emitter_files CONFIGURE_DEPENDS
-        "${GBARECOMP_ROOT}/src/recompile/*.h" "${GBARECOMP_ROOT}/src/recompile/*.cpp"
-        "${GBARECOMP_ROOT}/src/armv4t/*.h" "${GBARECOMP_ROOT}/src/armv4t/*.cpp"
-        "${GBARECOMP_ROOT}/external/arm-recomp-core/profiles/armv4t_gba/*.h"
-        "${GBARECOMP_ROOT}/external/arm-recomp-core/profiles/armv4t_gba/*.cpp")
+        "${emitter_root}/src/recompile/*.h" "${emitter_root}/src/recompile/*.cpp"
+        "${emitter_root}/src/armv4t/*.h" "${emitter_root}/src/armv4t/*.cpp"
+        "${emitter_root}/external/arm-recomp-core/profiles/armv4t_gba/*.h"
+        "${emitter_root}/external/arm-recomp-core/profiles/armv4t_gba/*.cpp")
     if(WIN32)
         set(receipt "${RECOMP_OUTPUT}/.generated-bof1r-cache.json")
         list(APPEND pin_args "${receipt}")
