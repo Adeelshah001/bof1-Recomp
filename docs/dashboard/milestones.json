@@ -122,9 +122,9 @@
       "version": null
     },
     {
-      "detail": "Any supported USA, EU or JP ROM can be the initial entry point and build. After that, English, French, German and Japanese are runtime text, font and localized UI/art assets for that same installed game. Extract native assets without compiling their source ROM. Switching language must invoke no code generation or compiler, leave the executable, gameplay profile and saves unchanged, and may restart only if needed. Verify all 12 combinations.",
+      "detail": "Any supported USA, EU or JP ROM can be the initial entry point and build. After that, English, French, German and Japanese are runtime text, font and localized UI/art assets for that same installed game. Extract native assets without compiling their source ROM. Switching language must invoke no code generation or compiler, leave the executable, gameplay profile and saves unchanged, and may restart only if needed. Verify all 12 combinations. Draft PR #26 proves five USA opening lines in FR/DE using a verified optional pack. Native Linux kept the same executable and SRAM, no compiler invocation; bad pack fell back to English. No public selector or complete translation yet. Windows/macOS checks pending.",
       "id": "8.1",
-      "progress": 0,
+      "progress": 10,
       "status": "active",
       "title": "Official languages across all variants",
       "version": null
@@ -222,5 +222,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T15:32:11.638Z"
+  "updatedAt": "2026-12-04T15:34:51.310Z"
 }
