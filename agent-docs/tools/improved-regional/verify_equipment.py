@@ -55,7 +55,7 @@ def check_region(region, stock, usa_stock, usa_improved, usa_guests):
     prepared = PREP["regional_preview"](stock, region)
     if region == "jp":
         PREP["fix_jp_level_99"](prepared)
-    assert hashlib.sha1(prepared).hexdigest() == PREP["EXPECTED"][region]
+    assert hashlib.sha1(prepared).hexdigest() == PREP["LEGACY_EXPECTED"][region]
     preview_guest = machine(prepared)
     fields = 0
     for kind, count, table, usa, field in zip(

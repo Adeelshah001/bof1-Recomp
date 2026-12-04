@@ -340,7 +340,7 @@ if ($OmniBuild) {
         [IO.File]::WriteAllText((Join-Path $profile 'game.toml'), $configText)
         New-Item -ItemType Directory -Force -Path (Join-Path $root 'Saves') | Out-Null
     } else {
-        $patched = Join-Path $dataDirectory "omni-$Region.gba"
+        $patched = Join-Path $dataDirectory "omni-${Region}-r2.gba"
         Invoke-Checked $python @((Join-Path $root 'scripts/prepare-region.py'), 'prepare', $RomPath, $patched)
         $destinationBIOS = Join-Path $dataDirectory 'open-gba-bios.bin'
         if (-not (Test-Path -LiteralPath $destinationBIOS)) { [IO.File]::Copy($bios, $destinationBIOS, $false) }

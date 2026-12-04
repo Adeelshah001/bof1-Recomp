@@ -312,9 +312,15 @@ def assemble(platform, version, out, cache, cxx, improved_ips=None, bundled_ips=
     stage_open_bios(prep)
     # The setup text carries a {version} token in its header; stamp
     # the release being built so the README never goes stale.
-    setup_text = (ROOT / "docs/player-setup.txt").read_text(encoding="utf-8")
+    if bundled_ips is None and improved_ips is None:
+        setup_text = ("Breath of Fire Recomp {version} - setup-only preview\n\n"
+                      "This CI archive does not contain the required Improved 2.2 patch "
+                      "and cannot build the game from a clean ROM. "
+                      "For ROM-only installation, download a published stable release.\n")
+    else:
+        setup_text = (ROOT / "docs/player-setup.txt").read_text(encoding="utf-8")
     (package / "README.txt").write_text(setup_text.replace("{version}", version),
-                                        encoding="utf-8")
+                                       encoding="utf-8")
     if improved_ips is not None:
         stage_private_rom_only(package, prep, improved_ips)
     if bundled_ips is not None:

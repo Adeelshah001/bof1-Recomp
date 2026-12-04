@@ -14,17 +14,19 @@
      const char*   builtin_game_name = nullptr;
 --- a/src/runtime/runtime.cpp
 +++ b/src/runtime/runtime.cpp
-@@ -1622,6 +1622,9 @@
+@@ -1622,6 +1622,11 @@
      }
  
      const bool improved_usa = rom_sha1 == bof1r_xp::kOriginalSha1;
 +    const int bof_region = improved_usa ? 0 :
 +        rom_sha1 == "a261a079b51c88459590cdd4926be1aebc20b27f" ? 1 :
-+        rom_sha1 == "30395f34276eb24fb94c569fce0543354c7bfdea" ? 2 : -1;
++        rom_sha1 == "30395f34276eb24fb94c569fce0543354c7bfdea" ? 2 :
++        rom_sha1 == "a27c6dcbb51790fbe1552e805d1e2c7484533b98" ? 1 :
++        rom_sha1 == "fbf84644f8578ff95a07e500d08eb3c6fc8317dc" ? 2 : -1;
      if (improved_usa && !netplay) {
          // Keep the verified input file untouched; replay and cache identity
          // must describe the effective bytes the guest actually executes.
-@@ -2183,6 +2186,24 @@
+@@ -2183,6 +2188,24 @@
              }
          }
      }
@@ -49,7 +51,7 @@
      bus.io().set_ppu(&ppu);
      bus.io().set_bus(&bus);
  
-@@ -3379,8 +3400,10 @@
+@@ -3379,8 +3402,10 @@
                }
          }
          win.set_host_overlay(opts.host_overlay);
@@ -62,7 +64,7 @@
          win.set_view_margins(ppu.view_extra_left(), ppu.view_extra_right(),
                               ppu.view_extra_top(), ppu.view_extra_bottom());
          touch_window = &win;
-@@ -3939,6 +3962,13 @@
+@@ -3939,6 +3964,13 @@
      auto pump_host_input = [&]() {
          if (!args.window) return;
          if (!startup_pending) capture_rewind_point();
@@ -76,7 +78,7 @@
          auto ev = win.pump();
          if (startup_pending) {
              host_quit = host_quit || ev.quit;
-@@ -4030,6 +4060,12 @@
+@@ -4030,6 +4062,12 @@
              input_record_have_value = true;
              input_record_last_value = recorded_keys;
          }
@@ -89,7 +91,7 @@
          if (ev.quit) host_quit = true;
          if (ev.enter_background || ev.terminating) {
              // The OS may kill a backgrounded app without further notice:
-@@ -4767,7 +4803,7 @@
+@@ -4767,7 +4805,7 @@
              runtime_shutdown();
              return 1;
          }

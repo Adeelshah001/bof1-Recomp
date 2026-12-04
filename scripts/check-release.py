@@ -51,6 +51,9 @@ for supplied in (arg for arg in sys.argv[1:] if arg != "--require-bundled-improv
             assert archive.getinfo(game_folder).is_dir()
         assert listing - {game_folder} == {root + name for name in manifest} | {manifest_path}
         private_rom_only = "-private-rom-only" in asset.name
+        if not private_rom_only and "preparation/improved-2.2.bofpatch" not in manifest:
+            instructions = archive.read(root + "README.txt")
+            assert b"setup-only preview" in instructions and b"cannot build the game" in instructions
         if require_bundle:
             bundled_patch = "preparation/improved-2.2.bofpatch"
             assert not private_rom_only and "preparation/private-rom-only" not in manifest

@@ -47,13 +47,13 @@ def download_improved():
     return verify(patch, PATCH_SHA1, PATCH)
 
 
-def apply_ips(rom, patch):
+def ips_records(patch, rom_size):
     if not patch.startswith(b"PATCH"):
         raise ValueError("Invalid IPS header.")
     offset = 5
     while offset + 3 <= len(patch):
         if patch[offset:offset + 3] == b"EOF" and offset + 3 == len(patch):
-            return rom
+            return
         if offset + 5 > len(patch):
             break
         position = int.from_bytes(patch[offset:offset + 3], "big")
@@ -68,11 +68,16 @@ def apply_ips(rom, patch):
             size = int.from_bytes(patch[offset:offset + 2], "big")
             data = patch[offset + 2:offset + 3] * size
             offset += 3
-        if not size or len(data) != size or position + size > len(rom):
+        if not size or len(data) != size or position + size > rom_size:
             break
-        rom[position:position + size] = data
+        yield position, data
     raise ValueError("Invalid or truncated IPS record.")
 
+
+def apply_ips(rom, patch):
+    for position, data in ips_records(patch, len(rom)):
+        rom[position:position + len(data)] = data
+    return rom
 
 def prepare(source, destination, patch_path, rom_path=None):
     if rom_path is None:

@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import pathlib
+import runpy
 import sys
 import zipfile
 
@@ -20,9 +21,36 @@ TABLES = {
     'jp': ([0x149F50, 0x14A010], [0x21D760, 0x21EBE0], [0x2290D4, 0x2B5C40],
            [0x1E1FB8, 0x2B5310], 0x84020),
 }
-EXPECTED = {
+LEGACY_EXPECTED = {
     'eu': 'a261a079b51c88459590cdd4926be1aebc20b27f',
     'jp': '30395f34276eb24fb94c569fce0543354c7bfdea',
+}
+
+
+# All 55 EU field/battle blocks match stock USA; all three JP A0
+# banks must be handled together in their proven scene context.
+EU_FIELD_PALETTE = (
+    0x1A0C7C, 0x266CB4, 0x6E00,
+    'a13b2eb120266be6d43768768ff4af8fe9963c415db011c53e975631c6fe5a86',
+    'e4ccf07a22638f6eec4f1920883ace99b13b426c0e175125a2e10f07d4c70866',
+)
+
+
+# The original Thumb initializer in each region reads the same stat schema.
+# Exclude the already ported Gobi row, event actors, and all localized names.
+RECRUITMENT_BASE = (0x22F826, {'eu': 0x2F585E, 'jp': 0x22D90A})
+RECRUITMENT_ROWS = (
+    (1, 3,
+     "1a207301e6c1a353f36b2316d4e45d6473bbff2ced482bb3dc4349d755878a8f",
+     "7861353e907bfe799fb93416b4bf9f4de0d41de80e8c1ea32fc9da216ae83d21"),
+    (5, 3,
+     "6c27d81d81bfc9daa193500e14e9ebb31b0ebde6da33d65535be40325622fc18",
+     "00a3049f4d64011bfe4dc50a0216eda1d1b62d63fd9146bffd05a2c15159bc13"),
+)
+
+EXPECTED = {
+    'eu': 'a27c6dcbb51790fbe1552e805d1e2c7484533b98',
+    'jp': 'fbf84644f8578ff95a07e500d08eb3c6fc8317dc',
 }
 
 
@@ -201,6 +229,40 @@ def fix_jp_level_99(rom):
         rom[offset:offset + len(old)] = bytes.fromhex(after)
 
 
+def project_ips_group(group, donor_offset, records):
+    result = bytearray(group)
+    for offset, data in records:
+        lo = max(offset, donor_offset)
+        hi = min(offset + len(data), donor_offset + len(group))
+        if lo < hi:
+            result[lo - donor_offset:hi - donor_offset] = data[lo - offset:hi - offset]
+    return result
+
+
+def apply_verified_group(output, group, records, label):
+    donor, target, size, stock_hash, improved_hash = group
+    data = output[target:target + size]
+    if hashlib.sha256(data).hexdigest() != stock_hash:
+        raise ValueError(f'Unexpected regional {label} layout.')
+    updated = project_ips_group(data, donor, records)
+    if hashlib.sha256(updated).hexdigest() != improved_hash:
+        raise ValueError(f'Could not reconstruct the verified Improved 2.2 {label}.')
+    output[target:target + size] = updated
+
+
+def restore_improved_groups(output, region, patch_path):
+    assets = runpy.run_path(str(pathlib.Path(__file__).with_name('prepare-assets.py')))
+    patch = assets['verify'](patch_path.read_bytes(), assets['PATCH_SHA1'], assets['PATCH'])
+    records = tuple(assets['ips_records'](patch, SIZE))
+    if region == 'eu':
+        apply_verified_group(output, EU_FIELD_PALETTE, records, 'field palette')
+    source, destinations = RECRUITMENT_BASE
+    for first, count, stock_hash, improved_hash in RECRUITMENT_ROWS:
+        offset = first * 48
+        group = (source + offset, destinations[region] + offset, count * 48, stock_hash, improved_hash)
+        apply_verified_group(output, group, records, 'recruitment records')
+
+
 def write_verified(target, output):
     target.parent.mkdir(parents=True, exist_ok=True)
     try:
@@ -211,14 +273,23 @@ def write_verified(target, output):
             raise ValueError(f'Existing {target.name} does not match this build. It was not changed.')
 
 
-def prepare(region, stock, target):
+def prepare(region, stock, target, patch_path=None):
     if region not in TABLES:
         raise ValueError('Use the USA Improved setup for a USA ROM.')
     output = regional_preview(stock, region)
     if region == 'jp':
         fix_jp_level_99(output)
+    if hashlib.sha1(output).hexdigest() != LEGACY_EXPECTED[region]:
+        raise ValueError('Unexpected regional balance result.')
+    if patch_path is None:
+        prep = pathlib.Path(__file__).resolve().parents[1] / 'preparation'
+        patch_path = prep / ('Breath of Fire Improved 2.2.ips' if (prep / 'private-rom-only').is_file()
+                             else 'improved-2.2.bofpatch')
+    if not patch_path.is_file():
+        raise ValueError('The bundled Improved 2.2 patch is missing. Extract the complete release ZIP.')
+    restore_improved_groups(output, region, patch_path)
     if hashlib.sha1(output).hexdigest() != EXPECTED[region]:
-        raise ValueError('Unexpected regional patch result.')
+        raise ValueError('Unexpected regional Improved 2.2 patch result.')
     write_verified(target, output)
 
 
