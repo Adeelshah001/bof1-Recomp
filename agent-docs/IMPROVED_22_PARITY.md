@@ -5,6 +5,36 @@ recognized by Omni. The pinned USA Improved 2.2 output is the behavior
 reference, with the approved XP correction tracked separately. The later
 2.4 changes and the optional Sara variant are not in scope.
 
+## Current verification boundary
+
+- Stable [v0.4.6](https://github.com/Adeelshah001/bof1-Recomp/releases/tag/v0.4.6)
+  includes verified European field/battle palettes, regional recruitment
+  and flea-market offer changes, and two verified Japanese early battle
+  palettes. It does not include the later Japanese palette PRs.
+- On `main`, [#32](https://github.com/Adeelshah001/bof1-Recomp/pull/32),
+  [#33](https://github.com/Adeelshah001/bof1-Recomp/pull/33) and
+  [#35](https://github.com/Adeelshah001/bof1-Recomp/pull/35) now cover the
+  seven verified early Japanese battle backgrounds, including the two
+  original palette animations. Native Linux matched USA Improved 2.2,
+  with Windows/macOS verified by CI, not native JP player playthroughs.
+- [#36](https://github.com/Adeelshah001/bof1-Recomp/pull/36) is a separate
+  review for the upstairs Drogen field palette. On native Linux, both
+  original Japanese bedside pages retained their text while the 224
+  target room palette bytes matched USA Improved. The downstairs map
+  was an unchanged control. This is not a field-wide port.
+- Next is Drogen downstairs (map 5). The six native source and destination
+  copies are matched, and all 224 projected bytes equal the corresponding
+  USA Improved ranges. The two original regions can reach different
+  ambient animation phases on the same frame; match that phase before
+  qualifying the live colors and preserve unrelated readers.
+- Wider Japanese field/battle/art families, the audio changes actually
+  present in the pinned IPS, regional-safe naming/dialogue or other
+  event/code edits, live recruitment/purchases and full populated-save
+  playthroughs remain unverified or only partially mapped. Ordinary
+  spell-learning already matches the exact donor. Sr-3 remains held
+  because the temporary actor's status XP lookup is unsafe. The byte
+  inventory below is historical, not a completion percentage.
+
 ## Verified behavior
 
 | Slice | Europe and Japan | Evidence |
