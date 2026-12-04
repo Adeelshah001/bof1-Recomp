@@ -588,3 +588,536 @@ note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-
 addr = 0x0809E492
 mode = "thumb"
 note = "JP cold-cache self-heal miss (Gemini v0.4.2 QA Part 6 playtest, 2026-12-03): Title -> Burning Drogen house route."
+
+# JP cold-cache self-heal misses (Gemini v0.4.4 CLI Parity and Rollup QA,
+# 2026-12-04): rollup across v0.4.4 QA runs (qa-1am, qa-230am, qa-345am,
+# qa-640am): 204 deduplicated ABFJ miss PCs total; 100 overlap the 110 seeded
+# above (PR #17, v0.4.2 QA Part 6); the 104 below are new. These live HERE,
+# not in the root game.toml: the root file is the USA (ABFE) profile, and
+# these JP (ABFJ) ROM addresses are different code in the USA ROM. Mode is
+# thumb throughout, matching the 110 seeded JP entries and the EU file
+# (PR #23). Re-validated against current main before landing: TOML-parsed,
+# 0 duplicates against the seeded 110, all addresses inside the 4 MB ROM
+# range (0x08000DF4-0x0809E4B6). Live JP 0-miss confirmation is Gemini's
+# next JP run (no JP ROM on this VM).
+
+[[extra_func]]
+addr = 0x08000DF4
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08000E2E
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08000E34
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08000F60
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08000F66
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08000F6A
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08000F6E
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08004F9C
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08004FBC
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080066D8
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080066F2
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08006778
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08006784
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0800679E
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080067B8
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080067BC
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080067F8
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08007624
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0800762C
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080262E4
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080262FE
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08026304
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08026CE0
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08026CEC
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08026D1C
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08027238
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08027240
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0803C494
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0803C4AE
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0803FB90
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0803FBA4
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0803FBB0
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0803FBE0
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0803FBFE
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0803FC00
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0803FC16
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0803FC20
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0803FD08
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0803FD66
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0803FD6C
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0803FDE0
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0803FE70
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0803FEA4
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0803FEAA
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0803FEAC
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0803FF84
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0803FF8E
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0803FFEC
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0803FFEE
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0804001C
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08040026
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080400DC
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0804014A
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080401C4
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080401CC
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0804020C
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080402EA
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080402F0
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08040482
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08040484
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080404E4
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08040584
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08040602
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08040698
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080406FC
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08040718
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0804073A
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08040940
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0804095C
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08040966
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08048440
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08049248
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0804925C
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08049264
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08049278
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08049334
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0804934A
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08049C04
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08049C0C
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08049C1A
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08049C20
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08049C70
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08049C78
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08049C8C
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0804E2A8
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0804E2D8
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0804E2EA
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0804E2F0
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0804E384
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0804E394
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0804E3A4
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0804EDDC
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0804EFA4
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0804F028
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080547D2
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0805483C
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0805484C
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08054854
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0805485C
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08054A4C
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08054A74
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x08054A7A
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0809E4B0
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x0809E4B6
+mode = "thumb"
+note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
+
