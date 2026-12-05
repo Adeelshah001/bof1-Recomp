@@ -4,9 +4,12 @@ Milestone #5 is separate from the original GBA menus and the launcher.
 
 - **L2** or **F1** opens/closes the overlay; **B** or **Esc** closes it.
 - **D-pad up/down** or **up/down arrows** select a row; **A** or **Enter**
-  toggles it. Left/right explicitly pick Off/On.
-- **R2** is hold-to-fast-forward. The menu's Fast forward setting separately
-  latches it for this session. Widescreen is saved to the existing Video setting.
+  acts on it. On the Widescreen row, Left selects Off and Right selects On.
+- **Fast forward** cycles Off (1×), 2×, and 4× with **A**, **Enter**, or **Right**.
+  **Left** cycles backward. The selection lasts for the current session.
+  Holding **R2** uses the faster of the configured hold speed and the selected
+  speed. Releasing **R2** returns to the selected speed. Widescreen is saved to
+  the existing Video setting.
 - The guest pauses while the overlay is open. The two settings do not expose
   save states or affect the game's original menu data.
 - **Controls** (always the last row) opens the controller remapping page:
