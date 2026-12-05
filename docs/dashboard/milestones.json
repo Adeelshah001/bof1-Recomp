@@ -293,9 +293,9 @@
       "version": null
     },
     {
-      "detail": "Codex released this task; Dots assigned Astra A to port only Fast Forward (Off/1× → 2× → 4×) from checkpoint 5c897bc5 onto current main. Keep Quit, Fullscreen and Controls behavior intact; resolve both patch lists and menu draw-state conflict without reusing their bits. Verify actual pacing, input and audio before merge. Not released.",
+      "detail": "[PR #63](https://github.com/Adeelshah001/bof1-Recomp/pull/63) exact 45f5bbf is in platform review. Linux verified Off/1×, 2× and 4×, keyboard and virtual controller, pause, scrolling and the legacy shortcut. Default audio stays audible and unchanged; the optional direct-audio queue has the same pre-existing backlog as v0.4.6 and is outside this PR. Native Windows/macOS gameplay is unverified; not merged or released.",
       "id": "22",
-      "progress": 90,
+      "progress": 95,
       "status": "active",
       "title": "Recomp Menu: Fast Forward cycle",
       "version": null
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T14:13:03.003Z"
+  "updatedAt": "2026-12-05T14:21:04.009Z"
 }
