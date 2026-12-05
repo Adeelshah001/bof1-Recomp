@@ -90,10 +90,10 @@
       "version": null
     },
     {
-      "detail": "Allow two configurable bindings per game action and intentional dual mappings on a physical button or key, for example letting X or Y also act as Start. Make duplicate assignments deliberate and visible, allow clearing one slot without disturbing the other, and preserve existing settings. Verify both inputs, conflicts, defaults, cancel and persistence.",
+      "detail": "Astra B owns local implementation on top of the verified #5.2 candidate, separate from its PR. Do not stage until #5.2 is integrated. Allow two configurable bindings per game action and intentional dual mappings on a physical button or key, for example letting X or Y also act as Start. Make duplicate assignments deliberate and visible, allow clearing one slot without disturbing the other, and preserve existing settings. Verify both inputs, conflicts, defaults, cancel and persistence.",
       "id": "5.3",
       "progress": 0,
-      "status": "planned",
+      "status": "active",
       "title": "Controls: secondary bindings and button aliases",
       "version": null
     },
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T03:47:02.052Z"
+  "updatedAt": "2026-12-05T03:48:37.180Z"
 }
