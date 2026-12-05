@@ -301,10 +301,10 @@
       "version": null
     },
     {
-      "detail": "[PR #59](https://github.com/Adeelshah001/bof1-Recomp/pull/59) is Ready for merge at 78a1a80. Eight exact platform checks and Windows benchmark passed, including the merged Save safety check. The combined Linux package preserves all tested filter behavior and current saves; exact shared registries agree. Native Windows/macOS gameplay not tested.",
+      "detail": "Merged to main in [PR #59](https://github.com/Adeelshah001/bof1-Recomp/pull/59) (e9437d9), not released. Off, Scanlines and Bilinear passed real Linux gameplay and persistence. They affect only game pixels, not palette, saves or menu text. Scanlines need 2× or higher. All platform checks and Windows benchmark passed with persistent-save safeguards unchanged; native Windows/macOS gameplay not tested.",
       "id": "23",
-      "progress": 90,
-      "status": "active",
+      "progress": 100,
+      "status": "complete",
       "title": "Recomp Menu: display filter",
       "version": null
     },
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T07:41:56.225Z"
+  "updatedAt": "2026-12-05T07:42:24.704Z"
 }
