@@ -82,7 +82,7 @@
       "version": "v0.4.5"
     },
     {
-      "detail": "[Draft PR #51](https://github.com/Adeelshah001/bof1-Recomp/pull/51) at 29011a78. Native Linux checks passed for keyboard and simulated pad rebinding, cancel, drift/held-axis rejection, hot-unplug/reconnect, and persistence after restart. Preserve this verified candidate. Reconcile the shared patch registries after #50 lands, then verify exact platform checks. No Windows hardware claim or merge yet.",
+      "detail": "[Draft PR #51](https://github.com/Adeelshah001/bof1-Recomp/pull/51) passed live Linux input and persistence checks. #50 has landed; reconcile both shared registries without rewriting the reviewed candidate, then run exact platform checks on the new head. No Windows hardware claim or release.",
       "id": "5.2",
       "progress": 90,
       "status": "active",
@@ -247,10 +247,10 @@
     },
     {
       "title": "Recomp Menu: readability over game menus",
-      "detail": "[PR #50](https://github.com/Adeelshah001/bof1-Recomp/pull/50) is in platform review, not ready for merge. Matched live Linux captures confirm no guest text or highlight bleed through the panel body, with original corners and style retained. Focused SDL coverage and pause, resizing, and Quit confirmation/cancel passed. The updated head bf3a0dcb registers the same patch in the Windows source fallback; all eight exact platform build, updater and package jobs passed on bf3a0dcb. No source overlap with current main. The standalone Windows cold-compile benchmark is still running.",
-      "progress": 90,
+      "detail": "[PR #50](https://github.com/Adeelshah001/bof1-Recomp/pull/50) merged to main in d85633e; not released. All eight exact platform jobs and the Windows cold-compile benchmark passed. Matched native Linux file-select and dialogue captures show no guest text or highlight bleeding through; original transparent corners, pause/resume, resizing and Quit confirmation/cancel were preserved. Portable and source-fallback packaging both register this patch.",
+      "progress": 100,
       "id": "16",
-      "status": "active"
+      "status": "complete"
     },
     {
       "detail": "Begin root-cause/source feasibility for persistent regular Save Game. Protect existing per-profile SRAM and distinguish the original save-slot format from disposable quick states. No user saves touched; verify on disposable copies only after architecture and controls are confirmed. Add a normal Save Game action wherever the player can open the in-game menu. Use a persistent save slot that remains available after loading and after quitting or restarting; do not consume the save on load or use the temporary Quick Save path. Preserve existing saves on cancel or write failure. Verify save-anywhere entry points, repeated loads of the same slot, and cross-platform reopen checks. Feasibility: reuse the guest's permanent Dragon Shrine SRAM writer and standard slot loader, not Quick Save, suspend, or emulator snapshots. Start with stable field frames where the in-game menu is available; exact-location reload away from shrines is unverified. Verify USA/EU/JP old-save compatibility and slot/region isolation, including the EU language marker. Cancellation, invalid reads, unwritable or locked targets, and interrupted writes must leave the previous save readable without reporting success.",
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T03:55:40.833Z"
+  "updatedAt": "2026-12-05T03:56:49.678Z"
 }
