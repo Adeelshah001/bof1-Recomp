@@ -253,9 +253,9 @@
       "status": "complete"
     },
     {
-      "detail": "The separate EU/JP original Save-menu prerequisite merged to main in [PR #57](https://github.com/Adeelshah001/bof1-Recomp/pull/57) (b4a3371), not released. Stock Save now reaches the original Yes/No and writes valid native files in real Linux builds; all eight platform checks passed. A private combined build also preserved authentic saves after restart in all three regions. #17 retention is still separate and is being staged; the independently reproduced later-visit USA shrine lock is not covered.",
+      "detail": "[PR #58](https://github.com/Adeelshah001/bof1-Recomp/pull/58) at 6421bd6 is in platform review. Original in-game Save and fresh playable cold resumes passed on USA/EU/JP Linux, keeping every save byte. A proven first USA shrine save supersedes the earlier checkpoint; failed writes preserve it. The original menu availability, native Yes/No and three permanent slots stay unchanged. #57 already fixed regional save-menu stalls. Separate later-visit USA shrine lock reproduced in stock retail and Improved for one exact checkpoint; not addressed. Native Windows/macOS gameplay not tested.",
       "id": "17",
-      "progress": 80,
+      "progress": 90,
       "status": "active",
       "title": "In-game menu: make Quick Save persistent",
       "version": null
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T05:50:37.128Z"
+  "updatedAt": "2026-12-05T05:59:34.816Z"
 }
