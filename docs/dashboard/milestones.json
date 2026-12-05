@@ -301,7 +301,7 @@
       "version": null
     },
     {
-      "detail": "Local verified candidate: Off (default), Scanlines and Bilinear change only guest output. Live 4:3, widescreen, fullscreen, resize and relaunch passed with unchanged menu pixels, palettes, and saves. Scanlines intentionally have no visible effect at 1×. Staging follows #18 and shared menu integration; native Windows/macOS runtime not yet verified. Begin private scope on live Off and Scanlines with persisted preference. Evaluate bilinear separately only if it is safe and genuinely independent of the game palette and render layout. Add a live Display Filter option to the Recomp Menu: Off (default, pixel-sharp) and Scanlines. Evaluate bilinear smoothing as a separate option if feasible. Persist the selection and keep it separate from SNES Palette (#20); it must not change internal render resolution, game palette data or saves. Check representative 4:3, widescreen and fullscreen views, with text readability and before/after visuals on Windows, Linux and macOS.",
+      "detail": "[PR #59](https://github.com/Adeelshah001/bof1-Recomp/pull/59) at dcf2d4c6 is in platform review. Off, Scanlines and Bilinear passed real Linux gameplay and restart tests. The effect changes only game output, not the palette, saves or menu text. Scanlines need at least 2× output. Both registries and the player guide are updated; persistent saves and controller labels are separate. Native Windows/macOS gameplay unverified.",
       "id": "23",
       "progress": 90,
       "status": "active",
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T05:59:34.816Z"
+  "updatedAt": "2026-12-05T06:03:09.514Z"
 }
