@@ -90,7 +90,7 @@
       "version": null
     },
     {
-      "detail": "[PR #55](https://github.com/Adeelshah001/bof1-Recomp/pull/55) at c0ce57fc is in platform review. The merged-layout Linux build passed all 61 input, alias confirmation, reconnect and persistence checks. The PR adds two slots per action without changing #5.4 prompts. Recheck shared registry order against #27 and #21 before merge. Windows/macOS native gameplay is unverified.",
+      "detail": "[PR #55](https://github.com/Adeelshah001/bof1-Recomp/pull/55) at 0ec9161 preserves the merged widescreen and fullscreen changes in both registries. The combined Linux build passed all 61 input checks, including alternate binding persistence across fullscreen. Fresh platform checks are pending on the updated PR; native Windows/macOS gameplay was not tested.",
       "id": "5.3",
       "progress": 90,
       "status": "active",
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T05:02:50.692Z"
+  "updatedAt": "2026-12-05T05:04:15.509Z"
 }
