@@ -253,7 +253,7 @@
       "status": "complete"
     },
     {
-      "detail": "[PR #58](https://github.com/Adeelshah001/bof1-Recomp/pull/58) at fff9d902 is in platform review. Real Linux USA/EU/JP passed original menu Save and playable cold Continue; USA first shrine and disk-failure cases passed. The native Windows fixture passed with the exact bundled compiler: an unlocked existing save was replaced and a locked save preserved every byte. All Omni preview jobs passed; remaining exact benchmark and native build checks are pending. The original menu, three ordinary slots and native Yes/No remain. Separate stock USA later-visit shrine lock reproduced for one checkpoint; no workaround.",
+      "detail": "[PR #58](https://github.com/Adeelshah001/bof1-Recomp/pull/58) is Ready for merge at fff9d902. All eight exact build/package jobs and Windows benchmark passed. The native toolchain passed existing-save replacement and preserved locked files. Natural in-game Save and playable cold resume passed on USA/EU/JP Linux; USA same-adventure first shrine replacement and failed-write retention passed. Native Windows/macOS gameplay unverified. The separate stock USA shrine revisit lock is not addressed.",
       "id": "17",
       "progress": 90,
       "status": "active",
@@ -301,7 +301,7 @@
       "version": null
     },
     {
-      "detail": "[PR #59](https://github.com/Adeelshah001/bof1-Recomp/pull/59) at dcf2d4c6 is in platform review. Off, Scanlines and Bilinear passed real Linux gameplay and restart tests. The effect changes only game output, not the palette, saves or menu text. Scanlines need at least 2× output. Both registries and the player guide are updated; persistent saves and controller labels are separate. Native Windows/macOS gameplay unverified.",
+      "detail": "[PR #59](https://github.com/Adeelshah001/bof1-Recomp/pull/59) passed all platform checks at dcf2d4c6. Off, Scanlines, and Bilinear behavior was verified in the real Linux game. Not yet Ready for merge: its shared registry lines need integration after the persistent Save PR. No other source overlap and the exact vendor patches compose.",
       "id": "23",
       "progress": 90,
       "status": "active",
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T06:06:25.406Z"
+  "updatedAt": "2026-12-05T06:50:26.730Z"
 }
