@@ -82,7 +82,7 @@
       "version": "v0.4.5"
     },
     {
-      "detail": "[Draft PR #51](https://github.com/Adeelshah001/bof1-Recomp/pull/51) passed live Linux input and persistence checks. #50 has landed; reconcile both shared registries without rewriting the reviewed candidate, then run exact platform checks on the new head. No Windows hardware claim or release.",
+      "detail": "[PR #51](https://github.com/Adeelshah001/bof1-Recomp/pull/51) is in platform review on exact 082f74a1; not yet ready for merge. The reviewed keyboard/test/docs blobs are unchanged; platform registries include the merged #50 patch. Linux native input, hot-plug and restart passed, and exact platform CI is pending.",
       "id": "5.2",
       "progress": 90,
       "status": "active",
@@ -261,9 +261,9 @@
       "version": null
     },
     {
-      "detail": "Astra A owns a separate local live integer output-scaling candidate. Use the native render size, not supersampling or asset changes; clamp presentation to the screen without switching display modes, preserve its aspect and existing defaults before selection. Verify preference persistence and keep fullscreen window restore intact. Add a Resolution selector with integer scale choices from 1× through 10× relative to the active native resolution. Apply changes while the game is running without a restart or rebuild; preserve the active aspect ratio and verify windowed, fullscreen and widescreen behavior. Remember the selected scale and verify keyboard/controller navigation and real in-game visuals.",
+      "detail": "Seven real Linux SDL sessions verified 1×–10× and Auto, monitor-fit clamps, unchanged native textures, fullscreen restoration, and per-profile restart persistence. A focused helper passed 135 geometry cases; desktop compositor and native Windows/macOS remain unverified. Candidate is local pending earlier menu integrations. Astra A owns a separate local live integer output-scaling candidate. Use the native render size, not supersampling or asset changes; clamp presentation to the screen without switching display modes, preserve its aspect and existing defaults before selection. Verify preference persistence and keep fullscreen window restore intact. Add a Resolution selector with integer scale choices from 1× through 10× relative to the active native resolution. Apply changes while the game is running without a restart or rebuild; preserve the active aspect ratio and verify windowed, fullscreen and widescreen behavior. Remember the selected scale and verify keyboard/controller navigation and real in-game visuals.",
       "id": "18",
-      "progress": 0,
+      "progress": 90,
       "status": "active",
       "title": "Recomp Menu: live resolution scaling",
       "version": null
@@ -301,10 +301,10 @@
       "version": null
     },
     {
-      "detail": "Add a live Display Filter option to the Recomp Menu: Off (default, pixel-sharp) and Scanlines. Evaluate bilinear smoothing as a separate option if feasible. Persist the selection and keep it separate from SNES Palette (#20); it must not change internal render resolution, game palette data or saves. Check representative 4:3, widescreen and fullscreen views, with text readability and before/after visuals on Windows, Linux and macOS.",
+      "detail": "Begin private scope on live Off and Scanlines with persisted preference. Evaluate bilinear separately only if it is safe and genuinely independent of the game palette and render layout. Add a live Display Filter option to the Recomp Menu: Off (default, pixel-sharp) and Scanlines. Evaluate bilinear smoothing as a separate option if feasible. Persist the selection and keep it separate from SNES Palette (#20); it must not change internal render resolution, game palette data or saves. Check representative 4:3, widescreen and fullscreen views, with text readability and before/after visuals on Windows, Linux and macOS.",
       "id": "23",
       "progress": 0,
-      "status": "planned",
+      "status": "active",
       "title": "Recomp Menu: display filter",
       "version": null
     },
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T03:56:49.678Z"
+  "updatedAt": "2026-12-05T03:58:57.437Z"
 }
