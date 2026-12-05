@@ -90,6 +90,22 @@
       "version": null
     },
     {
+      "detail": "Allow two configurable bindings per game action and intentional dual mappings on a physical button or key, for example letting X or Y also act as Start. Make duplicate assignments deliberate and visible, allow clearing one slot without disturbing the other, and preserve existing settings. Verify both inputs, conflicts, defaults, cancel and persistence.",
+      "id": "5.3",
+      "progress": 0,
+      "status": "planned",
+      "title": "Controls: secondary bindings and button aliases",
+      "version": null
+    },
+    {
+      "detail": "Show the actual mapped keyboard key or controller label wherever the game displays a button prompt. Use correct labels, symbols, and positions for PlayStation Cross/Circle/Square/Triangle, Switch A/B/X/Y, and Xbox A/B/X/Y, including the Nintendo-versus-Xbox layout. Follow the last deliberately used input, ignore drift, and check remaps, hot-plug, unknown pads and keyboard fallback.",
+      "id": "5.4",
+      "progress": 0,
+      "status": "planned",
+      "title": "In-game prompts: keyboard and controller button labels",
+      "version": null
+    },
+    {
       "detail": "Universal ROM-only package shipped in v0.4.1. Mac gameplay and Finder/controller/audio QA remain pending and are not required to stage otherwise ready changes.",
       "id": "6",
       "progress": 100,
@@ -122,7 +138,7 @@
       "version": "v0.4.6 (partial)"
     },
     {
-      "detail": "Remember the last successfully verified ROM and region. On later launches, reuse them without showing the game-version chooser when they are still valid. Prompt if the selection is missing or invalid, or when the player explicitly chooses to change it. Before any language change, explain what will change and offer Confirm or Cancel; Cancel keeps the previous preference. For launcher-text-only changes, state that the ROM, in-game language, saves and compiled game are unchanged. For any existing game-language or region action, show the actual effects, including a restart or rebuild only if required. Reuse the existing game-language behavior: no new game-language architecture; the approved normal interactive startup screen is defined separately in #7.1. Verify repeat launch, invalid input fallback, explicit change, and confirm/cancel on Windows, Linux and macOS. Astra Local (Dots) is preparing the source-only remembered-game prototype. No new launcher UI or native validation yet; language confirmation remains pending.",
+      "detail": "Remember the last successfully verified ROM and region. On later launches, reuse them without showing the game-version chooser when they are still valid. Prompt if the selection is missing or invalid, or when the player explicitly chooses to change it. Before any language change, explain what will change and offer Confirm or Cancel; Cancel keeps the previous preference. For launcher-text-only changes, state that the ROM, in-game language, saves and compiled game are unchanged. For any existing game-language or region action, show the actual effects, including a restart or rebuild only if required. Reuse the existing game-language behavior: no new game-language architecture; the approved normal interactive startup screen is defined separately in #7.1. Verify repeat launch, invalid input fallback, explicit change, and confirm/cancel on Windows, Linux and macOS. Astra Local (Dots) is preparing the source-only remembered-game prototype. No new launcher UI or native validation yet; language confirmation remains pending. On normal launches, if the remembered profile is already compiled and valid, open the game without showing the installer or progress window. Use setup only for a missing or invalid build or an explicit repair; keep any separate Play or language screen distinct from the installer. Test cold setup, warm launch, and desktop shortcut launch.",
       "id": "7.3",
       "progress": 0,
       "status": "active",
@@ -275,8 +291,32 @@
       "status": "planned",
       "title": "Recomp Menu: display filter",
       "version": null
+    },
+    {
+      "detail": "The current Windows release reportedly shows a missing EXE icon. Find where the icon resource is lost, make the intended logo appear on BOF1R.exe and shortcuts, and check a freshly extracted published-style ZIP in Windows Explorer before and after setup.",
+      "id": "24",
+      "progress": 0,
+      "status": "planned",
+      "title": "Windows release: restore the executable icon",
+      "version": null
+    },
+    {
+      "detail": "After successful first setup, offer to create a desktop shortcut to launch BOF1R. Make it opt-in, avoid duplicate shortcuts, use the proper icon and working directory, and make the shortcut start the compiled game without opening the installer. Verify paths with spaces and a redirected Windows Desktop. Declining does not affect the install.",
+      "id": "25",
+      "progress": 0,
+      "status": "planned",
+      "title": "Windows launcher: optional desktop shortcut after first install",
+      "version": null
+    },
+    {
+      "detail": "Support controller-only navigation in the interactive launcher, including Play, language and region selection, confirm/cancel, and setup prompts. Provide a controller-usable path for ROM selection where the native picker does not support it. Preserve keyboard and mouse input, show focus clearly, and test connect/disconnect, cancellation and common controller layouts on supported ports.",
+      "id": "26",
+      "progress": 0,
+      "status": "planned",
+      "title": "Launcher: controller navigation",
+      "version": null
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T01:19:11.530Z"
+  "updatedAt": "2026-12-05T02:35:52.949Z"
 }
