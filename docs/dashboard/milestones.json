@@ -98,7 +98,7 @@
       "version": null
     },
     {
-      "detail": "Controls-only slice merged to main in [PR #60](https://github.com/Adeelshah001/bof1-Recomp/pull/60) (9768e33), not released. Both binding slots and the Clear hint show mapped device captions; Linux tested both Switch label modes and guest input preservation, and all platform checks plus benchmark passed. Broader #5.4 is still active: original gameplay, Rare, and title prompts are unchanged. A legitimate populated Rare checkpoint is still missing; native Windows/macOS gameplay not verified.",
+      "detail": "Controls-only slice merged in [PR #60](https://github.com/Adeelshah001/bof1-Recomp/pull/60), not released. Both binding slots and Clear use mapped device captions. Linux verified both Switch label modes and guest input preservation; platform checks passed. Astra B verified the USA title's blinking PRESS START and remapped keyboard/controller input on a genuine clean boot. A title-only adapter is being investigated: it must match the displayed sprite's blink in native and widescreen views and preserve the original as fallback; no visual change yet. Gameplay and Rare prompts are unchanged; the Rare checkpoint is still missing.",
       "id": "5.4",
       "progress": 50,
       "status": "active",
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T11:01:25.958Z"
+  "updatedAt": "2026-12-05T11:53:41.336Z"
 }
