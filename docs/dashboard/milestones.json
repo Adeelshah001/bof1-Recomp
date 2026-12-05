@@ -90,9 +90,9 @@
       "version": null
     },
     {
-      "detail": "Astra B owns local implementation on top of the verified #5.2 candidate, separate from its PR. Do not stage until #5.2 is integrated. Allow two configurable bindings per game action and intentional dual mappings on a physical button or key, for example letting X or Y also act as Start. Make duplicate assignments deliberate and visible, allow clearing one slot without disturbing the other, and preserve existing settings. Verify both inputs, conflicts, defaults, cancel and persistence.",
+      "detail": "Private dual-binding candidate passed 61 real Linux SDL checks, including inherited stick aliases, explicit duplicate confirmation, slot-specific clearing and restart. Composes with the larger menu. Do not stage until #51 is integrated; native Windows/macOS remain unverified. Astra B owns local implementation on top of the verified #5.2 candidate, separate from its PR. Do not stage until #5.2 is integrated. Allow two configurable bindings per game action and intentional dual mappings on a physical button or key, for example letting X or Y also act as Start. Make duplicate assignments deliberate and visible, allow clearing one slot without disturbing the other, and preserve existing settings. Verify both inputs, conflicts, defaults, cancel and persistence.",
       "id": "5.3",
-      "progress": 0,
+      "progress": 90,
       "status": "active",
       "title": "Controls: secondary bindings and button aliases",
       "version": null
@@ -226,8 +226,8 @@
     },
     {
       "title": "Whole-game performance pass",
-      "detail": "Begin with repeated matched 240px/288px native Linux gameplay measurements on fixed overworld camera/streaming and settled battle routes; attribute costs before changing code. After the launcher rework: profile the runtime end to end on representative hardware; prioritize measured CPU, frame-time, audio and memory bottlenecks without sacrificing correctness.",
-      "progress": 0,
+      "detail": "The first local slice limits widescreen scratch initialization to visible columns. Paired Linux 288px medians improved 3.13→2.80 ms roaming and 2.75→2.53 ms in battle. All 1,312 matched frames and 88 compositor cases stayed identical. Local candidate awaits #27 and shared patch registry integration; native Windows/macOS gameplay not verified. The whole performance task is not complete. Begin with repeated matched 240px/288px native Linux gameplay measurements on fixed overworld camera/streaming and settled battle routes; attribute costs before changing code. After the launcher rework: profile the runtime end to end on representative hardware; prioritize measured CPU, frame-time, audio and memory bottlenecks without sacrificing correctness.",
+      "progress": 90,
       "id": "13",
       "status": "active"
     },
@@ -253,10 +253,10 @@
       "status": "active"
     },
     {
-      "detail": "Add a normal Save Game action wherever the player can open the in-game menu. Use a persistent save slot that remains available after loading and after quitting or restarting; do not consume the save on load or use the temporary Quick Save path. Preserve existing saves on cancel or write failure. Verify save-anywhere entry points, repeated loads of the same slot, and cross-platform reopen checks. Feasibility: reuse the guest's permanent Dragon Shrine SRAM writer and standard slot loader, not Quick Save, suspend, or emulator snapshots. Start with stable field frames where the in-game menu is available; exact-location reload away from shrines is unverified. Verify USA/EU/JP old-save compatibility and slot/region isolation, including the EU language marker. Cancellation, invalid reads, unwritable or locked targets, and interrupted writes must leave the previous save readable without reporting success.",
+      "detail": "Begin root-cause/source feasibility for persistent regular Save Game. Protect existing per-profile SRAM and distinguish the original save-slot format from disposable quick states. No user saves touched; verify on disposable copies only after architecture and controls are confirmed. Add a normal Save Game action wherever the player can open the in-game menu. Use a persistent save slot that remains available after loading and after quitting or restarting; do not consume the save on load or use the temporary Quick Save path. Preserve existing saves on cancel or write failure. Verify save-anywhere entry points, repeated loads of the same slot, and cross-platform reopen checks. Feasibility: reuse the guest's permanent Dragon Shrine SRAM writer and standard slot loader, not Quick Save, suspend, or emulator snapshots. Start with stable field frames where the in-game menu is available; exact-location reload away from shrines is unverified. Verify USA/EU/JP old-save compatibility and slot/region isolation, including the EU language marker. Cancellation, invalid reads, unwritable or locked targets, and interrupted writes must leave the previous save readable without reporting success.",
       "id": "17",
       "progress": 0,
-      "status": "planned",
+      "status": "active",
       "title": "In-game menu: persistent Save Game",
       "version": null
     },
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T03:52:27.681Z"
+  "updatedAt": "2026-12-05T03:55:40.833Z"
 }
