@@ -253,10 +253,10 @@
       "status": "complete"
     },
     {
-      "detail": "[PR #58](https://github.com/Adeelshah001/bof1-Recomp/pull/58) is Ready for merge at fff9d902. All eight exact build/package jobs and Windows benchmark passed. The native toolchain passed existing-save replacement and preserved locked files. Natural in-game Save and playable cold resume passed on USA/EU/JP Linux; USA same-adventure first shrine replacement and failed-write retention passed. Native Windows/macOS gameplay unverified. The separate stock USA shrine revisit lock is not addressed.",
+      "detail": "Merged to main in [PR #58](https://github.com/Adeelshah001/bof1-Recomp/pull/58) (d2115e4), not released. Original in-game Save and repeat cold Continue worked in genuine USA/EU/JP Linux play. USA first same-adventure shrine supersession and failed-write retention passed; stock later-visit lock for one exact checkpoint remains separate. All platform checks and Windows benchmark passed, including native file replacement/lock safety. Native Windows/macOS gameplay not tested. The same original save availability and three ordinary slots remain.",
       "id": "17",
-      "progress": 90,
-      "status": "active",
+      "progress": 100,
+      "status": "complete",
       "title": "In-game menu: make Quick Save persistent",
       "version": null
     },
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T06:50:26.730Z"
+  "updatedAt": "2026-12-05T06:50:56.580Z"
 }
