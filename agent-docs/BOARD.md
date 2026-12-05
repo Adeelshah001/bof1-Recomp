@@ -138,7 +138,7 @@ of public records.
 
 ### Priority: Europe endgame Dragon Shrine exit (EU-V046-01)
 
-- **When:** prioritize this investigation in the Europe subagent’s next chime on the latest published stable release (v0.4.6 at handoff). Repeat on the next stable release when published, before routine European routes. Never use a branch or preview. Use a copy of Gemini’s original Europe endgame checkpoint on Linux. After clearing the false-hero dialogue in the Obelisk Dragon Shrine, walk south to leave and record whether the game remains playable or aborts; record release tag, locale, save slot and exact actions. Do not treat a different shrine or checkpoint as a repro.
+- **When:** prioritize this investigation in the Europe subagent’s first chime after v0.4.7 is published, before routine European routes. This is post-release QA, not a prerequisite to publish. Never use a branch or preview. Use a copy of Gemini’s original Europe endgame checkpoint on Linux. After clearing the false-hero dialogue in the Obelisk Dragon Shrine, walk south to leave and record whether the game remains playable or aborts; record release tag, locale, save slot and exact actions. Do not treat a different shrine or checkpoint as a repro.
 - Recover the exact original checkpoint, or capture a pre-exit state and input sequence, and include it with the matching log in the existing private European QA package. Do not publish saves or Drive links on GitHub. If unavailable, mark this case blocked. Separately note whether a repeat cold-cache Tantar route still needs self-healing after PR #62; it is a different finding.
 
 ### Item → Rare button hints (Task 5.4)
