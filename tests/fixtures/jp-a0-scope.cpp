@@ -159,6 +159,27 @@ void verify_field(unsigned index) {
                 cpu.R[1] = dest + block;
                 check(copy.source+b, true, index, copy.start+b);
             }
+            if (map == 0) {
+                assert(copy.source == 0x0819F160u && dest == 0x02020DE0u && copy.bytes == 192);
+                constexpr auto alternate = 0x0819F200u;
+                const auto overlap = alternate - copy.source;
+                // The event bank's first 32 bytes share the default copy's last block.
+                cpu.R[0] = hle ? copy.source : alternate;
+                cpu.R[1] = hle ? dest : dest + overlap;
+                for (unsigned b = 0; b < 32; b += 4)
+                    check(alternate + b, true, index, overlap + b);
+                cpu.R[2] = 16;
+                store(36, 16);
+                for (unsigned b = 0; b < 32; b += 4)
+                    check(alternate + b, false, index, 0);  // Count alone must disambiguate.
+                cpu.R[0] = alternate;
+                cpu.R[1] = 0x02020E80u;
+                for (unsigned b = 0; b < 64; b += 4)
+                    check(alternate + b, false, index, 0);  // Original alternate registers.
+                cpu.R[2] = 48;
+                store(36, 48);
+                check(copy.source - 4, false, index, 0);
+            }
             cpu.R[0] = copy.source;
             cpu.R[1] = dest;
             check(copy.source + copy.bytes, false, index, 0);
@@ -166,7 +187,7 @@ void verify_field(unsigned index) {
             for (unsigned other = 0; other < field_groups.size(); ++other) {
                 if (other == index) continue;
                 iram[0x24A4] = field_groups[other].map;
-                const bool shared = field_groups[other].map != 1 && map != 1 &&
+                const bool shared = field_groups[other].map >= 5 && map >= 5 &&
                     (copy.source == 0x0819FDC0u || copy.source == 0x0819FE00u);
                 check(copy.source, shared, other, copy.start);
             }
@@ -200,7 +221,7 @@ void verify_field(unsigned index) {
             check(copy.source, false, index, 0);  // Unrelated raw reader at the same address.
         }
     }
-    assert(sum == field_copy_bytes);
+    assert(sum == (map == 0 ? 192u : field_copy_bytes));
 }
 
 void verify_downstairs_cycle() {
@@ -258,10 +279,18 @@ void verify_downstairs_cycle() {
 
 int main() {
     verify_downstairs_cycle();
-    static_assert(field_groups.size() == 3 && downstairs_map == 5 &&
-                  field_groups[0].map == 5 && field_groups[1].map == 6 && field_groups[2].map == 1 &&
-                  field_groups[0].bytes == FieldPalette{}.size() &&
-                  field_groups[1].bytes == field_copy_bytes && field_groups[2].bytes == field_copy_bytes);
+    static_assert(field_groups.size() == 4 && downstairs_map == 5);
+    static_assert([] {
+        unsigned maps = 0;
+        for (const auto& group : field_groups) {
+            if (group.map > 6 || (maps & (1u << group.map))) return false;
+            maps |= 1u << group.map;
+            if (group.bytes != (group.map == 0 ? 192u :
+                               group.map == downstairs_map ? FieldPalette{}.size() : field_copy_bytes))
+                return false;
+        }
+        return maps == 0x63u;
+    }());
     for (unsigned i = 0; i < field_groups.size(); ++i) verify_field(i);
     static_assert(groups.size() == 6 && groups[0].scene_mask == 0x01 &&
                   groups[1].scene_mask == 0x0A && groups[2].scene_mask == 0x40 &&
