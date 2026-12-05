@@ -176,6 +176,72 @@ jobs:
             Invoke-Checked $binary @()
           }
 
+      - name: Verify guarded save replacement with the bundled WinLibs
+        shell: powershell
+        run: |
+          $install = Join-Path $env:RUNNER_TEMP 'omni windows updater test/Breath of Fire Recomp'
+          $compiler = Join-Path $install 'preparation/mingw64/bin/g++.exe'
+          $version = & $compiler -dumpfullversion
+          if ($LASTEXITCODE -ne 0 -or $version -ne '16.2.0') { throw "Unexpected bundled compiler version: $version" }
+          $fixture = Join-Path $env:RUNNER_TEMP ('save replacement fixture ' + [guid]::NewGuid())
+          New-Item -ItemType Directory -Path $fixture -ErrorAction Stop | Out-Null
+          $source = Join-Path $fixture 'save replacement.cpp'
+          $binary = Join-Path $fixture 'save replacement.exe'
+          @'
+          #include <windows.h>
+          #include <filesystem>
+          #include <fstream>
+          #include <iostream>
+          #include <iterator>
+          #include <string>
+          #include <system_error>
+          namespace fs = std::filesystem;
+
+          static bool write(const fs::path& path, const std::string& bytes) {
+              std::ofstream out(path, std::ios::binary);
+              out.write(bytes.data(), bytes.size());
+              out.close();
+              return out.good();
+          }
+
+          static std::string read(const fs::path& path) {
+              std::ifstream in(path, std::ios::binary);
+              return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+          }
+
+          int wmain(int argc, wchar_t** argv) {
+              if (argc != 2) return 1;
+              const auto save = fs::path(argv[1]) / L"existing adventure.sav";
+              auto tmp = save;
+              tmp += L"." + std::to_wstring(GetCurrentProcessId()) + L".tmp";
+              const std::string prior(32768, char(0x5A)), candidate(32768, char(0xA5));
+              if (!write(save, prior) || !write(tmp, candidate) ||
+                  read(save) != prior || read(tmp) != candidate) return 2;
+
+              const HANDLE held = CreateFileW(save.c_str(), GENERIC_READ, FILE_SHARE_READ,
+                                              nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+              if (held == INVALID_HANDLE_VALUE) return 3;
+              std::error_code ec;
+              fs::rename(tmp, save, ec); // Same non-throwing operation as guarded SRAM flush.
+              CloseHandle(held);
+              if (!ec || read(save) != prior || read(tmp) != candidate) {
+                  std::cerr << "Locked replacement did not preserve prior/staged bytes: " << ec.message() << '\n';
+                  return 4;
+              }
+
+              fs::rename(tmp, save, ec); // Replace an existing regular file, no unlink first.
+              if (ec || read(save) != candidate || fs::exists(tmp)) {
+                  std::cerr << "Unlocked replacement failed: " << ec.message() << '\n';
+                  return 5;
+              }
+              return 0;
+          }
+          '@ | Set-Content -LiteralPath $source -Encoding ascii
+          & $compiler -std=c++20 -O2 -static -municode $source -o $binary
+          if ($LASTEXITCODE -ne 0) { throw "Guarded save replacement fixture failed to compile: $LASTEXITCODE" }
+          & $binary $fixture
+          if ($LASTEXITCODE -ne 0) { throw "Guarded save replacement fixture failed: $LASTEXITCODE" }
+
       - name: Verify ROM picker ownership and Cancel on an empty install
         shell: powershell
         run: |
