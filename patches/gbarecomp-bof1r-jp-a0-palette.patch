@@ -19,7 +19,7 @@
      // dispatch. Observing only; nothing is installed when the ROM has no MP2K.
 --- /dev/null
 +++ b/src/runtime/bof1r_jp_grassland_palette.h
-@@ -0,0 +1,533 @@
+@@ -0,0 +1,609 @@
 +#pragma once
 +
 +#include "../gba/gba_bus.h"
@@ -32,6 +32,7 @@
 +#include <filesystem>
 +#include <fstream>
 +#include <optional>
++#include <span>
 +#include <string>
 +
 +namespace bof1r::jp_grassland {
@@ -108,6 +109,9 @@
 +constexpr std::uint32_t battle_first = 0x1060u;
 +using BattlePalette = std::array<std::uint8_t, 0x6400 - battle_first>;
 +inline const BattlePalette* live_battle = nullptr;
++constexpr std::size_t animated_base_bytes = 0x5400u, animated_cycle_bytes = 0xF48u;
++using AnimatedPalette = std::array<std::uint8_t, animated_base_bytes + animated_cycle_bytes>;
++inline const AnimatedPalette* live_animated = nullptr;
 +constexpr std::uint32_t secondary_base = 0x0819F160u;
 +constexpr std::uint32_t secondary_first = 0x0200u, secondary_end = 0x6960u;
 +using SecondaryPalette = std::array<std::uint8_t, secondary_end - secondary_first>;
@@ -257,20 +261,35 @@
 +                        {0, primary_stream, primary_stream_end, 0x20, 0x08028773u});
 +}
 +
-+inline bool read_battle(const BattlePalette& palette, const ArmCpuState& cpu,
++template<class Colors>
++inline bool read_battle_base(const Colors& palette, const ArmCpuState& cpu,
 +                        std::uint32_t address, const std::uint8_t* iwram,
-+                        const std::uint8_t* rom, std::size_t rom_size, std::uint32_t& out) {
++                        const std::uint8_t* rom, std::size_t rom_size, std::uint32_t& out, bool animated) {
 +    if (!iwram || !rom || rom_size < battle_cycles + 206u) return false;
 +    const auto scene = iwram[0x24AB];
 +    if (scene < 7u || scene == 89u || scene > 102u || scene != iwram[0x487E]) return false;
 +    const auto* cycle = rom + battle_cycles + 2u * scene;
-+    if (cycle[0] != 0xFFu || cycle[1] != 0xFFu) return false;
++    if ((cycle[0] != 0xFFu || cycle[1] != 0xFFu) != animated) return false;
++    if (animated) {
++        const auto desc = std::uint32_t(cycle[0]) | std::uint32_t(cycle[1]) << 8u;
++        if (desc < 0x579u || desc > 0x635u || rom_size < 0x1A6A9Eu ||
++            !(rom[0x1A6460u + desc] & 1u)) return false;
++    }
 +    const auto* ptr = rom + battle_table + 2u * scene;
 +    const auto row = std::uint32_t(ptr[0]) | std::uint32_t(ptr[1]) << 8u;
 +    // Script 0x663D intentionally selects the halfword just after the A table.
 +    if (scene == 102u && row != 6u) return false;
 +    return read_command(palette, cpu, address, iwram, rom, rom_size, out,
-+                        {battle_first, battle_stream, battle_stream_end, 0x60, 0x080285ABu}, row);
++                        {animated ? 0x1000u : battle_first, battle_stream, battle_stream_end, 0x60, 0x080285ABu}, row);
++}
++
++inline bool read_battle(const BattlePalette& data, const ArmCpuState& cpu, std::uint32_t address,
++                        const std::uint8_t* iwram, const std::uint8_t* rom, std::size_t size, std::uint32_t& out) {
++    return read_battle_base(data, cpu, address, iwram, rom, size, out, false);
++}
++inline bool read_animated_battle(const AnimatedPalette& data, const ArmCpuState& cpu, std::uint32_t address,
++                                 const std::uint8_t* iwram, const std::uint8_t* rom, std::size_t size, std::uint32_t& out) {
++    return read_battle_base(std::span(data).first(animated_base_bytes), cpu, address, iwram, rom, size, out, true);
 +}
 +
 +// Only the original secondary loader owns these copies. A matching address
@@ -343,6 +362,8 @@
 +    if (address < 0x081A0160u) return 0;
 +    if (live_battle && read_battle(*live_battle, g_cpu, address, iwram,
 +                                   bus->rom_ptr(), bus->rom_size(), *out)) return 1;
++    if (live_animated && read_animated_battle(*live_animated, g_cpu, address, iwram,
++                                              bus->rom_ptr(), bus->rom_size(), *out)) return 1;
 +    for (std::size_t i = 0; i < groups.size(); ++i) {
 +        const auto& palette = (*live)[i];
 +        if (!palette) continue;
@@ -402,13 +423,62 @@
 +           (word(iwram + 0x894) & 0xFFFFu) == 0x76u + entry;
 +}
 +
++constexpr std::uint32_t animation_pool = 0x081A8C94u;
++inline bool animated_read(std::uint32_t pc, std::uint32_t address, std::uint32_t width) {
++    return width == 1 && address - animation_pool < animated_cycle_bytes &&
++           pc == ((address & 1u) ? 0x080355F0u : 0x080355EAu);
++}
++
++inline bool read_animated_cycle(const AnimatedPalette& data, const ArmCpuState& cpu, std::uint32_t pc,
++                                std::uint32_t address, std::uint32_t width, const std::uint8_t* iwram,
++                                const std::uint8_t* rom, std::size_t size, std::uint32_t& out) {
++    constexpr std::size_t pool = animation_pool - 0x08000000u, desc = 0x1A6460u;
++    const auto sp = cpu.R[13], entry = cpu.R[4];
++    if (!animated_read(pc, address, width) || !iwram || !rom || size < pool + animated_cycle_bytes ||
++        (cpu.cpsr & 0x3Fu) != 0x3Fu || cpu.R[3] != animation_pool || (entry & 1u) ||
++        cpu.R[5] != 0x03000894u || cpu.R[6] != 0x02020FC0u || cpu.R[9] != 0x02020DC0u ||
++        cpu.R[(address & 1u) ? 0 : 1] != address || sp < 0x03000000u ||
++        sp > 0x03007FE8u || (sp & 3u) || !(iwram[0x16B4] & 4u)) return false;
++    const auto scene = iwram[0x24AB];
++    if (scene < 7u || scene == 89u || scene > 102u || scene != iwram[0x487E]) return false;
++    const auto half = [](const std::uint8_t* p) { return std::uint32_t(p[0]) | std::uint32_t(p[1]) << 8u; };
++    const auto row = half(rom + battle_cycles + 2u * scene);
++    // Saved slot is the native scheduler's original descriptor, not just a
++    // matching color in the shared animation pool (also used by fields).
++    const auto slot = word(iwram + (sp - 0x03000000u) + 20u);
++    if (row < 0x579u || row > 0x635u || slot < 0x030024B0u || slot >= 0x030024B0u + 4u * 28u ||
++        (slot - 0x030024B0u) % 28u) return false;
++    const auto index = (slot - 0x030024B0u) / 28u;
++    if (row + index * 9u > 0x635u) return false;
++    const auto* d = rom + desc + row;
++    for (std::uint32_t i = 0; i < index; ++i, d += 9u) if (!d[0]) return false;
++    const auto* state = iwram + (slot - 0x03000000u);
++    const auto max_entry = 2u * d[1], dest = half(d + 3u), phase = half(state + 10u);
++    const auto ph_table = (half(d + 7u) + 0x58E3u) & 0xFFFFu;
++    if (!d[0] || !d[2] || state[0x18] != 1u || state[0x19] != d[0] || state[0] != d[1] ||
++        state[1] != d[2] || state[0x10] != ((d[0] & 8u) ? 0u : 1u) || half(state + 4u) != dest ||
++        half(state + 6u) != ((half(d + 5u) + 0x499Du) & 0xFFFFu) ||
++        half(state + 8u) != ph_table || phase >= d[2] || entry > max_entry || dest < max_entry ||
++        cpu.R[14] != (entry == max_entry ? 0x08035523u : 0x08035619u) ||
++        half(iwram + 0x894u) != dest - max_entry + entry ||
++        ph_table + 2u * d[2] > animated_cycle_bytes) return false;
++    const auto start = (half(rom + pool + ph_table + 2u * phase) + 0x58E3u) & 0xFFFFu;
++    if ((start & 1u) || start + max_entry + 2u > animated_cycle_bytes || half(iwram + 0x892u) != start ||
++        address - animation_pool != start + entry + (address & 1u)) return false;
++    out = data[animated_base_bytes + address - animation_pool];
++    return true;
++}
++
 +inline int read_cycle(std::uint32_t pc, std::uint32_t address, std::uint32_t width,
 +                      std::uint32_t, std::uint32_t* out) {
 +    if (!live || !out) return 0;
 +    const bool field = live_fields && (*live_fields)[0] && downstairs_cycle_read(pc, address, width);
-+    if (!field && !cycle_read(pc, address, width)) return 0;
++    const bool later = live_animated && animated_read(pc, address, width);
++    if (!field && !later && !cycle_read(pc, address, width)) return 0;
 +    const auto* bus = gbarecomp::active_bus();
 +    if (!bus) return 0;
++    if (later && read_animated_cycle(*live_animated, g_cpu, pc, address, width, bus->iwram_ptr(),
++                                     bus->rom_ptr(), bus->rom_size(), *out)) return 1;
 +    if (field) {
 +        if (!matches_downstairs_cycle(g_cpu, pc, address, width, bus->iwram_ptr())) return 0;
 +        *out = (*live_fields)[0].value()[field_copy_bytes + (address - downstairs_cycle)];
@@ -504,7 +574,11 @@
 +                    "98f5fb3e1712ff76d4342d1a54e5fd9f31a7b05a");
 +            battle = load<BattlePalette>(folder / "omni-jp-battle-static-v1.palette",
 +                "a96cb9f216ebbce5da296f6e28006d6aac7a2a61");
-+            if (!any && !field && !secondary && !primary && !dragon && !battle) return;
++            if (!g_runtime_bus_read_override)
++                paired = load<AnimatedPalette>(folder / "omni-jp-battle-animated-v1.palette",
++                    "3ae356f8801b1e4b065e702606508416d866afef");
++            if (!any && !field && !secondary && !primary && !dragon && !battle && !paired) return;
++            if (paired) live_animated = &*paired;
 +            if (battle) live_battle = &*battle;
 +            if (dragon) {
 +                live_dragon = &*dragon;
@@ -519,8 +593,8 @@
 +            }
 +            live = &data;
 +            if (field) live_fields = &fields;
-+            if (any || field || secondary || primary || battle) gba::g_rom_read32_override = &read;
-+            if (animated) g_runtime_bus_read_override = &read_cycle;
++            if (any || field || secondary || primary || battle || paired) gba::g_rom_read32_override = &read;
++            if (animated || paired) g_runtime_bus_read_override = &read_cycle;
 +        } catch (const std::filesystem::filesystem_error&) {
 +            // Unavailable optional data must not block launch.
 +        }
@@ -534,6 +608,7 @@
 +            live_fields = nullptr;
 +            live_primary = nullptr;
 +            live_battle = nullptr;
++            live_animated = nullptr;
 +            live_dragon = nullptr;
 +            if (gba::g_rom_read16_override == &read_dragon16) gba::g_rom_read16_override = nullptr;
 +            live_secondary = nullptr;
@@ -550,6 +625,7 @@
 +    std::optional<EventPalette> event{};
 +    std::optional<DragonPalette> dragon{};
 +    std::optional<BattlePalette> battle{};
++    std::optional<AnimatedPalette> paired{};
 +};
 +
 +}  // namespace bof1r::jp_grassland
