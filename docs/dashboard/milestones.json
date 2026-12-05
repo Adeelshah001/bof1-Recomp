@@ -333,7 +333,7 @@
       "version": null
     },
     {
-      "detail": "Asset-free packaging and a real Linux matched comparison over 650 transition frames passed. A natural encounter and controlled native scripted paths stay wide without changing center pixels or guest state. Exact integration candidate is preserved locally; stage after shared registries from #50/#51 settle. No Windows/macOS native proof yet. Working on the transient 4:3 battle-entry regression; first verify whether prior widescreen fixes already cover it. With Widescreen enabled, the flash into battle briefly falls back to the original aspect ratio before going wide again. Find the underlying render-state handoff and keep the wide viewport active for every transition frame, including the flash and first battle frame, without altering the intended effect or stretching the center. With Widescreen off, preserve original framing. Verify frame-by-frame in a representative random encounter and scripted battle, and capture real before/after video.",
+      "detail": "PR #53 is in platform checks. The asset-free regression and 650+ matched frames from real Linux gameplay passed: the viewport stays wide through battle entry without changing center pixels or guest state. Original-width mode is unchanged. Windows/macOS native gameplay is not verified.",
       "id": "27",
       "progress": 90,
       "status": "active",
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T04:13:40.338Z"
+  "updatedAt": "2026-12-05T04:28:41.789Z"
 }
