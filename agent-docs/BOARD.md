@@ -185,7 +185,7 @@ of public records.
 
 ## Gemini feedback queue
 
-Inventory checked Dec 4, 7:45 p.m. Toronto: 8 QA feedback archives currently present (unrelated ROM and tool archives excluded). The queue retains completed and previously observed packages; an archive leaving the folder does not reset its owner or status.
+Inventory checked Dec 4, 8:15 p.m. Toronto: 11 QA feedback archives currently present (unrelated ROM and tool archives excluded). The queue retains completed and previously observed packages; an archive leaving the folder does not reset its owner or status.
 
 Previously present completed archives not listed at this check: v0.4.5 Gear Swap and JP Flee and Level-up Controls and EU/JP; v0.4.4 Edge and Progression and Stable Release; b39c3a7 Part 7. All owners, statuses and history remain unchanged. Since the prior check, v0.4.4 Shop INI and SRAM, Camlon Shops and Parity, and 96d8d45 Development are also no longer listed; their completed history is unchanged.
 
@@ -247,6 +247,9 @@ Previously present completed archives not listed at this check: v0.4.5 Gear Swap
 | v0.4.6 · Dec 4 · 7:12 batch · USA | Unassigned | Available | Regional published-release feedback archive listed; not yet claimed. |
 | v0.4.6 · Dec 4 · 7:12 batch · Europe | Unassigned | Available | Regional published-release feedback archive listed; not yet claimed. |
 | v0.4.6 · Dec 4 · 7:12 batch · Japan | Unassigned | Available | Regional published-release feedback archive listed; not yet claimed. |
+| v0.4.6 · Dec 4 · 8:07 batch · USA | Unassigned | Available | Regional published-release feedback archive first seen in the shared Drive mirror at 8:07:58 p.m. Toronto. |
+| v0.4.6 · Dec 4 · 8:07 batch · Europe | Unassigned | Available | Regional published-release feedback archive first seen in the shared Drive mirror at 8:07:58 p.m. Toronto. |
+| v0.4.6 · Dec 4 · 8:07 batch · Japan | Unassigned | Available | Regional published-release feedback archive first seen in the shared Drive mirror at 8:07:58 p.m. Toronto. |
 
 ## Roadmap / tasks — 2026-12-03 00:29 EST
 
