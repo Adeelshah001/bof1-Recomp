@@ -24,6 +24,7 @@ PATCHES = (
     "bof1r-omni-language", "bof1r-audio-snapshot", "bof1r-input-remap", "bof1r-quit-game", "bof1r-overlay-include-root", "bof1r-jp-a0-palette",
     "bof1r-keyboard-remap",
 )
+PATCHES += ("bof1r-menu-presentation",)
 WIN_TOOLS = (
     ("mstan/gbarecomp/v0.4.1/gbarecomp-cli-windows-x86_64.zip",
      "35e0d204026c5d3b13af77e5c02a869b9367f7865e9822c8f8233c6a45a23d9e"),

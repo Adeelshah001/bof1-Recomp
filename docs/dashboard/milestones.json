@@ -82,18 +82,18 @@
       "version": "v0.4.5"
     },
     {
-      "detail": "Working on the keyboard capture and deliberate input handoff root cause. Adeel reports the remap menu seems to listen only to the controller; cause unconfirmed. Make keyboard navigation and key capture work with no controller connected. When a connected controller is idle, switch to keyboard on real key input; ignore stick drift and switch back only on deliberate controller input. Verify keyboard-only rebinding, cancel preserving the previous binding, saved bindings persisting after relaunch, and controller disconnect/reconnect while the remap menu is open. Check for regressions in gameplay controls.",
+      "detail": "[Draft PR #51](https://github.com/Adeelshah001/bof1-Recomp/pull/51) passed live Linux input and persistence checks. #50 has landed; reconcile both shared registries without rewriting the reviewed candidate, then run exact platform checks on the new head. No Windows hardware claim or release.",
       "id": "5.2",
-      "progress": 0,
+      "progress": 90,
       "status": "active",
       "title": "Keyboard remapping and input handoff",
       "version": null
     },
     {
-      "detail": "Allow two configurable bindings per game action and intentional dual mappings on a physical button or key, for example letting X or Y also act as Start. Make duplicate assignments deliberate and visible, allow clearing one slot without disturbing the other, and preserve existing settings. Verify both inputs, conflicts, defaults, cancel and persistence.",
+      "detail": "Private dual-binding candidate passed 61 real Linux SDL checks, including inherited stick aliases, explicit duplicate confirmation, slot-specific clearing and restart. Composes with the larger menu. Do not stage until #51 is integrated; native Windows/macOS remain unverified. Astra B owns local implementation on top of the verified #5.2 candidate, separate from its PR. Do not stage until #5.2 is integrated. Allow two configurable bindings per game action and intentional dual mappings on a physical button or key, for example letting X or Y also act as Start. Make duplicate assignments deliberate and visible, allow clearing one slot without disturbing the other, and preserve existing settings. Verify both inputs, conflicts, defaults, cancel and persistence.",
       "id": "5.3",
-      "progress": 0,
-      "status": "planned",
+      "progress": 90,
+      "status": "active",
       "title": "Controls: secondary bindings and button aliases",
       "version": null
     },
@@ -226,14 +226,14 @@
     },
     {
       "title": "Whole-game performance pass",
-      "detail": "After the launcher rework: profile the runtime end to end on representative hardware; prioritize measured CPU, frame-time, audio and memory bottlenecks without sacrificing correctness.",
-      "progress": 0,
+      "detail": "The first local slice limits widescreen scratch initialization to visible columns. Paired Linux 288px medians improved 3.13→2.80 ms roaming and 2.75→2.53 ms in battle. All 1,312 matched frames and 88 compositor cases stayed identical. Local candidate awaits #27 and shared patch registry integration; native Windows/macOS gameplay not verified. The whole performance task is not complete. Begin with repeated matched 240px/288px native Linux gameplay measurements on fixed overworld camera/streaming and settled battle routes; attribute costs before changing code. After the launcher rework: profile the runtime end to end on representative hardware; prioritize measured CPU, frame-time, audio and memory bottlenecks without sacrificing correctness.",
+      "progress": 90,
       "id": "13",
-      "status": "planned"
+      "status": "active"
     },
     {
       "title": "Edge rendering across the game",
-      "detail": "PR #39 merged to main (97c77d6; not released) and rejects old ring-owner tiles in every widescreen field fallback (11/24 before, 24/24 after), including reflected sources. Windows Omni and three package checks, native Linux, Intel Mac and Apple Silicon passed. Live gameplay verification remains open. PR #22’s scoped USA field-renderer fix by Muse is merged to main (b2173c1; exact head 67a1cf74, 8/8 checks passed), not yet released: tracker and VRAM shadow reset on snapshot epoch changes, field exit/return and in-field MAP_ID changes; same-screenbase small-scroll returns verified in harness (30/30) and before/after rig captures (two verified restorations of genuine art, centres 0 px). Historical QA comparison: Camlon Castle 1F North Hall with the field frontier enabled loses genuine left staircase pixels and paints a false stone wall into the right room-boundary void. Keep broad edge QA open. Once a stable release contains the merge, retest North Hall and both burning-house interiors on real Windows; compare exact matches with v0.4.6 where possible. In 12 matched Linux captures of Drogen, the downstairs false right border was removed; the gameplay center and 4:3 control stayed unchanged. The exact third-bed case did not recur. The Camlon scout reached the northwest corridor, not North Hall; a disposable compatible USA Improved 2.2 save near the lion fountain would unblock replay. Native Windows component checks covered the same renderer, not combined gameplay. See Edge rendering retest on the board for exact Camlon/Drogen cases, window controls and transition evidence. v0.4.6 is baseline only; Windows first after publication.",
+      "detail": "Reconfirmed existing renderer regression (11/24 pre-fix, 24/24 current) and three representative Linux routes with identical pixels and state. That is non-regression evidence, not reproduction of the historical Windows third-bed/Camlon cases; those remain pending. No additional patch warranted from this check. PR #39 merged to main (97c77d6; not released) and rejects old ring-owner tiles in every widescreen field fallback (11/24 before, 24/24 after), including reflected sources. Windows Omni and three package checks, native Linux, Intel Mac and Apple Silicon passed. Live gameplay verification remains open. PR #22’s scoped USA field-renderer fix by Muse is merged to main (b2173c1; exact head 67a1cf74, 8/8 checks passed), not yet released: tracker and VRAM shadow reset on snapshot epoch changes, field exit/return and in-field MAP_ID changes; same-screenbase small-scroll returns verified in harness (30/30) and before/after rig captures (two verified restorations of genuine art, centres 0 px). Historical QA comparison: Camlon Castle 1F North Hall with the field frontier enabled loses genuine left staircase pixels and paints a false stone wall into the right room-boundary void. Keep broad edge QA open. Once a stable release contains the merge, retest North Hall and both burning-house interiors on real Windows; compare exact matches with v0.4.6 where possible. In 12 matched Linux captures of Drogen, the downstairs false right border was removed; the gameplay center and 4:3 control stayed unchanged. The exact third-bed case did not recur. The Camlon scout reached the northwest corridor, not North Hall; a disposable compatible USA Improved 2.2 save near the lion fountain would unblock replay. Native Windows component checks covered the same renderer, not combined gameplay. See Edge rendering retest on the board for exact Camlon/Drogen cases, window controls and transition evidence. v0.4.6 is baseline only; Windows first after publication.",
       "progress": 0,
       "id": "14",
       "status": "active"
@@ -247,31 +247,31 @@
     },
     {
       "title": "Recomp Menu: readability over game menus",
-      "detail": "[PR #50](https://github.com/Adeelshah001/bof1-Recomp/pull/50) is in platform review, not ready for merge. Matched live Linux captures confirm no guest text or highlight bleed through the panel body, with original corners and style retained. Focused SDL coverage and pause, resizing, and Quit confirmation/cancel passed. Exact platform CI pending.",
-      "progress": 90,
+      "detail": "[PR #50](https://github.com/Adeelshah001/bof1-Recomp/pull/50) merged to main in d85633e; not released. All eight exact platform jobs and the Windows cold-compile benchmark passed. Matched native Linux file-select and dialogue captures show no guest text or highlight bleeding through; original transparent corners, pause/resume, resizing and Quit confirmation/cancel were preserved. Portable and source-fallback packaging both register this patch.",
+      "progress": 100,
       "id": "16",
-      "status": "active"
+      "status": "complete"
     },
     {
-      "detail": "Add a normal Save Game action wherever the player can open the in-game menu. Use a persistent save slot that remains available after loading and after quitting or restarting; do not consume the save on load or use the temporary Quick Save path. Preserve existing saves on cancel or write failure. Verify save-anywhere entry points, repeated loads of the same slot, and cross-platform reopen checks. Feasibility: reuse the guest's permanent Dragon Shrine SRAM writer and standard slot loader, not Quick Save, suspend, or emulator snapshots. Start with stable field frames where the in-game menu is available; exact-location reload away from shrines is unverified. Verify USA/EU/JP old-save compatibility and slot/region isolation, including the EU language marker. Cancellation, invalid reads, unwritable or locked targets, and interrupted writes must leave the previous save readable without reporting success.",
+      "detail": "Begin root-cause/source feasibility for persistent regular Save Game. Protect existing per-profile SRAM and distinguish the original save-slot format from disposable quick states. No user saves touched; verify on disposable copies only after architecture and controls are confirmed. Add a normal Save Game action wherever the player can open the in-game menu. Use a persistent save slot that remains available after loading and after quitting or restarting; do not consume the save on load or use the temporary Quick Save path. Preserve existing saves on cancel or write failure. Verify save-anywhere entry points, repeated loads of the same slot, and cross-platform reopen checks. Feasibility: reuse the guest's permanent Dragon Shrine SRAM writer and standard slot loader, not Quick Save, suspend, or emulator snapshots. Start with stable field frames where the in-game menu is available; exact-location reload away from shrines is unverified. Verify USA/EU/JP old-save compatibility and slot/region isolation, including the EU language marker. Cancellation, invalid reads, unwritable or locked targets, and interrupted writes must leave the previous save readable without reporting success.",
       "id": "17",
       "progress": 0,
-      "status": "planned",
+      "status": "active",
       "title": "In-game menu: persistent Save Game",
       "version": null
     },
     {
-      "detail": "Add a Resolution selector with integer scale choices from 1× through 10× relative to the active native resolution. Apply changes while the game is running without a restart or rebuild; preserve the active aspect ratio and verify windowed, fullscreen and widescreen behavior. Remember the selected scale and verify keyboard/controller navigation and real in-game visuals.",
+      "detail": "Astra A owns a separate local live integer output-scaling candidate. Use the native render size, not supersampling or asset changes; clamp presentation to the screen without switching display modes, preserve its aspect and existing defaults before selection. Verify preference persistence and keep fullscreen window restore intact. Add a Resolution selector with integer scale choices from 1× through 10× relative to the active native resolution. Apply changes while the game is running without a restart or rebuild; preserve the active aspect ratio and verify windowed, fullscreen and widescreen behavior. Remember the selected scale and verify keyboard/controller navigation and real in-game visuals.",
       "id": "18",
       "progress": 0,
-      "status": "planned",
+      "status": "active",
       "title": "Recomp Menu: live resolution scaling",
       "version": null
     },
     {
-      "detail": "In the same menu layout lane as #16; preserve input semantics. Center the Recomp Menu and make its panel cover at least 80% of the visible game area. When the options exceed the visible space, scroll up and down with keyboard or controller, keep the selected option visible, and make every option reachable. Verify with long menus at different window sizes and in widescreen/fullscreen using real captures.",
+      "detail": "Verified locally: the centered panel covers about 81% of the guest view in normal, widescreen, and fullscreen layouts; keyboard and controller reached all 11 Controls rows. The composed package with #51 passed; stage only after #50 lands. In the same menu layout lane as #16; preserve input semantics. Center the Recomp Menu and make its panel cover at least 80% of the visible game area. When the options exceed the visible space, scroll up and down with keyboard or controller, keep the selected option visible, and make every option reachable. Verify with long menus at different window sizes and in widescreen/fullscreen using real captures.",
       "id": "19",
-      "progress": 0,
+      "progress": 90,
       "status": "active",
       "title": "Recomp Menu: larger layout and scrolling",
       "version": null
@@ -285,10 +285,10 @@
       "version": null
     },
     {
-      "detail": "Add a Fullscreen On/Off option to the Recomp Menu that switches between windowed and fullscreen immediately. Restore the last usable window size and position when returning to windowed mode. Preserve aspect ratio, language and bindings. Verify switching both ways on Windows, Linux and macOS with keyboard and controller navigation.",
+      "detail": "Local candidate passed 128 desktop navigation and 104 hidden-Web checks; real Linux SDL offscreen fullscreen round trips restored exact prior window size and position, including keyboard/controller and denied-mode control. Not native desktop-window-manager or Windows/macOS proof. Staging waits for the menu dependencies. Astra A started the isolated fullscreen toggle scope while #50 checks run. No code or tests claimed yet. Add a Fullscreen On/Off option to the Recomp Menu that switches between windowed and fullscreen immediately. Restore the last usable window size and position when returning to windowed mode. Preserve aspect ratio, language and bindings. Verify switching both ways on Windows, Linux and macOS with keyboard and controller navigation.",
       "id": "21",
-      "progress": 0,
-      "status": "planned",
+      "progress": 90,
+      "status": "active",
       "title": "Recomp Menu: fullscreen toggle",
       "version": null
     },
@@ -333,14 +333,14 @@
       "version": null
     },
     {
-      "detail": "Working on the transient 4:3 battle-entry regression; first verify whether prior widescreen fixes already cover it. With Widescreen enabled, the flash into battle briefly falls back to the original aspect ratio before going wide again. Find the underlying render-state handoff and keep the wide viewport active for every transition frame, including the flash and first battle frame, without altering the intended effect or stretching the center. With Widescreen off, preserve original framing. Verify frame-by-frame in a representative random encounter and scripted battle, and capture real before/after video.",
+      "detail": "Asset-free packaging and a real Linux matched comparison over 650 transition frames passed. A natural encounter and controlled native scripted paths stay wide without changing center pixels or guest state. Exact integration candidate is preserved locally; stage after shared registries from #50/#51 settle. No Windows/macOS native proof yet. Working on the transient 4:3 battle-entry regression; first verify whether prior widescreen fixes already cover it. With Widescreen enabled, the flash into battle briefly falls back to the original aspect ratio before going wide again. Find the underlying render-state handoff and keep the wide viewport active for every transition frame, including the flash and first battle frame, without altering the intended effect or stretching the center. With Widescreen off, preserve original framing. Verify frame-by-frame in a representative random encounter and scripted battle, and capture real before/after video.",
       "id": "27",
-      "progress": 0,
+      "progress": 90,
       "status": "active",
       "title": "Widescreen: keep battle-entry transitions wide",
       "version": null
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T03:39:51.303Z"
+  "updatedAt": "2026-12-05T03:56:49.678Z"
 }
