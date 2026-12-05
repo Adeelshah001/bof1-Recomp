@@ -269,7 +269,7 @@
       "version": null
     },
     {
-      "detail": "[PR #52](https://github.com/Adeelshah001/bof1-Recomp/pull/52) is in platform review at 4020d3ad; not ready for merge. Single presentation patch only. Exact-current-main Linux package reproduces the already verified 81% centered menu and scrolling with #51 keyboard input. Both manifests untouched. Exact platform CI pending.",
+      "detail": "[PR #52](https://github.com/Adeelshah001/bof1-Recomp/pull/52) is Ready for merge at 4020d3ad. All eight applicable Omni and native build checks passed, including Intel and Apple Silicon macOS. The 81% centered, scrolling menu and input were verified in the real Linux game. This is a single presentation patch with no overlapping changes on main.",
       "id": "19",
       "progress": 90,
       "status": "active",
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T04:28:41.789Z"
+  "updatedAt": "2026-12-05T04:36:50.549Z"
 }
