@@ -277,6 +277,9 @@ Previously present completed archives not listed at this check: v0.4.5 Gear Swap
 | v0.4.6 · Dec 4 · 11:49 batch · USA | Unassigned | Available | Published-release feedback archive listed; shrine saves are mentioned in the label. Contents not yet triaged. |
 | v0.4.6 · Dec 4 · 11:49 batch · Europe | Unassigned | Available | Published-release feedback archive listed; shrine saves are mentioned in the label. Contents not yet triaged. |
 | v0.4.6 · Dec 4 · 11:49 batch · Japan | Unassigned | Available | Published-release feedback archive listed; shrine saves are mentioned in the label. Contents not yet triaged. |
+| v0.4.6 · Dec 5 · 9:37 batch · USA | Unassigned | Available | Published-release feedback archive listed; contents not triaged. |
+| v0.4.6 · Dec 5 · 9:37 batch · Europe | Unassigned | Available | Published-release feedback archive listed; contents not triaged. |
+| v0.4.6 · Dec 5 · 9:37 batch · Japan | Unassigned | Available | Published-release feedback archive listed; contents not triaged. |
 
 ## Roadmap / tasks — 2026-12-03 00:29 EST
 
