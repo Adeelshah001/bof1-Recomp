@@ -118,6 +118,11 @@ JP_SCENE_PALETTES = (
          'a7aa69214e2015dc3a65ae4e3e1cdf4a89356678b7ce67d495c7a542801737a1',
          '28e2df38ad87788c9a11bfe6817c9f93fb04125564ed359c1d108780a5e68182'),
     )),
+    ('omni-jp-opening-dragon.palette', (
+        (0x0FF784, 0x1006A8, 192,
+         '1dabf7dbb20600dd9fa4dee4dce7f7dc37f27c54ceef9a0fadf12222aedaec5f',
+         'a7880346ad911ef094110295cb645372cb602cf1e7f9a22e2513ad2512c4b59b'),
+    )),
     ('omni-jp-field-secondary-events.palette', (
         (0x1A5E9C, 0x1A4180, 32,
          'c6aa71bf9fcac0d8b0cd4f76b3750cc8b8f108c9f688f378e877625650095673',
