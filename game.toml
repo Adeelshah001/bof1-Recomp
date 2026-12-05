@@ -498,3 +498,19 @@ note = "Camlon Castle interior self-heal miss (Gemini v0.4.2 QA Part 5 playtest,
 addr = 0x08026DC0
 mode = "thumb"
 note = "Camlon Castle interior self-heal miss (Gemini v0.4.2 QA Part 5 playtest, 2026-12-03): bridged x6."
+
+[[mod_function_hook]]
+addr = 0x08044370
+mode = "thumb"
+
+[[mod_function_hook]]
+addr = 0x08043D8C
+mode = "thumb"
+
+[[mod_function_hook]]
+addr = 0x08043AA8
+mode = "thumb"
+
+[[mod_function_hook]]
+addr = 0x08068984
+mode = "thumb"
