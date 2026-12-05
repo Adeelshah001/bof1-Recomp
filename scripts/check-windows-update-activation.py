@@ -126,7 +126,8 @@ if len(sys.argv) > 1:
     fixture(workspace / "historical launcher", historical, runner, legacy=True)
     # Verify the optional in-place recovery on an existing v0.4.6 install, not only new releases.
     first, stop = b"                if ($updated) {\n", b"        $env:BOF1R_OMNI_LAUNCHER"
-    old, current = historical.read_bytes(), launcher.read_bytes()
+    old = historical.read_bytes()
+    current = launcher.read_bytes().replace(b"\r\n", b"\n")
     assert all(s.count(key) == 1 for s in (old, current) for key in (first, stop))
     compatibility = workspace / "v0.4.6-compatible.ps1"
     compatibility.write_bytes(old[:old.index(first)] + current[current.index(first):current.index(stop)] + old[old.index(stop):])
