@@ -253,7 +253,7 @@
       "status": "complete"
     },
     {
-      "detail": "USA real Save, repeat cold restores, first shrine replacement and disk-failure retention passed. Exact EU/JP Round5 recovered playable movement from authentic stock emulator saves without changing a byte. [PR #57](https://github.com/Adeelshah001/bof1-Recomp/pull/57) at bc6138d is in platform review for the separate original EU/JP save-menu blocker. Its two-profile codegen fix passed native Yes/No and reciprocal emulator saves; it does not include persistent retention. Full combined proof and the pre-existing later-visit USA shrine crash remain separate.",
+      "detail": "The distinct regional original Save prerequisite [PR #57](https://github.com/Adeelshah001/bof1-Recomp/pull/57) is Ready for merge at bc6138d. All eight platform checks passed, and genuine EU/JP Linux Yes/No and reciprocal stock emulator saves passed. The private combined persistent-save build created and cold-loaded actual saves with playable movement and unchanged SRAM in both regions. #17 itself is not ready for merge; its separate runtime patch awaits staging after #57. Later-visit USA shrine lock reproduced independently on the same naturally authored save in both retail and Improved mGBA; not changed here.",
       "id": "17",
       "progress": 80,
       "status": "active",
@@ -261,7 +261,7 @@
       "version": null
     },
     {
-      "detail": "[PR #56](https://github.com/Adeelshah001/bof1-Recomp/pull/56) at 8affd788 is in platform review. The actual combined Linux build passed Auto and all 10 live scales, controller/keyboard, fullscreen and prior-window restore, and preference persistence. Both manifests preserve the merged battle, fullscreen and dual-binding changes. This selects output scale rather than changing the original game’s render resolution. Native Windows/macOS gameplay unverified.",
+      "detail": "[PR #56](https://github.com/Adeelshah001/bof1-Recomp/pull/56) is Ready for merge at 8affd788. All eight platform build checks and Windows benchmark passed. Real Linux Auto and 1×–10× output scaling, keyboard/controller, fullscreen, prior window restore and settings persistence passed with the merged dual bindings. No Windows/macOS desktop testing claimed.",
       "id": "18",
       "progress": 90,
       "status": "active",
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T05:25:57.645Z"
+  "updatedAt": "2026-12-05T05:34:02.697Z"
 }
