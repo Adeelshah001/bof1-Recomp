@@ -211,7 +211,9 @@ of public records.
 
 **Post-release priority (Dec 5):** Once the next stable release after v0.4.6 is published, Dots prioritizes the unfinished QA package queue over other board tasks. Dots coordinates three named Astra lanes: A, B, and C each take one distinct oldest verified unclaimed package, if available, and take the next only after closing or releasing their own claim. Inventory first and publish each agent’s claim before work. Keep all existing Codex and Muse claims, closure history, and Drive files. This is not a release gate or an instruction to resume Japanese patch development.
 
-Inventory checked Dec 5, 10:28 a.m. Toronto: 26 QA feedback archives currently present (unrelated ROM and tool archives excluded). The queue retains completed and previously observed packages; an archive leaving the folder does not reset its owner or status.
+Inventory checked Dec 5, 10:33 a.m. Toronto: 23 QA feedback archives currently present (unrelated ROM and tool archives excluded). The queue retains completed and previously observed packages; an archive leaving the folder does not reset its owner or status.
+
+Three completed v0.4.6 archives are no longer listed: Stable Release, JP Palette Root Cause and EU/JP, and Dec 4 6:54 USA. Their completed history is unchanged.
 
 Previously present completed archives not listed at this check: v0.4.5 Gear Swap and JP Flee and Level-up Controls and EU/JP; v0.4.4 Edge and Progression and Stable Release; b39c3a7 Part 7. All owners, statuses and history remain unchanged. Since the prior check, v0.4.4 Shop INI and SRAM, Camlon Shops and Parity, and 96d8d45 Development are also no longer listed; their completed history is unchanged.
 
@@ -298,6 +300,7 @@ Previously present completed archives not listed at this check: v0.4.5 Gear Swap
 |------|------|--------|---|---------|-------|------------|-------|
 | 1 | Gemini polish fixes | complete | 100 | v0.3 | Muse | — | Overworld wrap strip, margin flash, battle cleanups, Linux launcher |
 | 2 | Auto-update + trimmed package | complete | 100 | v0.3 | Muse | 1 | DWG2-style self-update; Windows ZIP 340→~118 MB |
+| 2.1 | Windows auto-update activation hotfix | complete | 100 | v0.4.8 | Dots | 2 | PR #66 is on main and shipped as the only functional change in v0.4.8. The native Windows PowerShell 5.1 regression verified first and cached activation and original save reuse. Adeel confirmed the one-file repair on ROG Ally. The three public packages and checksums passed; the release notes explain recovery for existing v0.4.7 installs. |
 | 3 | Native mixer hook | complete | 100 | v0.3.5 | Muse | 2 | BOF-specific native mixer; byte-exact A/B; 82M→0 interpreted insns |
 | 3.7 | v0.3.5 feedback fixes | complete | 100 | v0.4 (folded) | Muse | 3 | On main (7d2f7ac); shipped in v0.4 (no separate v0.3.7 tag). Updater hardening + shared ≤5s offline budget; scroll flash fixed; Quick Save/SRAM statics; mixer wraparound fix |
 | 3.8 | Field frontier mask fix | complete | 100 | v0.4 (folded) | Muse | 3.7 | On main 2026-12-03; shipped in v0.4. Frontier tilemap provider + qualify sample clamp in field_view.h (zero framework edits): grass sliver, Camlan bar and Drogen interior dark bar fixed, pixel-measured on the repro scenes; kill switch GBARECOMP_BOF1R_FIELD_FRONTIER=0 |

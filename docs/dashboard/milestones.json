@@ -18,6 +18,14 @@
       "version": "v0.3"
     },
     {
+      "title": "Windows auto-update activation hotfix",
+      "detail": "PR #66 is on main and shipped as the only functional change in v0.4.8. The native Windows PowerShell 5.1 regression verified first and cached activation and original save reuse. Adeel confirmed the one-file repair on ROG Ally. The three public packages and checksums passed; the release notes explain recovery for existing v0.4.7 installs.",
+      "progress": 100,
+      "id": "2.1",
+      "status": "complete",
+      "version": "v0.4.8"
+    },
+    {
       "detail": "BOF-specific native mixer; byte-exact A/B; 82M to 0 interpreted instructions.",
       "id": "3",
       "progress": 100,
@@ -377,5 +385,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T15:27:42.656Z"
+  "updatedAt": "2026-12-05T15:34:38.365Z"
 }
