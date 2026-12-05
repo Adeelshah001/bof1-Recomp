@@ -90,7 +90,7 @@
       "version": null
     },
     {
-      "detail": "The private dual-binding candidate passed 61 real Linux SDL checks. Astra B is integrating it with the merged scrolling layout and rechecking the alias confirmation dialog and shared patch registries. Native Windows/macOS unverified. Two bindings per action, deliberate button/key aliases, slot-specific clearing, preserved settings; #5.4 prompts stay separate.",
+      "detail": "[PR #55](https://github.com/Adeelshah001/bof1-Recomp/pull/55) at c0ce57fc is in platform review. The merged-layout Linux build passed all 61 input, alias confirmation, reconnect and persistence checks. The PR adds two slots per action without changing #5.4 prompts. Recheck shared registry order against #27 and #21 before merge. Windows/macOS native gameplay is unverified.",
       "id": "5.3",
       "progress": 90,
       "status": "active",
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T04:47:26.828Z"
+  "updatedAt": "2026-12-05T04:48:41.543Z"
 }
