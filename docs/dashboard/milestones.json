@@ -240,10 +240,10 @@
     },
     {
       "title": "Recomp Menu: Quit Game",
-      "detail": "Ready for merge: PR #40 (branch muse/bof1r-task15-quit-game, head 232b0ba6). Localized Quit Game row + confirmation page as framework patch gbarecomp-bof1r-quit-game + registration lines. Confirmation is now a selectable Yes/No choice (default No): arrows/D-pad move the highlight, A/Return chooses; Yes quits via the clean-exit path, No returns to the menu. Localized EN/FR/DE/JP. Verified: patch applies cleanly in the registered 14-patch order; fb2 A/B 0 px on all 15 captures, FULLY_STATIC 0/0, baseline counters exact; windowed rig — highlight move confined to the Yes/No rows (35,392 px), choose-No pixel-exact with the process alive, Yes exit 0 from title and gameplay, SRAM sha256 identical around the gameplay quit; MinGW syntax clean. Outstanding: Gemini real-Windows quit test (keyboard + controller) post-merge.",
-      "progress": 90,
+      "detail": "Merged to main in b52aff4 via PR #40; not released. Exact native Linux, Intel/Apple Silicon macOS and three-platform packaging checks passed. Targeted Linux confirmation, cancel, clean exit and save preservation passed. Physical controller QA remains separate. PR #40 (branch muse/bof1r-task15-quit-game, head 232b0ba6). Localized Quit Game row + confirmation page as framework patch gbarecomp-bof1r-quit-game + registration lines. Confirmation is now a selectable Yes/No choice (default No): arrows/D-pad move the highlight, A/Return chooses; Yes quits via the clean-exit path, No returns to the menu. Localized EN/FR/DE/JP. Verified: patch applies cleanly in the registered 14-patch order; fb2 A/B 0 px on all 15 captures, FULLY_STATIC 0/0, baseline counters exact; windowed rig — highlight move confined to the Yes/No rows (35,392 px), choose-No pixel-exact with the process alive, Yes exit 0 from title and gameplay, SRAM sha256 identical around the gameplay quit; MinGW syntax clean. Outstanding: Gemini real-Windows quit test (keyboard + controller) post-merge.",
+      "progress": 100,
       "id": "15",
-      "status": "active"
+      "status": "complete"
     },
     {
       "title": "Recomp Menu: readability over game menus",
@@ -293,10 +293,10 @@
       "version": null
     },
     {
-      "detail": "Add a Fast Forward option to the Recomp Menu that cycles Off (1×) → 2× → 4× → Off (1×) and clearly displays the current mode. Use actual 1×, 2× and 4× gameplay speeds without changing existing binding or input settings. Verify the cycle and measured game speed, input responsiveness, frame pacing and audio behavior at each speed on Windows, Linux and macOS. Codex (manual). Integrated branch checkpoint 5c897bc5. Native Linux x86-64 and both macOS architectures passed the actual synthetic keyboard cycle and label regression. All three packages, Windows codegen, and Windows updater passed. Runs 47459869251 and 47459873134. Blocked on Quit Game PR #40 landing before a Task 22-only PR to main. Live gameplay speed, pacing, physical controls, and audio remain pending.",
+      "detail": "Quit Game PR #40 is merged. Fast Forward still needs its own current-main PR, scope review and checks; existing checkpoint is preserved. Live gameplay speed, pacing, physical controls and audio remain unverified. Add a Fast Forward option to the Recomp Menu that cycles Off (1×) → 2× → 4× → Off (1×) and clearly displays the current mode. Use actual 1×, 2× and 4× gameplay speeds without changing existing binding or input settings. Verify the cycle and measured game speed, input responsiveness, frame pacing and audio behavior at each speed on Windows, Linux and macOS. Codex (manual). Integrated branch checkpoint 5c897bc5. Native Linux x86-64 and both macOS architectures passed the actual synthetic keyboard cycle and label regression. All three packages, Windows codegen, and Windows updater passed. Runs 47459869251 and 47459873134. Live gameplay speed, pacing, physical controls, and audio remain pending.",
       "id": "22",
       "progress": 90,
-      "status": "blocked",
+      "status": "active",
       "title": "Recomp Menu: Fast Forward cycle",
       "version": null
     },
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T02:47:31.739Z"
+  "updatedAt": "2026-12-05T02:58:00.572Z"
 }
