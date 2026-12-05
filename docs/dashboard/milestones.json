@@ -82,10 +82,10 @@
       "version": "v0.4.5"
     },
     {
-      "detail": "[PR #51](https://github.com/Adeelshah001/bof1-Recomp/pull/51) is in platform review on exact 082f74a1; not yet ready for merge. The reviewed keyboard/test/docs blobs are unchanged; platform registries include the merged #50 patch. Linux native input, hot-plug and restart passed, and exact platform CI is pending.",
+      "detail": "[PR #51](https://github.com/Adeelshah001/bof1-Recomp/pull/51) merged to main as 40c0971; not released. All eight exact platform build/package and updater checks and the Windows benchmark passed. The composed opaque-menu Linux player passed all 24 live SDL input checks: keyboard and virtual-pad rebinding, deliberate handoff, cancel, reconnect, persistence, and Quit confirmation. Physical controllers and native Windows/macOS playtesting remain separate.",
       "id": "5.2",
-      "progress": 90,
-      "status": "active",
+      "progress": 100,
+      "status": "complete",
       "title": "Keyboard remapping and input handoff",
       "version": null
     },
@@ -269,7 +269,7 @@
       "version": null
     },
     {
-      "detail": "Verified locally: the centered panel covers about 81% of the guest view in normal, widescreen, and fullscreen layouts; keyboard and controller reached all 11 Controls rows. The composed package with #51 passed; stage only after #50 lands. In the same menu layout lane as #16; preserve input semantics. Center the Recomp Menu and make its panel cover at least 80% of the visible game area. When the options exceed the visible space, scroll up and down with keyboard or controller, keep the selected option visible, and make every option reachable. Verify with long menus at different window sizes and in widescreen/fullscreen using real captures.",
+      "detail": "Keyboard remapping #51 is merged. Reconcile and stage the already verified local layout against exact current main before platform review. Verified locally: the centered panel covers about 81% of the guest view in normal, widescreen, and fullscreen layouts; keyboard and controller reached all 11 Controls rows. The composed package with #51 passed; stage only after #50 lands. In the same menu layout lane as #16; preserve input semantics. Center the Recomp Menu and make its panel cover at least 80% of the visible game area. When the options exceed the visible space, scroll up and down with keyboard or controller, keep the selected option visible, and make every option reachable. Verify with long menus at different window sizes and in widescreen/fullscreen using real captures.",
       "id": "19",
       "progress": 90,
       "status": "active",
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T04:09:41.474Z"
+  "updatedAt": "2026-12-05T04:11:46.095Z"
 }
