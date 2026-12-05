@@ -19,7 +19,7 @@
      // dispatch. Observing only; nothing is installed when the ROM has no MP2K.
 --- /dev/null
 +++ b/src/runtime/bof1r_jp_grassland_palette.h
-@@ -0,0 +1,347 @@
+@@ -0,0 +1,400 @@
 +#pragma once
 +
 +#include "../gba/gba_bus.h"
@@ -108,6 +108,19 @@
 +constexpr std::size_t secondary_table = 0x21C11Cu, secondary_stream = 0x21C4FCu;
 +constexpr std::size_t secondary_stream_end = 0x21CA60u;
 +
++using EventPalette = std::array<std::uint8_t, 256>;
++inline const EventPalette* live_event = nullptr;
++struct EventChunk { std::uint16_t map; Copy copy; std::uint8_t data; };
++constexpr std::array event_copies{
++    EventChunk{0u, Copy{0x081A4180u, 0, 32}, 0},
++    EventChunk{0u, Copy{0x081A3380u, 32, 32}, 32},
++    EventChunk{0u, Copy{0x081A31E0u, 64, 32}, 64},
++    EventChunk{216u, Copy{0x081A15A0u, 64, 32}, 96},
++    EventChunk{409u, Copy{0x081A31E0u, 0, 64}, 128},
++    EventChunk{409u, Copy{0x081A4AE0u, 64, 32}, 192},
++    EventChunk{409u, Copy{0x081A31C0u, 96, 32}, 224},
++};
++
 +inline std::uint32_t word(const std::uint8_t* p) {
 +    return std::uint32_t(p[0]) | std::uint32_t(p[1]) << 8 |
 +           std::uint32_t(p[2]) << 16 | std::uint32_t(p[3]) << 24;
@@ -117,9 +130,15 @@
 +    return pc == 0x000002DCu || pc == 0x080A0032u;
 +}
 +
-+inline bool matches_copy(const Copy& copy, const ArmCpuState& cpu, std::uint32_t address,
++struct CopySite {
++    std::uint32_t transfer, caller;
++    std::uint8_t slot;
++    std::uint32_t parent = 0;
++    std::uint8_t parent_slot = 0;
++};
++inline bool matches_transfer(const Copy& copy, const ArmCpuState& cpu, std::uint32_t address,
 +                         const std::uint8_t* iwram, std::uint32_t shadow_base,
-+                         std::uint32_t caller) {
++                         CopySite site) {
 +    const auto offset = address - copy.source;
 +    if (offset >= copy.bytes || (offset & 3u) || !iwram) return false;
 +    const auto dest = shadow_base + copy.start;
@@ -129,20 +148,27 @@
 +    const auto sp = cpu.R[13];
 +    if (sp < 0x03000000u || sp > 0x03007FA4u || (sp & 3u)) return false;
 +    const auto* stack = iwram + (sp - 0x03000000u);
++    const auto frame = pc == 0x080A0032u ? 0u : 44u;
++    if (word(stack + frame + site.slot) != site.caller ||
++        (site.parent && word(stack + frame + site.parent_slot) != site.parent)) return false;
 +    if (pc == 0x080A0032u) {
 +        // The HLE service reads from local advancing pointers; guest arguments
 +        // stay at the start of the copy until the whole service returns.
-+        return (cpu.cpsr & 0x20u) && cpu.R[14] == 0x08028D7Fu &&
-+               cpu.R[0] == copy.source && cpu.R[1] == dest && cpu.R[2] == words &&
-+               word(stack + 44) == caller;
++        return (cpu.cpsr & 0x20u) && cpu.R[14] == site.transfer &&
++               cpu.R[0] == copy.source && cpu.R[1] == dest && cpu.R[2] == words;
 +    }
 +    // The bundled BIOS's non-fill LDM reads all 8 words before writeback.
 +    // The System stack identifies the original service and both JP callers.
 +    const auto block = offset & ~31u;
 +    return (cpu.cpsr & 0x3Fu) == 0x1Fu &&
 +           cpu.R[0] == copy.source + block && cpu.R[1] == dest + block &&
-+           word(stack + 36) == words && word(stack + 40) == 0x08028D7Fu &&
-+           word(stack + 88) == caller;
++           word(stack + 36) == words && word(stack + 40) == site.transfer;
++}
++
++inline bool matches_copy(const Copy& copy, const ArmCpuState& cpu, std::uint32_t address,
++                         const std::uint8_t* iwram, std::uint32_t shadow_base,
++                         std::uint32_t caller) {
++    return matches_transfer(copy, cpu, address, iwram, shadow_base, {0x08028D7Fu, caller, 44});
 +}
 +
 +inline bool matches(const Group& group, const Copy& copy, const ArmCpuState& cpu,
@@ -204,6 +230,25 @@
 +    return false;
 +}
 +
++// The original story script owns both copies. Its own flags/time still decide
++// whether they run; never recolor another user of the same source banks.
++inline bool read_secondary_event(const EventPalette& palette, const ArmCpuState& cpu,
++                                 std::uint32_t address, const std::uint8_t* iwram, std::uint32_t& out) {
++    if (!iwram) return false;
++    const auto map = std::uint32_t(iwram[0x24A4]) | std::uint32_t(iwram[0x24A5]) << 8u;
++    for (const auto& chunk : event_copies) {
++        const auto& copy = chunk.copy;
++        if (map != chunk.map || address - copy.source >= copy.bytes) continue;
++        const bool base = matches_transfer(copy, cpu, address, iwram, 0x02020F40u,
++                                           {0x0802925Du, 0x08029011u, 12, 0x080291B5u, 28});
++        if (!base && !matches_transfer(copy, cpu, address, iwram, 0x02021140u,
++                                       {0x08029269u, 0x08029011u, 12, 0x080291B5u, 28})) continue;
++        out = word(palette.data() + chunk.data + (address - copy.source));
++        return true;
++    }
++    return false;
++}
++
 +inline int read(std::uint32_t address, std::uint32_t, std::uint32_t* out) {
 +    if (!live || !out || address < 0x0819F160u || address >= secondary_base + secondary_end ||
 +        !copy_pc(g_cpu.R[15])) return 0;
@@ -215,6 +260,7 @@
 +    if (live_secondary && read_secondary(*live_secondary, g_cpu, address, iwram,
 +                                         bus->rom_ptr(), bus->rom_size(), *out))
 +        return 1;
++    if (live_event && read_secondary_event(*live_event, g_cpu, address, iwram, *out)) return 1;
 +    if (address < 0x081A0160u) return 0;
 +    for (std::size_t i = 0; i < groups.size(); ++i) {
 +        const auto& palette = (*live)[i];
@@ -339,7 +385,12 @@
 +            secondary = load<SecondaryPalette>(folder / "omni-jp-field-secondary-v1.palette",
 +                "a11d9750d3713936074e83101601f253514bba35");
 +            if (!any && !field && !secondary) return;
-+            if (secondary) live_secondary = &*secondary;
++            if (secondary) {
++                live_secondary = &*secondary;
++                event = load<EventPalette>(folder / "omni-jp-field-secondary-events.palette",
++                    "e43ab3ca18f9899780f906cc16a3847dfd8c7e6d");
++                if (event) live_event = &*event;
++            }
 +            live = &data;
 +            if (field) live_fields = &fields;
 +            gba::g_rom_read32_override = &read;
@@ -356,6 +407,7 @@
 +            live = nullptr;
 +            live_fields = nullptr;
 +            live_secondary = nullptr;
++            live_event = nullptr;
 +            if (gba::g_rom_read32_override == &read) gba::g_rom_read32_override = nullptr;
 +            if (g_runtime_bus_read_override == &read_cycle) g_runtime_bus_read_override = nullptr;
 +        }
@@ -364,6 +416,7 @@
 +    Palettes data{};
 +    Fields fields{};
 +    std::optional<SecondaryPalette> secondary{};
++    std::optional<EventPalette> event{};
 +};
 +
 +}  // namespace bof1r::jp_grassland

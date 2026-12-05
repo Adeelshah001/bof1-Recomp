@@ -357,7 +357,56 @@ void verify_secondary() {
     }
 }
 
+void verify_secondary_event() {
+    EventPalette colors{};
+    for (unsigned i = 0; i < colors.size(); ++i) colors[i] = 53u * i + 7u;
+    std::array<std::uint8_t, 0x8000> iram{};
+    ArmCpuState cpu{};
+    constexpr unsigned sp = 0x7000;
+    auto slot = [&](unsigned offset, unsigned value) {
+        for (unsigned b = 0; b < 4; ++b) iram[sp + offset + b] = value >> (8 * b);
+    };
+    struct Trace { unsigned map, src, dst, bytes, data; };
+    constexpr Trace inputs[]{
+        {0,0x081A4180,0,32,0}, {0,0x081A3380,32,32,32}, {0,0x081A31E0,64,32,64},
+        {216,0x081A15A0,64,32,96}, {409,0x081A31E0,0,64,128},
+        {409,0x081A4AE0,64,32,192}, {409,0x081A31C0,96,32,224}
+    };
+    for (const auto& e : inputs) for (bool hle : {false,true}) for (bool mirror : {false,true}) {
+        const unsigned dst = (mirror ? 0x02021140u : 0x02020F40u) + e.dst;
+        const unsigned ret = mirror ? 0x08029269u : 0x0802925Du;
+        const unsigned frame = hle ? 0u : 44u;
+        iram[0x24A4] = static_cast<std::uint8_t>(e.map); iram[0x24A5] = e.map >> 8;
+        cpu.cpsr = hle ? 0x3Fu : 0x1Fu; cpu.R[15] = hle ? 0x080A0032u : 0x2DCu;
+        cpu.R[13] = 0x03000000u + sp;
+        auto transfer = [&](unsigned r) { cpu.R[14] = r; slot(40,r); };
+        transfer(ret); cpu.R[2] = e.bytes/4; slot(36,e.bytes/4);
+        slot(frame+12,0x08029011); slot(frame+28,0x080291B5);
+        auto check = [&](unsigned src, bool hit, unsigned i = 0) {
+            std::uint32_t result = 0x12345678;
+            assert(read_secondary_event(colors,cpu,src,iram.data(),result) == hit);
+            assert(result == (hit ? word(colors.data()+e.data+i) : 0x12345678u));
+        };
+        for (unsigned i=0; i < e.bytes; i+=4) {
+            const auto block = hle ? 0u : i&~31u;
+            cpu.R[0] = e.src + block; cpu.R[1] = dst + block;
+            check(e.src+i,true,i);
+        }
+        cpu.R[0] = e.src; cpu.R[1] = dst;
+        check(e.src+1,false); check(e.src+e.bytes,false);
+        iram[0x24A4] ^= 1; check(e.src,false); iram[0x24A4] ^= 1;
+        transfer(mirror ? 0x0802925Du : 0x08029269u); check(e.src,false); // Wrong half.
+        transfer(0x08028D7F); check(e.src,false); transfer(ret); // Regular C reader.
+        slot(frame+12,0x08029013); check(e.src,false); slot(frame+12,0x08029011);
+        slot(frame+28,0x080291B7); check(e.src,false); slot(frame+28,0x080291B5);
+        cpu.R[2] += 8; slot(36,e.bytes/4+8); check(e.src,false);
+        cpu.R[2] = e.bytes/4; slot(36,e.bytes/4);
+        cpu.R[13] = 0x03007FFCu; check(e.src,false);
+    }
+}
+
 int main() {
+    verify_secondary_event();
     verify_secondary();
     verify_downstairs_cycle();
     static_assert(field_groups.size() == 4 && downstairs_map == 5);
