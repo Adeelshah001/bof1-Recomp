@@ -1,6 +1,7 @@
 #include "bof1r_jp_grassland_palette.h"
 
 #include <cassert>
+#include <utility>
 #include <vector>
 
 using namespace bof1r::jp_grassland;
@@ -405,7 +406,109 @@ void verify_secondary_event() {
     }
 }
 
+void verify_primary() {
+    std::vector<std::uint8_t> rom(primary_stream_end);
+    // The approved source is shared; it only belongs to this current B command.
+    rom[primary_stream + 3] = 0x82;
+    rom[primary_stream + 4] = 0x40;
+    PrimaryPalette data{};
+    for (unsigned i = 0; i < data.size(); ++i) data[i] = static_cast<std::uint8_t>(i + 7);
+    constexpr auto src = secondary_base + 0x40, dst = 0x02020DE0u + 32u;
+    for (bool hle : {false, true}) {
+        ArmCpuState cpu{};
+        std::array<std::uint8_t,0x8000> iw{};
+        iw[0x24AB] = 7; // A stale battle scene is not field recipe ownership.
+        cpu.R[13] = 0x03007000u;
+        cpu.R[15] = hle ? 0x080A0032u : 0x2DCu;
+        cpu.cpsr = hle ? 0x3Fu : 0x1Fu;
+        auto slot = [&](unsigned off, std::uint32_t val) {
+            for (unsigned i=0; i<4; ++i) iw[0x7000+off+i] = static_cast<std::uint8_t>(val >> (8*i));
+        };
+        auto reg = [&](unsigned n, std::uint32_t val) {
+            if (hle) cpu.R[n] = val; else slot(4*(n-3), val);
+        };
+        auto check = [&](std::uint32_t a, bool expect) {
+            std::uint32_t out = 0xDEADBEEFu;
+            assert(read_primary(data,cpu,a,iw.data(),rom.data(),rom.size(),out) == expect);
+            assert(out == (expect ? word(data.data()+(a-secondary_base)) : 0xDEADBEEFu));
+        };
+        reg(3,src); reg(4,64); reg(5,0x82); reg(6,6);
+        reg(7,0x20); reg(8,0x02020DC0u); reg(9,0x08000000u+primary_stream); reg(10,32);
+        cpu.R[2] = 16; cpu.R[14] = 0x08028D7Fu;
+        slot(36,16); slot(40,0x08028D7Fu); slot(hle ? 44 : 88,0x08028773u);
+        for (unsigned i=0; i<64; i+=4) {
+            const auto advance = hle ? 0u : i & ~31u;
+            cpu.R[0] = src + advance; cpu.R[1] = dst + advance; check(src+i,true);
+        }
+        cpu.R[0] = src; cpu.R[1] = dst;
+        reg(6,3); check(src,false); reg(6,5); check(src,false);
+        reg(6,primary_stream_end-primary_stream+3); check(src,false); reg(6,6);
+        reg(9,0x08000000u+secondary_stream); check(src,false); reg(9,0x08000000u+primary_stream);
+        reg(7,0x60); check(src,false); reg(7,0x20);
+        reg(5,2); check(src,false); reg(5,0x82);
+        reg(3,src+32); check(src,false); reg(3,src); reg(4,32); check(src,false); reg(4,64);
+        reg(10,0xFFFFFFE0u); check(src,false); reg(10,32);
+        slot(hle ? 44 : 88,0x080291AFu); check(src,false); slot(hle ? 44 : 88,0x08028773u);
+        cpu.R[1] = dst+32; check(src,false); cpu.R[1] = dst;
+        cpu.R[2] |= 1u<<24; slot(36,16u | 1u<<24); check(src,false);
+        cpu.R[2] = 16; slot(36,16); check(src+1,false); check(src+64,false);
+        std::uint32_t out = 19;
+        assert(!read_primary(data,cpu,src,iw.data(),rom.data(),rom.size()-1,out) && out == 19);
+        cpu.R[13] = 0x03007FFCu; check(src,false);
+    }
+}
+
+void verify_dragon() {
+    constexpr std::uint32_t bank = 0x081006A8u;
+    DragonPalette colors{};
+    for (unsigned i=0; i<colors.size(); ++i) colors[i] = static_cast<std::uint8_t>(i+1);
+    std::array<std::uint8_t,0x8000> iw{};
+    std::array<std::uint8_t,0x400> io{};
+    auto store = [](auto& mem, unsigned off, std::uint32_t v) {
+        for (unsigned i=0; i<4; ++i) mem[off+i] = static_cast<std::uint8_t>(v >> (8*i));
+    };
+    ArmCpuState cpu{};
+    cpu.cpsr=0x3Fu; cpu.R[13]=0x03007000u;
+    iw[0x24A4]=102; iw[0x487C]=0x7E; store(iw,0x7008,0x080078D1u);
+    store(io,0xD4,bank); store(io,0xDC,0x80000010u);
+    auto check = [&](std::uint32_t addr, bool yes) {
+        std::uint16_t out=0xFFFF;
+        assert(read_dragon(colors,cpu,addr,iw.data(),io.data(),out)==yes);
+        const auto i=addr-bank;
+        assert(out==(yes ? colors[i] + (std::uint16_t(colors[i+1])<<8u) : 0xFFFF));
+    };
+    for (auto [pc,dest] : {std::pair{0x0805875Au,0x02020EC0u}, {0x08058762u,0x020210C0u},
+                           {0x0805876Cu,0x05000200u}}) {
+        cpu.R[15]=pc; store(io,0xD8,dest);
+        for (unsigned i=0; i<32; i+=2) check(bank+i,true);
+        check(bank+32,false); check(bank+1,false); check(bank-2,false);
+        store(iw,0x7008,0x0801D0E3u); check(bank,false); store(iw,0x7008,0x080078D1u);
+        store(io,0xDC,0x8000000Fu); check(bank,false); store(io,0xDC,0x80000010u);
+        store(io,0xD8,dest+32); check(bank,false); store(io,0xD8,dest);
+        store(io,0xD4,bank+32); check(bank,false); store(io,0xD4,bank);
+        iw[0x487C]=0; check(bank,false); iw[0x487C]=0x7E;
+    }
+    for (bool rgb : {false,true}) for (unsigned off=0; off<colors.size(); off+=2) {
+        const auto index=off&31u;
+        cpu.R[15]=rgb ? 0x0805854Eu : 0x08058616u; iw[0x3430]=rgb ? 0xA3u : 0u;
+        cpu.R[5]=bank+off; cpu.R[6]=0x020210C0u+index; cpu.R[12]=0x02020EC0u+index;
+        cpu.R[7]=15-index/2; store(iw,0x7000,off-index); check(bank+off,true);
+        iw[0x487A]=0x12u; check(bank+off,false); iw[0x487A]=0; // Alternate map-102 event.
+        iw[0x24A4]=101; check(bank+off,false); iw[0x24A4]=102;
+        iw[0x3430]=rgb ? 0u : 0xA3u; check(bank+off,false); iw[0x3430]=rgb ? 0xA3u : 0;
+        cpu.R[7]^=1; check(bank+off,false); cpu.R[7]^=1;
+        cpu.R[6]+=2; check(bank+off,false); cpu.R[6]-=2;
+        cpu.R[12]+=2; check(bank+off,false); cpu.R[12]-=2;
+        store(iw,0x7000,(off-index)^32u); check(bank+off,false); store(iw,0x7000,off-index);
+        cpu.R[15]^=2u; check(bank+off,false); cpu.R[15]^=2u;
+    }
+    check(bank+colors.size(),false);
+    cpu.R[13]=0x03007FFCu; check(bank+190,false);
+}
+
 int main() {
+    verify_dragon();
+    verify_primary();
     verify_secondary_event();
     verify_secondary();
     verify_downstairs_cycle();

@@ -118,6 +118,11 @@ JP_SCENE_PALETTES = (
          'a7aa69214e2015dc3a65ae4e3e1cdf4a89356678b7ce67d495c7a542801737a1',
          '28e2df38ad87788c9a11bfe6817c9f93fb04125564ed359c1d108780a5e68182'),
     )),
+    ('omni-jp-opening-dragon.palette', (
+        (0x0FF784, 0x1006A8, 192,
+         '1dabf7dbb20600dd9fa4dee4dce7f7dc37f27c54ceef9a0fadf12222aedaec5f',
+         'a7880346ad911ef094110295cb645372cb602cf1e7f9a22e2513ad2512c4b59b'),
+    )),
     ('omni-jp-field-secondary-events.palette', (
         (0x1A5E9C, 0x1A4180, 32,
          'c6aa71bf9fcac0d8b0cd4f76b3750cc8b8f108c9f688f378e877625650095673',
@@ -392,6 +397,35 @@ def verified_group(rom, group, records, label):
     return updated
 
 
+def jp_field_colors(rom, records, first, stop, preserved):
+    stock = rom[0x19F160 + first:0x19F160 + stop]
+    projected = project_ips_group(stock, 0x1A0E7C + first, records)
+    # Keep locale-specific colors the USA author did not modify.
+    for relative in preserved:
+        i = relative - first
+        projected[i:i + 2] = stock[i:i + 2]
+    return projected
+
+
+def jp_primary_palette(rom, records):
+    first, stream, end = 0x19DD98, 0x19E250, 0x19ED24
+    if hashlib.sha256(rom[first:end]).hexdigest() != "2c125ce6c9dc35cb6ddccfff031cc0490923f42c090574b5cc8939bc96f903af":
+        raise ValueError("Unexpected Japanese primary palette recipes.")
+    projected = jp_field_colors(rom, records, 0, 0x6740,
+                                (0x14C2, 0x14E2, 0x15D8, 0x15F8, 0x2276, 0x248C, 0x248E, 0x2490,
+                                 0x2492, 0x2494, 0x2976, 0x615C, 0x617A, 0x619C, 0x61E2, 0x6522, 0x6542))
+    result = bytearray(len(projected))
+    # All 924 original commands are reachable through the 502 normal/alternate rows.
+    for tag, rel in struct.iter_unpack('<BH', rom[stream:end]):
+        n = (tag & 127) * 32
+        if not n or rel + n > len(result) or rel % 32:
+            raise ValueError("Japanese primary palette outside verified data.")
+        result[rel:rel + n] = projected[rel:rel + n]
+    if hashlib.sha256(result).hexdigest() != "7152b6e929abacd875a32961817d117318aa0119144b8fd3c8f4f726850e1194":
+        raise ValueError("Could not reconstruct the verified Japanese primary colors.")
+    return result
+
+
 def jp_secondary_palette(rom, records):
     # C's original map-to-recipe table owns these colors. Don't include the
     # holes or flatten Japanese colors that the USA mod author left alone.
@@ -399,11 +433,8 @@ def jp_secondary_palette(rom, records):
     if hashlib.sha256(rom[table:stream_end]).hexdigest() != "88a51a08bf80baed2709148694e26ed7a9e695732d4eebc663f07dfff21ab12a":
         raise ValueError("Unexpected Japanese secondary palette recipes.")
     first, stop = 0x200, 0x6960
-    stock = rom[0x19F160 + first:0x19F160 + stop]
-    projected = project_ips_group(stock, 0x1A0E7C + first, records)
-    for relative in (0x53C8, 0x53E8, 0x5408, 0x5558, 0x555A, 0x555C, 0x555E, 0x615C, 0x61BC):
-        i = relative - first
-        projected[i:i + 2] = stock[i:i + 2]
+    projected = jp_field_colors(rom, records, first, stop,
+                                (0x53C8, 0x53E8, 0x5408, 0x5558, 0x555A, 0x555C, 0x555E, 0x615C, 0x61BC))
     result = bytearray(stop - first)
     for row in set(struct.unpack_from('<496H', rom, table)) - {0xFFFF}:
         at = stream + row
@@ -442,10 +473,12 @@ def restore_improved_groups(output, region, patch_path):
                          records, 'flea-market offers')
     palettes = []
     if region == 'jp':
-        try:
-            palettes.append(('omni-jp-field-secondary-v1.palette', jp_secondary_palette(output, records)))
-        except ValueError:
-            print('Using original Japanese secondary field colors: companion did not verify.', file=sys.stderr)
+        for name, build in (('omni-jp-field-primary-v1.palette', jp_primary_palette),
+                            ('omni-jp-field-secondary-v1.palette', jp_secondary_palette)):
+            try:
+                palettes.append((name, build(output, records)))
+            except ValueError:
+                print(f'Using original Japanese field colors: {name} did not verify.', file=sys.stderr)
         for name, parts in JP_SCENE_PALETTES:
             try:
                 palette = b"".join(verified_group(output, part, records, name) for part in parts)
