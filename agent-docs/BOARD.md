@@ -193,7 +193,7 @@ of public records.
 
 ## Gemini feedback queue
 
-**Post-release priority (Dec 5):** Once the next stable release after v0.4.6 is published, Dots prioritizes the unfinished QA package queue over other board tasks. Keep existing claims, inventory before claiming the oldest verified unassigned package, and preserve closure history and Drive files. This is not a release gate or an instruction to resume Japanese patch development.
+**Post-release priority (Dec 5):** Once the next stable release after v0.4.6 is published, Dots prioritizes the unfinished QA package queue over other board tasks. Dots coordinates three named Astra lanes: A, B, and C each take one distinct oldest verified unclaimed package, if available, and take the next only after closing or releasing their own claim. Inventory first and publish each agent’s claim before work. Keep all existing Codex and Muse claims, closure history, and Drive files. This is not a release gate or an instruction to resume Japanese patch development.
 
 Inventory checked Dec 5, 12:49 a.m. Toronto: 23 QA feedback archives currently present (unrelated ROM and tool archives excluded). The queue retains completed and previously observed packages; an archive leaving the folder does not reset its owner or status.
 
