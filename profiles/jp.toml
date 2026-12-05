@@ -1158,3 +1158,19 @@ note = "post-Save dialog completion."
 addr = 0x08068D84
 mode = "thumb"
 note = "native Save modal."
+
+[[mod_function_hook]]
+addr = 0x08044348
+mode = "thumb"
+
+[[mod_function_hook]]
+addr = 0x08043D10
+mode = "thumb"
+
+[[mod_function_hook]]
+addr = 0x08043A2C
+mode = "thumb"
+
+[[mod_function_hook]]
+addr = 0x08068948
+mode = "thumb"

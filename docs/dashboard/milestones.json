@@ -253,10 +253,10 @@
       "status": "complete"
     },
     {
-      "detail": "[PR #58](https://github.com/Adeelshah001/bof1-Recomp/pull/58) at 6421bd6 is in platform review. Original in-game Save and fresh playable cold resumes passed on USA/EU/JP Linux, keeping every save byte. A proven first USA shrine save supersedes the earlier checkpoint; failed writes preserve it. The original menu availability, native Yes/No and three permanent slots stay unchanged. #57 already fixed regional save-menu stalls. Separate later-visit USA shrine lock reproduced in stock retail and Improved for one exact checkpoint; not addressed. Native Windows/macOS gameplay not tested.",
+      "detail": "Merged to main in [PR #58](https://github.com/Adeelshah001/bof1-Recomp/pull/58) (d2115e4), not released. Original in-game Save and repeat cold Continue worked in genuine USA/EU/JP Linux play. USA first same-adventure shrine supersession and failed-write retention passed; stock later-visit lock for one exact checkpoint remains separate. All platform checks and Windows benchmark passed, including native file replacement/lock safety. Native Windows/macOS gameplay not tested. The same original save availability and three ordinary slots remain.",
       "id": "17",
-      "progress": 90,
-      "status": "active",
+      "progress": 100,
+      "status": "complete",
       "title": "In-game menu: make Quick Save persistent",
       "version": null
     },
@@ -301,7 +301,7 @@
       "version": null
     },
     {
-      "detail": "Local verified candidate: Off (default), Scanlines and Bilinear change only guest output. Live 4:3, widescreen, fullscreen, resize and relaunch passed with unchanged menu pixels, palettes, and saves. Scanlines intentionally have no visible effect at 1×. Staging follows #18 and shared menu integration; native Windows/macOS runtime not yet verified. Begin private scope on live Off and Scanlines with persisted preference. Evaluate bilinear separately only if it is safe and genuinely independent of the game palette and render layout. Add a live Display Filter option to the Recomp Menu: Off (default, pixel-sharp) and Scanlines. Evaluate bilinear smoothing as a separate option if feasible. Persist the selection and keep it separate from SNES Palette (#20); it must not change internal render resolution, game palette data or saves. Check representative 4:3, widescreen and fullscreen views, with text readability and before/after visuals on Windows, Linux and macOS.",
+      "detail": "[PR #59](https://github.com/Adeelshah001/bof1-Recomp/pull/59) passed all platform checks at dcf2d4c6. Off, Scanlines, and Bilinear behavior was verified in the real Linux game. Not yet Ready for merge: its shared registry lines need integration after the persistent Save PR. No other source overlap and the exact vendor patches compose.",
       "id": "23",
       "progress": 90,
       "status": "active",
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T05:59:34.816Z"
+  "updatedAt": "2026-12-05T06:50:56.580Z"
 }

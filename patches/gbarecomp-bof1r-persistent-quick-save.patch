@@ -1,0 +1,501 @@
+diff --git a/src/runtime/bof1r_quick_save_policy.h b/src/runtime/bof1r_quick_save_policy.h
+new file mode 100644
+--- /dev/null
++++ b/src/runtime/bof1r_quick_save_policy.h
+@@ -0,0 +1,94 @@
++#pragma once
++
++#include <algorithm>
++#include <array>
++#include <cstddef>
++#include <cstdint>
++#include <optional>
++#include <span>
++#include <vector>
++
++namespace bof1r::quick_save {
++constexpr std::size_t kSaveSize = 0x8000, kRecordSize = 0x500;
++constexpr std::size_t kQuick = 6 * kRecordSize, kAuxEnd = 0x7a00, kOwner = 0x447a;
++constexpr std::array<std::uint8_t, 6> kMagic{'C', 'A', 'P', 'C', 'O', 'M'};
++
++inline bool valid_record(std::span<const std::uint8_t> record) {
++    if (record.size() != kRecordSize ||
++        !std::equal(kMagic.begin(), kMagic.end(), record.begin() + 0x29e))
++        return false;
++    unsigned sum = 0;
++    for (std::size_t i = 2; i <= 0x4fa; ++i) sum += record[i];
++    return static_cast<std::uint16_t>(sum) ==
++           (unsigned(record[0]) | (unsigned(record[1]) << 8));
++}
++
++inline bool valid_pair(std::span<const std::uint8_t> records) {
++    if (records.size() != 2*kRecordSize) return false;
++    const auto first = records.first(kRecordSize);
++    const auto second = records.last(kRecordSize);
++    return valid_record(first) && valid_record(second) &&
++           std::equal(first.begin(), first.end(), second.begin());
++}
++
++class Session {
++public:
++    void reset() {
++        receipt_.clear();
++        shrine_.reset();
++    }
++
++    // Call only when the original guest has resumed or completed this exact checkpoint.
++    bool identify(std::span<const std::uint8_t> sram, unsigned slot) {
++        reset();
++        if (sram.size() != kSaveSize || slot >= 3 || sram[kOwner] != slot ||
++            !valid_pair(sram.subspan(kQuick, 2*kRecordSize))) return false;
++        receipt_.assign(sram.begin() + kQuick, sram.begin() + kAuxEnd);
++        return true;
++    }
++
++    // Call only for the normal serializer at its authenticated mirror writer.
++    void observe_shrine(std::span<const std::uint8_t> sram, unsigned slot,
++                        std::span<const std::uint8_t> record) {
++        shrine_.reset();
++        if (slot >= 3 || !same_checkpoint(sram) || sram[kOwner] != slot ||
++            !valid_record(record)) return;
++        shrine_.emplace();
++        shrine_->begin = 2*kRecordSize*slot;
++        std::copy(record.begin(), record.end(), shrine_->record.begin());
++    }
++
++    // Always stage a full-size copy; never give this routine the live SRAM span.
++    // On failure the caller keeps its unmodified SRAM and drops the pending retirement.
++    bool stage(std::vector<std::uint8_t>& outgoing) const {
++        if (!shrine_ || !same_checkpoint(outgoing)) return false;
++        const auto pair = std::span(outgoing).subspan(shrine_->begin, 2*kRecordSize);
++        if (!valid_pair(pair) ||
++            !std::equal(shrine_->record.begin(), shrine_->record.end(), pair.begin()))
++            return false;
++        std::fill_n(outgoing.begin() + kQuick, 2*kRecordSize, 0);
++        return true;
++    }
++
++    bool pending() const { return shrine_.has_value(); }
++    bool matches_disk(std::span<const std::uint8_t> saved) const {return same_checkpoint(saved);}
++
++    void finish_attempt(bool committed) {
++        shrine_.reset();
++        if (committed) receipt_.clear();
++    }
++
++private:
++    bool same_checkpoint(std::span<const std::uint8_t> sram) const {
++        return !receipt_.empty() && sram.size() == kSaveSize &&
++               std::equal(receipt_.begin(), receipt_.end(), sram.begin() + kQuick);
++    }
++
++    struct ShrineWrite {
++        std::size_t begin;
++        std::array<std::uint8_t,kRecordSize> record;
++    };
++    std::vector<std::uint8_t> receipt_;
++    std::optional<ShrineWrite> shrine_;
++};
++} // namespace bof1r::quick_save
+diff --git a/src/runtime/bof1r_quick_save_runtime.h b/src/runtime/bof1r_quick_save_runtime.h
+new file mode 100644
+--- /dev/null
++++ b/src/runtime/bof1r_quick_save_runtime.h
+@@ -0,0 +1,135 @@
++#pragma once
++
++#include "bof1r_quick_save_policy.h"
++#include "bof1r_quick_save_warning.h"
++#include "gba_bus.h"
++#include "mod_function_hooks.h"
++#include "runtime_arm.h"
++
++#include <string_view>
++
++namespace bof1r::quick_save {
++struct Profile {
++    std::string_view rom;
++    const char* hook_id;
++    std::uint32_t primary, mirror, title_scan, message;
++    std::uint32_t resume_primary_lr, resume_mirror_lr, write_primary_lr, shrine_mirror_lr,
++                  title_lr, saved_message_lr;
++    std::uint32_t owner_ram, record_ewram;
++};
++inline constexpr Profile kProfiles[] = {
++    {"9344dcd2c815e6a5f54ead51dc45d734c3141506", "bof1r.quick-save.usa",
++     0x08044370, 0x08043d8c, 0x08043aa8, 0x08068984,
++     0x08040dff, 0x08040e05, 0x08043725, 0x0804372b, 0x08043ce7, 0x08066a69, 0x459c, 0x2dbd0},
++    {"2c50f6a7b3bd87b7856ee6f5b643f91ca413cae0", "bof1r.quick-save.eu",
++     0x0807948c, 0x0807982c, 0x080795d4, 0x080bc91c,
++     0x0807475f, 0x08074765, 0x08078b6d, 0x08078b77, 0x080742a5, 0x080bb50f, 0x533c, 0x2dbd0},
++    {"4ec645733cac3f83d8ae13a76b5de19f6b3d1bcf", "bof1r.quick-save.jp",
++     0x08044348, 0x08043d10, 0x08043a2c, 0x08068948,
++     0x08040c9f, 0x08040ca5, 0x080436a9, 0x080436af, 0x08043c6b, 0x08066a41, 0x45bc, 0x2d9d0},
++};
++
++class Runtime {
++public:
++    Runtime(gba::GbaBus& bus, std::span<std::uint8_t> rom_data,
++            std::string_view rom, bool enabled)
++      : bus_(bus), epoch_(g_runtime_state_epoch) {
++        if (!enabled || current_ || !bus.save().sram_enabled() ||
++            bus.save().sram_size() != kSaveSize) return;
++        const auto p = std::find_if(std::begin(kProfiles), std::end(kProfiles),
++            [&](const Profile& profile) { return profile.rom == rom; });
++        if (p == std::end(kProfiles)) return;
++        for (const auto pc : {p->primary, p->mirror, p->title_scan, p->message})
++            if (!gba_mod_register_function_entry_plugin(p->hook_id, pc, 1, hook))
++                return;
++        if (!set_warning(rom_data,static_cast<unsigned>(p-std::begin(kProfiles)))) return;
++        if (!gba_mod_set_function_hook_enabled(p->hook_id, 1)) return;
++        profile_ = p;
++        current_ = this;
++    }
++    ~Runtime() {
++        if (profile_) {
++            gba_mod_set_function_hook_enabled(profile_->hook_id, 0);
++            current_ = nullptr;
++        }
++    }
++    Runtime(const Runtime&) = delete;
++    Runtime& operator=(const Runtime&) = delete;
++    bool enabled() const { return profile_ != nullptr; }
++
++    bool stage(std::vector<std::uint8_t>& outgoing) {
++        check_epoch();
++        return policy_.stage(outgoing);
++    }
++    bool pending() {
++        check_epoch();
++        return policy_.pending();
++    }
++    bool matches_disk(std::span<const std::uint8_t> saved) const {
++        return policy_.matches_disk(saved);
++    }
++    void finish(bool committed) { policy_.finish_attempt(committed); }
++
++private:
++    void check_epoch() {
++        if (epoch_ == g_runtime_state_epoch) return;
++        epoch_ = g_runtime_state_epoch;
++        policy_.reset();
++    }
++
++    static int hook(std::uint32_t pc, int thumb, ArmCpuState* cpu) {
++        if (!current_ || !thumb || !cpu) return 0;
++        auto& h = *current_;
++        const auto& p = *h.profile_;
++        const auto lr = cpu->R[14];
++        h.check_epoch();
++        if (pc == p.title_scan && lr == p.title_lr) {
++            h.policy_.reset();
++            return 0;
++        }
++        const auto slot = h.bus_.iwram_ptr()[p.owner_ram];
++        if (pc == p.primary && lr == p.write_primary_lr && cpu->R[0] == 3) {
++            h.policy_.reset();
++            return 0;
++        }
++        if (pc == p.message && lr == p.saved_message_lr) {
++            // The native success message comes after the full Quick Save write.
++            h.policy_.identify(h.bus_.save().sram_bytes(),slot);
++            return 0;
++        }
++        if (pc == p.mirror && lr == p.shrine_mirror_lr) {
++            // Same serializer handles mode 0 regular and mode 1 Quick Save.
++            if (cpu->R[0] == slot && slot < 3)
++                h.policy_.observe_shrine(h.bus_.save().sram_bytes(),slot,
++                    {h.bus_.ewram_ptr()+p.record_ewram,kRecordSize});
++            return 0;
++        }
++        if (cpu->R[0] != 3) return 0;
++        if (pc == p.mirror && lr == p.resume_mirror_lr) {
++            // The original title path has accepted its own Quick Save. The
++            // durable owner is restored to IWRAM later, not at these writes.
++            // Even an accepted degraded mirror must never be consumed;
++            // automatic shrine supersession receives the stricter receipt.
++            const auto bytes = h.bus_.save().sram_bytes();
++            if (bytes.size() == kSaveSize)
++                h.policy_.identify(bytes,bytes[kOwner]);
++        } else if (pc != p.primary || lr != p.resume_primary_lr) {
++            return 0;
++        }
++        // Directly compiled BL has a host return marker; the instruction-level
++        // interpreter may not. Match the top marker only, never an outer ISR.
++        const auto ret = lr & ~1u;
++        const auto depth = runtime_call_stack_depth();
++        if (depth > runtime_call_stack_floor() && runtime_call_stack_data()[depth-1] == ret)
++            (void)runtime_call_should_return(ret);
++        cpu->R[15] = ret;
++        return 1;
++    }
++
++    gba::GbaBus& bus_;
++    unsigned long long epoch_;
++    const Profile* profile_ = nullptr;
++    Session policy_;
++    static inline Runtime* current_ = nullptr;
++};
++} // namespace bof1r::quick_save
+diff --git a/src/runtime/bof1r_quick_save_warning.h b/src/runtime/bof1r_quick_save_warning.h
+new file mode 100644
+--- /dev/null
++++ b/src/runtime/bof1r_quick_save_warning.h
+@@ -0,0 +1,69 @@
++#pragma once
++
++#include "../gba/sha1.h"
++
++#include <algorithm>
++#include <array>
++#include <cstdint>
++#include <span>
++#include <string_view>
++
++namespace bof1r::quick_save {
++struct WarningLine {
++    std::uint32_t start;
++    std::uint8_t width;
++    std::array<std::uint8_t,24> replacement;
++};
++
++// Only the now-inaccurate warning uses these exact original native lines.
++inline constexpr WarningLine kUsaWarning[] = {
++    {0x0fbbcf, 21, {0x42, 0x56, 0x5c, 0x02, 0x4a, 0x48, 0x55, 0x02, 0x53, 0x56, 0x48, 0x4b, 0x02, 0x5b, 0x4f, 0x50, 0x5a}},
++    {0x0fbbe5, 24, {0x5a, 0x48, 0x5d, 0x4c, 0x02, 0x48, 0x4e, 0x48, 0x50, 0x55, 0xef}},
++    {0x0fbbfe, 21, {}},
++    {0x0fbc14, 5, {}},
++};
++inline constexpr std::string_view kUsaHash = "ae03479c3df5ab9ba5658de5a4cf3190f3bca01c";
++
++inline constexpr WarningLine kEuropeWarning[] = {
++    {0x1831cd, 21, {0x42, 0x56, 0x5c, 0x02, 0x4a, 0x48, 0x55, 0x02, 0x53, 0x56, 0x48, 0x4b, 0x02, 0x5b, 0x4f, 0x50, 0x5a}},
++    {0x1831e3, 24, {0x5a, 0x48, 0x5d, 0x4c, 0x02, 0x48, 0x4e, 0x48, 0x50, 0x55, 0xef}},
++    {0x1831fc, 21, {}},
++    {0x183212, 5, {}},
++    {0x18348d, 24, {0x2c, 0x4c, 0x5b, 0x5b, 0x4c, 0x02, 0x5a, 0x48, 0x5c, 0x5d, 0x4c, 0x4e, 0x48, 0x59, 0x4b, 0x4c}},
++    {0x1834a6, 18, {0x59, 0x4c, 0x5a, 0x5b, 0x4c, 0x02, 0x4b, 0x50, 0x5a, 0x57, 0x56, 0x55, 0x50, 0x49, 0x53, 0x4c, 0xef}},
++    {0x1834b9, 21, {}},
++    {0x1834cf, 21, {}},
++    {0x18335f, 13, {0x2d, 0x50, 0x4c, 0x5a, 0x4c, 0x59}},
++    {0x18336d, 12, {0x3c, 0x57, 0x50, 0x4c, 0x53, 0x5a, 0x5b, 0x48, 0x55, 0x4b}},
++    {0x18337a, 9, {0x49, 0x53, 0x4c, 0x50, 0x49, 0x5b, 0xef}},
++};
++inline constexpr std::string_view kEuropeHash = "0494ba660078814c59e5818d20c827e98b38fe6e";
++
++inline constexpr WarningLine kJapanWarning[] = {
++    {0x0fcb63, 17, {0x51, 0x60, 0x4e, 0x72, 0x4f, 0x61}},
++    {0x0fcb7c, 14, {0x60, 0x51, 0x6f, 0x66, 0x54}},
++};
++inline constexpr std::string_view kJapanHash = "cccce1975cf32b0d9552d75b548b218530f91dbf";
++
++inline bool set_warning(std::span<std::uint8_t> rom, unsigned region) {
++    if (rom.size() != 0x400000 || region > 2) return false;
++    const std::span<const WarningLine> lines = region == 0 ? std::span(kUsaWarning, std::size(kUsaWarning)) :
++        region == 1 ? std::span(kEuropeWarning, std::size(kEuropeWarning)) :
++                      std::span(kJapanWarning, std::size(kJapanWarning));
++    const auto sha = region == 0 ? kUsaHash : region == 1 ? kEuropeHash : kJapanHash;
++    std::array<std::uint8_t, 256> original{};
++    std::size_t length = 0;
++    for (const auto& line : lines) {
++        const auto n = std::size_t(line.width) + 1;
++        if (line.start+n > rom.size() || length+n > original.size()) return false;
++        std::copy_n(rom.begin()+line.start,n,original.begin()+length);
++        length += n;
++    }
++    if (gba::sha1(original.data(),length).hex() != sha) return false;
++    for (const auto& line : lines) {
++        // Keep every original address and terminator; nothing reaches ROM on disk.
++        std::copy_n(line.replacement.begin(),line.width,rom.begin()+line.start);
++    }
++    return true;
++}
++} // namespace bof1r::quick_save
+diff --git a/src/runtime/runtime.cpp b/src/runtime/runtime.cpp
+--- a/src/runtime/runtime.cpp
++++ b/src/runtime/runtime.cpp
+@@ -20,6 +20,7 @@
+ // step_once() becomes a real `runtime_dispatch` driver.
+ 
+ #include "runtime.h"
++#include "bof1r_quick_save_runtime.h"
+ #include "bof1r_improved_xp.h"
+ #include "bof1r_jp_grassland_palette.h"
+ #include "suspend_guard.h"
+@@ -86,6 +87,13 @@
+ #include <string_view>
+ #include <thread>
+ #include <vector>
++#if !defined(GBARECOMP_WEB_HOST)
++# if defined(_WIN32)
++#  include <process.h>
++# else
++#  include <unistd.h>
++# endif
++#endif
+ 
+ // Authoritative IRQ-entry counter, incremented in runtime_irq (runtime_arm.cpp)
+ // at the actual vectoring site. The TCP `counters` command surfaces it via
+@@ -1622,6 +1630,7 @@
+         return 1;
+     }
+ 
++    const auto quick_save_profile = rom_sha1;
+     const bool improved_usa = rom_sha1 == bof1r_xp::kOriginalSha1;
+     const int bof_region = improved_usa ? 0 :
+         rom_sha1 == "a261a079b51c88459590cdd4926be1aebc20b27f" ? 1 :
+@@ -2060,6 +2069,7 @@
+     header.save_type = save_config.type;
+     args.save_size = save_config.size;
+ 
++    std::optional<std::vector<uint8_t>> last_sram_on_disk;
+     if (header.save_type == gba::SaveType::SRAM) {
+         std::size_t sram_bytes = args.save_size ? args.save_size : (32 * 1024);
+         bus.save().configure_sram(sram_bytes);
+@@ -2093,6 +2103,7 @@
+                              args.save_path.c_str());
+                 return 1;
+             }
++            last_sram_on_disk = save_bytes;
+             if (!args.quiet) {
+                 std::printf("save_loaded path=\"%s\" size=%zu/%zu\n",
+                             args.save_path.c_str(), save_bytes.size(),
+@@ -2212,23 +2223,63 @@
+             bus.save().sram_write(0x7FFF, static_cast<uint8_t>(opts.bof1r_language));
+     }
+ 
++    ::bof1r::quick_save::Runtime persistent_quick(bus, rom, quick_save_profile,
++#if defined(GBARECOMP_WEB_HOST) || !defined(BOF1R_VERIFIED_QUICK_SAVE_PROFILE)
++        false
++#else
++        !netplay && !args.save_path.empty() &&
++        quick_save_profile == ::bof1r::quick_save::kProfiles[BOF1R_VERIFIED_QUICK_SAVE_PROFILE].rom
++#endif
++    );
+     bus.io().set_ppu(&ppu);
+     bus.io().set_bus(&bus);
+ 
+     // Clean = nothing to write (no save chip / not dirty); callers that only
+     // care about success compare against Failed.
+     enum class SaveFlush { Clean, Written, Failed };
++    bool external_save_conflict = false;
+     auto flush_save = [&]() -> SaveFlush {
+         const bool has_save =
+             bus.save().sram_enabled() || bus.save().eeprom_enabled() ||
+             bus.save().flash_enabled();
+-        if (!has_save || args.save_path.empty() || !bus.save().dirty()) {
++        if (!has_save || args.save_path.empty() ||
++            (!bus.save().dirty() && !persistent_quick.pending())) {
+             return SaveFlush::Clean;
+         }
+         std::vector<uint8_t> save_bytes = bus.save().sram_enabled()
+             ? bus.save().sram_bytes()
+             : (bus.save().flash_enabled() ? bus.save().flash_bytes()
+                                           : bus.save().eeprom_bytes());
++        const bool retire_quick = persistent_quick.stage(save_bytes);
++        if (!retire_quick && persistent_quick.pending()) persistent_quick.finish(false);
++        if (!retire_quick && !bus.save().dirty()) return SaveFlush::Clean;
++        const bool guarded = persistent_quick.enabled();
++        auto fail_guarded = [&]() {
++            persistent_quick.finish(false);
++            return SaveFlush::Failed;
++        };
++        auto verified_current_file = [&]() {
++            if (external_save_conflict) return false;
++            std::error_code ec;
++            const auto status = std::filesystem::symlink_status(args.save_path, ec);
++            const bool absent = status.type() == std::filesystem::file_type::not_found &&
++                                (!ec || ec == std::errc::no_such_file_or_directory);
++            if (ec && !absent) return false;
++            std::vector<std::uint8_t> existing;
++            if (!absent && std::filesystem::is_regular_file(status) &&
++                !read_file(args.save_path, &existing, &err)) return false;
++            if ((absent && !last_sram_on_disk) ||
++                (!absent && std::filesystem::is_regular_file(status) &&
++                 last_sram_on_disk && existing == *last_sram_on_disk)) {
++                return !retire_quick || persistent_quick.matches_disk(existing);
++            }
++            external_save_conflict = true;
++            return false;
++        };
++        if (guarded && !verified_current_file()) {
++            std::fprintf(stderr, "[gbarecomp:runtime] Save file could not be verified. Previous save left in place.\n");
++            return fail_guarded();
++        }
+         // Atomic write: write a sibling temp file, then rename it over the
+         // target. A crash / kill mid-write can then only ever lose the temp
+         // file — the real save file is either the previous complete state or
+@@ -2249,22 +2300,61 @@
+                     std::fprintf(stderr, "[gbarecomp:runtime] save not written: "
+                                  "could not back up %s before shrinking it (%s)\n",
+                                  args.save_path.c_str(), size_ec.message().c_str());
++                    if (retire_quick) persistent_quick.finish(false);
+                     return SaveFlush::Failed;
+                 }
+             }
+         }
+-        const std::string tmp = args.save_path + ".tmp";
++        std::string tmp = args.save_path + ".tmp";
++        if (guarded) {
++#if !defined(GBARECOMP_WEB_HOST)
++# if defined(_WIN32)
++            const auto pid = ::_getpid();
++# else
++            const auto pid = ::getpid();
++# endif
++            tmp = args.save_path + "." + std::to_string(pid) + ".tmp";
++#endif
++            std::error_code ec;
++            const auto status = std::filesystem::symlink_status(tmp, ec);
++            if (status.type() != std::filesystem::file_type::not_found &&
++                (!std::filesystem::is_regular_file(status) || ec)) {
++                return fail_guarded();
++            }
++        }
+         if (!write_file(tmp, save_bytes, &err)) {
++            if (retire_quick) persistent_quick.finish(false);
+             std::fprintf(stderr, "[gbarecomp:runtime] %s\n", err.c_str());
+             return SaveFlush::Failed;
+         }
+         std::string replace_err;
+-        if (!gbarecomp::debug::replace_file_preserving(tmp, args.save_path,
+-                                                       &replace_err)) {
++        if (guarded) {
++            // Never park the existing save or fall back to an unchecked
++            // write, including when a failed shrine save is retried later.
++            std::vector<std::uint8_t> check;
++            if (!read_file(tmp, &check, &err) || check != save_bytes ||
++                !verified_current_file()) {
++                std::fprintf(stderr, "[gbarecomp:runtime] Save changed or could not be verified. Previous save left in place.\n");
++                return fail_guarded();
++            }
++            std::error_code ec;
++            std::filesystem::rename(tmp, args.save_path, ec);
++            if (ec) {
++                std::fprintf(stderr, "[gbarecomp:runtime] Save could not be replaced: %s\n",
++                             ec.message().c_str());
++                return fail_guarded();
++            }
++            if (retire_quick) {
++                bus.save().load_sram_bytes(save_bytes.data(), save_bytes.size());
++                persistent_quick.finish(true);
++            }
++        } else if (!gbarecomp::debug::replace_file_preserving(tmp, args.save_path,
++                                                              &replace_err)) {
+             std::fprintf(stderr, "[gbarecomp:runtime] save %s\n",
+                          replace_err.c_str());
+             return SaveFlush::Failed;
+         }
++        if (persistent_quick.enabled()) last_sram_on_disk = save_bytes;
+         bus.save().clear_dirty();
+         if (!args.quiet) {
+             std::printf("save_flushed path=\"%s\" size=%zu\n",
+@@ -4348,7 +4438,7 @@
+     };
+     auto maybe_flush_battery = [&](uint64_t frame) {
+         if (autosave_on && frame >= next_autosave_frame) autosave_now(frame);
+-        if (!bus.save().dirty()) {
++        if (!bus.save().dirty() && !persistent_quick.pending()) {
+             save_pending = false;
+             return;
+         }

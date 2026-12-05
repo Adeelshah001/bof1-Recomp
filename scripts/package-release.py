@@ -29,6 +29,7 @@ PATCHES += ("bof1r-menu-presentation",)
 PATCHES += ("bof1r-menu-fullscreen",)
 PATCHES += ("bof1r-controls-alt",)
 PATCHES += ("bof1r-menu-resolution",)
+PATCHES += ("bof1r-persistent-quick-save",)
 PATCHES += ("bof1r-display-filter",)
 WIN_TOOLS = (
     ("mstan/gbarecomp/v0.4.1/gbarecomp-cli-windows-x86_64.zip",

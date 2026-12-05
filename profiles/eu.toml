@@ -1319,3 +1319,19 @@ note = "native Save modal input."
 addr = 0x080BB488
 mode = "thumb"
 note = "native Quick Save serializer callback."
+
+[[mod_function_hook]]
+addr = 0x0807948C
+mode = "thumb"
+
+[[mod_function_hook]]
+addr = 0x0807982C
+mode = "thumb"
+
+[[mod_function_hook]]
+addr = 0x080795D4
+mode = "thumb"
+
+[[mod_function_hook]]
+addr = 0x080BC91C
+mode = "thumb"
