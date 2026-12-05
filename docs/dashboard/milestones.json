@@ -98,10 +98,10 @@
       "version": null
     },
     {
-      "detail": "Controls-only slice merged in [PR #60](https://github.com/Adeelshah001/bof1-Recomp/pull/60), not released. Both binding slots and Clear use mapped device captions. Linux verified both Switch label modes and guest input preservation; platform checks passed. Astra B verified the USA title's blinking PRESS START and remapped keyboard/controller input on a genuine clean boot. A title-only adapter is being investigated: it must match the displayed sprite's blink in native and widescreen views and preserve the original as fallback; no visual change yet. Gameplay and Rare prompts are unchanged; the Rare checkpoint is still missing.",
+      "detail": "Controls-only slice is on main in [PR #60](https://github.com/Adeelshah001/bof1-Recomp/pull/60), not released. The USA title's blinking PRESS START and remapped Start input were verified from clean Linux boots. A separate diagnostic isolated exactly the three displayed prompt sprites in both CPU render widths without changing outside pixels; file-select stayed untouched. Existing rendering hooks cannot safely replace that text across all backends. Title implementation is held pending a renderer-scope decision; no title changes were merged. Rare and other game prompts are unchanged; a verified Rare checkpoint is still missing.",
       "id": "5.4",
       "progress": 50,
-      "status": "active",
+      "status": "blocked",
       "title": "In-game prompts: keyboard and controller button labels",
       "version": null
     },
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T11:53:41.336Z"
+  "updatedAt": "2026-12-05T11:59:30.130Z"
 }
