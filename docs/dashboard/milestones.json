@@ -226,7 +226,7 @@
     },
     {
       "title": "Whole-game performance pass",
-      "detail": "The first local slice limits widescreen scratch initialization to visible columns. Paired Linux 288px medians improved 3.13→2.80 ms roaming and 2.75→2.53 ms in battle. All 1,312 matched frames and 88 compositor cases stayed identical. Local candidate awaits #27 and shared patch registry integration; native Windows/macOS gameplay not verified. The whole performance task is not complete. Begin with repeated matched 240px/288px native Linux gameplay measurements on fixed overworld camera/streaming and settled battle routes; attribute costs before changing code. After the launcher rework: profile the runtime end to end on representative hardware; prioritize measured CPU, frame-time, audio and memory bottlenecks without sacrificing correctness.",
+      "detail": "[PR #61](https://github.com/Adeelshah001/bof1-Recomp/pull/61) at a289120 is in platform review for the first measured slice only. At 288px Linux, 1× and filters Off, row-scratch initialization saved 0.324 ms per frame during overworld streaming and 0.394 ms in settled battle. All 1,312 frame/state comparisons and 88 corpus cases matched exactly. The narrower PPU change preserves native and ordered paths. No native Windows/macOS gameplay claim; broader profiling remains open.",
       "progress": 90,
       "id": "13",
       "status": "active"
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T09:42:22.679Z"
+  "updatedAt": "2026-12-05T09:44:52.133Z"
 }
