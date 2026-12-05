@@ -19,7 +19,7 @@
      // dispatch. Observing only; nothing is installed when the ROM has no MP2K.
 --- /dev/null
 +++ b/src/runtime/bof1r_jp_grassland_palette.h
-@@ -0,0 +1,296 @@
+@@ -0,0 +1,300 @@
 +#pragma once
 +
 +#include "../gba/gba_bus.h"
@@ -89,6 +89,10 @@
 +    FieldGroup{6, "omni-jp-drogen-bedroom.palette", "406a8ac38f0dac769346b5fcc9711a840888318c",
 +        {Copy{0x0819FE40u, 0, 32}, Copy{0x0819FEA0u, 32, 64},
 +         Copy{0x0819FDC0u, 96, 64}, Copy{0x0819FE80u, 160, 32}, Copy{0x0819FE00u, 192, 32}}},
++    // The event-dependent overworld recipe shares part of this source, but
++    // uses a different copy tuple. Keep that native alternate untouched.
++    FieldGroup{0, "omni-jp-overworld-default.palette", "83a8806b2fa76ef2a258317c146ff54e1b217c56",
++        {Copy{0x0819F160u, 0, 192}}, 192},
 +    // The exterior keeps the original Japanese lighting; only its two base copies change.
 +    FieldGroup{1, "omni-jp-drogen-exterior.palette", "0e2298edf3bfa13afeecc218d04b81d9af758d50",
 +        {Copy{0x0819FBE0u, 0, 32}, Copy{0x0819F780u, 32, 192}}},
@@ -162,7 +166,7 @@
 +}
 +
 +inline int read(std::uint32_t address, std::uint32_t, std::uint32_t* out) {
-+    if (!live || !out || address < 0x0819F780u || address >= 0x081A5520u ||
++    if (!live || !out || address < 0x0819F160u || address >= 0x081A5520u ||
 +        !copy_pc(g_cpu.R[15])) return 0;
 +    const auto* bus = gbarecomp::active_bus();
 +    if (!bus) return 0;

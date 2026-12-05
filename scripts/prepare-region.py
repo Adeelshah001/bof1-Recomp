@@ -117,6 +117,11 @@ JP_SCENE_PALETTES = (
          'a7aa69214e2015dc3a65ae4e3e1cdf4a89356678b7ce67d495c7a542801737a1',
          '28e2df38ad87788c9a11bfe6817c9f93fb04125564ed359c1d108780a5e68182'),
     )),
+    ('omni-jp-overworld-default.palette', (
+        (0x1A0E7C, 0x19F160, 192,
+         '52d204d891e37e4ca147e023a3616af030dd4213e57449c61d8c4f00726b5cca',
+         '27d0876f382e6401c40081d6186eb0e8c744f1d67e1bea4560a6d454a37e3796'),
+    )),
     ('omni-jp-drogen-exterior.palette', (
         (0x1A18FC, 0x19FBE0, 32,
          'b2c2ba969495ef668ce1a92c054f250d316096aa2bb37b51d46fca5ef8d0dab0',
