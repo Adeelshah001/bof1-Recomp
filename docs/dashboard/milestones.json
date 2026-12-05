@@ -261,10 +261,10 @@
       "version": null
     },
     {
-      "detail": "Add a Fast Forward option to the Recomp Menu that cycles Off (1×) → 2× → 4× → Off (1×) and clearly displays the current mode. Use actual 1×, 2× and 4× gameplay speeds without changing existing binding or input settings. Verify the cycle and measured game speed, input responsiveness, frame pacing and audio behavior at each speed on Windows, Linux and macOS.",
+      "detail": "Add a Fast Forward option to the Recomp Menu that cycles Off (1×) → 2× → 4× → Off (1×) and clearly displays the current mode. Use actual 1×, 2× and 4× gameplay speeds without changing existing binding or input settings. Verify the cycle and measured game speed, input responsiveness, frame pacing and audio behavior at each speed on Windows, Linux and macOS. Codex (manual) claimed this task. Branch codex/task-22-fast-forward-cycle. Start with the existing speed and pacing path and a focused regression. Coordinate menu integration with Muse’s Quit Game PR #40 before touching shared menu surfaces.",
       "id": "22",
       "progress": 0,
-      "status": "planned",
+      "status": "active",
       "title": "Recomp Menu: Fast Forward cycle",
       "version": null
     },
@@ -278,5 +278,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-04T23:44:03.000Z"
+  "updatedAt": "2026-12-05T00:36:11.399Z"
 }
