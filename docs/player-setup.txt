@@ -36,6 +36,11 @@ stick direction. Your layout is saved and kept between launches; Reset
 defaults in the same list restores the original layout. The left stick
 also moves your character by default.
 
+Use Filter in the Recomp Menu to choose Off (sharp pixels), Scanlines, or
+Bilinear (smoother scaling). Scanlines need at least 2x output to leave each
+game pixel readable. The effect changes the game picture, not the Recomp
+Menu text, ROM palettes, or saves. Each ROM profile remembers its filter.
+
 The menu shows the running version and has a Check for Update option.
 That option does not quit the game. Stable installs check on launch,
 verify new packages, and use a side-by-side build when an update is ready.
