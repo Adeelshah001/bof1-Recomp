@@ -31,6 +31,7 @@ PATCHES += ("bof1r-controls-alt",)
 PATCHES += ("bof1r-menu-resolution",)
 PATCHES += ("bof1r-persistent-quick-save",)
 PATCHES += ("bof1r-display-filter",)
+PATCHES += ("bof1r-controls-labels",)
 WIN_TOOLS = (
     ("mstan/gbarecomp/v0.4.1/gbarecomp-cli-windows-x86_64.zip",
      "35e0d204026c5d3b13af77e5c02a869b9367f7865e9822c8f8233c6a45a23d9e"),

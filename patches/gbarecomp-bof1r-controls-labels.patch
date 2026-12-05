@@ -1,0 +1,121 @@
+diff --git a/src/runtime/bof1r_recomp_menu.h b/src/runtime/bof1r_recomp_menu.h
+index 4555ac0..3390e6d 100644
+--- a/src/runtime/bof1r_recomp_menu.h
++++ b/src/runtime/bof1r_recomp_menu.h
+@@ -111,2 +111,5 @@ struct Bof1rRecompMenu {
+
++    enum class PadFamily { generic, xbox_one, ps3, ps4, ps5, nintendo };
++    PadFamily pad_family = PadFamily::generic;
++    bool nintendo_positional_faces = false;
+     std::array<int, 10> bind_show{}, drawn_binds{};
+@@ -114,2 +117,33 @@ struct Bof1rRecompMenu {
+
++    void update_pad_family(SDL_GameController* pad) {
++        auto family = PadFamily::generic;
++        bool positional_faces = false;
++#if SDL_VERSION_ATLEAST(2, 0, 12)
++        if (pad) switch (SDL_GameControllerGetType(pad)) {
++            case SDL_CONTROLLER_TYPE_XBOXONE: family = PadFamily::xbox_one; break;
++            case SDL_CONTROLLER_TYPE_PS3: family = PadFamily::ps3; break;
++            case SDL_CONTROLLER_TYPE_PS4: family = PadFamily::ps4; break;
++#if SDL_VERSION_ATLEAST(2, 0, 14)
++            case SDL_CONTROLLER_TYPE_PS5: family = PadFamily::ps5; break;
++#endif
++#if SDL_VERSION_ATLEAST(2, 24, 0)
++            case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_PAIR:
++#endif
++            case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_PRO:
++                family = PadFamily::nintendo;
++                // The hint changes face button IDs, not the pad's other labels.
++                positional_faces = !SDL_GetHintBoolean(SDL_HINT_GAMECONTROLLER_USE_BUTTON_LABELS, SDL_TRUE);
++                break;
++            default: break;
++        }
++#else
++        (void)pad;
++#endif
++        if (pad_family != family || nintendo_positional_faces != positional_faces) {
++            pad_family = family;
++            nintendo_positional_faces = positional_faces;
++            drawn_state = -1;
++        }
++    }
++
+     // Host binding code -> ROM-glyph-safe name token (all caps/digits/spaces,
+@@ -119,10 +153,31 @@ struct Bof1rRecompMenu {
+     // localized `none` label.
+-    static const char* pad_binding_ascii(int binding) {
++    static constexpr const char* pad_binding_ascii(int binding, PadFamily family, bool positional_faces) {
+         if (binding <= 0) return nullptr;
++        const bool ps = family == PadFamily::ps3 || family == PadFamily::ps4 || family == PadFamily::ps5;
++        const bool nintendo = family == PadFamily::nintendo;
++        const bool rotate_faces = nintendo && positional_faces;
+         if (binding < 100) {
+-            static constexpr const char* buttons[] = {
+-                "A", "B", "X", "Y", "BACK", "GUIDE", "START", "L3", "R3",
+-                "LB", "RB", "UP", "DOWN", "LEFT", "RIGHT",
+-            };
+-            return binding - 1 < 15 ? buttons[binding - 1] : nullptr;
++            switch (binding - 1) {
++                case SDL_CONTROLLER_BUTTON_A: return ps ? "CROSS" : rotate_faces ? "B" : "A";
++                case SDL_CONTROLLER_BUTTON_B: return ps ? "CIRCLE" : rotate_faces ? "A" : "B";
++                case SDL_CONTROLLER_BUTTON_X: return ps ? "SQUARE" : rotate_faces ? "Y" : "X";
++                case SDL_CONTROLLER_BUTTON_Y: return ps ? "TRIANGLE" : rotate_faces ? "X" : "Y";
++                case SDL_CONTROLLER_BUTTON_BACK:
++                    return nintendo ? "MINUS" : family == PadFamily::ps5 ? "CREATE" :
++                        family == PadFamily::ps4 ? "SHARE" : ps ? "SELECT" :
++                        family == PadFamily::xbox_one ? "VIEW" : "BACK";
++                case SDL_CONTROLLER_BUTTON_START:
++                    return nintendo ? "PLUS" : ps && family != PadFamily::ps3 ? "OPTIONS" :
++                        family == PadFamily::xbox_one ? "MENU" : "START";
++                case SDL_CONTROLLER_BUTTON_LEFTSHOULDER: return ps ? "L1" : nintendo ? "L" : "LB";
++                case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: return ps ? "R1" : nintendo ? "R" : "RB";
++                case SDL_CONTROLLER_BUTTON_GUIDE: return "GUIDE";
++                case SDL_CONTROLLER_BUTTON_LEFTSTICK: return "L3";
++                case SDL_CONTROLLER_BUTTON_RIGHTSTICK: return "R3";
++                case SDL_CONTROLLER_BUTTON_DPAD_UP: return "UP";
++                case SDL_CONTROLLER_BUTTON_DPAD_DOWN: return "DOWN";
++                case SDL_CONTROLLER_BUTTON_DPAD_LEFT: return "LEFT";
++                case SDL_CONTROLLER_BUTTON_DPAD_RIGHT: return "RIGHT";
++                default: return nullptr;
++            }
+         }
+@@ -136,4 +191,4 @@ struct Bof1rRecompMenu {
+             case 3: return positive ? "RS DOWN" : "RS UP";
+-            case 4: return "LT";
+-            case 5: return "RT";
++            case SDL_CONTROLLER_AXIS_TRIGGERLEFT: return ps ? "L2" : nintendo ? "ZL" : "LT";
++            case SDL_CONTROLLER_AXIS_TRIGGERRIGHT: return ps ? "R2" : nintendo ? "ZR" : "RT";
+             default: return nullptr;
+@@ -324,3 +379,10 @@ struct Bof1rRecompMenu {
+                     }
+-                    right(104, controls_keyboard ? labels.clear_key : labels.clear_pad);
++                    if (controls_keyboard) right(104, labels.clear_key);
++                    else {
++                        const std::string_view button = pad_binding_ascii(
++                            SDL_CONTROLLER_BUTTON_Y + 1, pad_family, nintendo_positional_faces);
++                        auto hint = std::u32string(button.begin(), button.end());
++                        hint += labels.clear_pad.substr(1); // Replace the original Y, not the translation.
++                        right(104, hint);
++                    }
+                 }
+@@ -347,3 +409,4 @@ struct Bof1rRecompMenu {
+                             else right_ascii(y, name);
+-                        } else if (const char* name = pad_binding_ascii(bind_show[entry])) {
++                        } else if (const char* name = pad_binding_ascii(bind_show[entry], pad_family,
++                                                                        nintendo_positional_faces)) {
+                             right_ascii(y, name);
+@@ -465,2 +528,5 @@ static_assert([] {
+         }
++        if (!labels.clear_pad.starts_with(U"Y ") ||
++            labels.clear_pad.size() + std::string_view("TRIANGLE").size() - 1 > Menu::width / 8 - 2)
++            return false;
+         const auto toggle_size = std::max(labels.on.size(), labels.off.size());
+diff --git a/src/runtime/host_window.cpp b/src/runtime/host_window.cpp
+index 27dc10d..7c384fd 100644
+--- a/src/runtime/host_window.cpp
++++ b/src/runtime/host_window.cpp
+@@ -4105,2 +4105,3 @@ HostWindow::Events HostWindow::pump() {
+         auto& menu = b->bof_menu;
++        menu.update_pad_family(menu.controls_keyboard ? nullptr : b->controller);
+         menu.visible_aliases = 0;
