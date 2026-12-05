@@ -218,6 +218,7 @@ def main():
     build = work / "build with spaces"
     # Keep the regression target out of production CMake and the player ZIP.
     probe_source = ROOT / "tests/fixtures/compile-guest/audio-snapshot-padding.cpp"
+    fast_forward_probe = ROOT / "tests/fixtures/fast-forward-menu.cpp"
     probe_hook = work / "audio-snapshot-probe.cmake"
     probe_hook.write_text(
         'function(bof1r_audio_snapshot_probe)\n'
@@ -225,6 +226,9 @@ def main():
         '    target_compile_features(audio-snapshot-probe PRIVATE cxx_std_20)\n'
         '    target_include_directories(audio-snapshot-probe PRIVATE "${GBARECOMP_ROOT}/src/debug")\n'
         '    target_link_gbarecomp_runtime_stack(audio-snapshot-probe gbarecomp_game)\n'
+        f'    add_executable(fast-forward-probe EXCLUDE_FROM_ALL [==[{fast_forward_probe}]==])\n'
+        '    target_compile_features(fast-forward-probe PRIVATE cxx_std_20)\n'
+        '    target_link_gbarecomp_runtime_stack(fast-forward-probe gbarecomp_game)\n'
         'endfunction()\n'
         'cmake_language(DEFER CALL bof1r_audio_snapshot_probe)\n',
         encoding="utf-8",
@@ -279,8 +283,10 @@ def main():
             run(*config, f"-DBOF1R_OMNI_REGION={region}", f"-DBOF1R_COMPACT_GUEST_PYTHON={python}")
             log = build_report()
             if region == "usa" and not compact:
-                run("cmake", "--build", str(build), "--target", "audio-snapshot-probe", "--parallel", jobs)
+                run("cmake", "--build", str(build), "--target", "audio-snapshot-probe",
+                    "fast-forward-probe", "--parallel", jobs)
                 run(str(build / "audio-snapshot-probe"))
+                subprocess.run((str(build / "fast-forward-probe"),), env=env, check=True)
             if region == "usa" and compact:
                 require_compact(log)
             if not compact and "BOF1R_COMPACT_OK" in log:
