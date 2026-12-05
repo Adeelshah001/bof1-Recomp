@@ -644,7 +644,42 @@ void verify_enemy_startup() {
     }
 }
 
+void verify_gobi_threshold() {
+    constexpr unsigned table = 0x0814EE14u;
+    constexpr std::array stock{10u, 14u, 16u, 17u}, improved{10u, 23u, 26u, 30u};
+    for (unsigned row = 0; row < 4; ++row) for (unsigned pc : {0x080633E6u, 0x080634B0u, 0x08081766u}) {
+        constexpr unsigned unchanged = 0xDEADBEEFu;
+        const unsigned address = table + 12u * row + 9u;
+        ArmCpuState cpu{};
+        cpu.cpsr = 0x3Fu;
+        cpu.R[0] = cpu.R[1] = address;
+        cpu.R[2] = 3u - row;
+        cpu.R[5] = cpu.R[6] = 12u * row;
+        cpu.R[7] = row + 1u;
+        cpu.R[9] = table;
+        auto check = [&](unsigned at, unsigned addr, unsigned width, unsigned value, bool expected) {
+            unsigned out = unchanged;
+            assert(read_gobi_threshold(cpu, at, addr, width, value, out) == expected);
+            assert(out == (expected ? improved[row] : unchanged));
+        };
+        check(pc, address, 1, stock[row], row != 0u);
+        check(pc, address, 1, stock[row] + 1u, false);
+        check(pc, address, 2, stock[row], false);
+        check(pc, address, 4, stock[row], false);
+        check(pc + 2, address, 1, stock[row], false);
+        for (unsigned other : {address - 1u, address + 1u, address + 12u, address + 0x02000000u})
+            check(pc, other, 1, stock[row], false);
+        cpu.cpsr = 0x1Fu;
+        check(pc, address, 1, stock[row], false);
+        cpu.cpsr = 0x3Fu;
+        auto& owner = cpu.R[pc == 0x08081766u ? 2 : pc == 0x080633E6u ? 5 : 6];
+        ++owner;
+        check(pc, address, 1, stock[row], false);
+    }
+}
+
 int main() {
+    verify_gobi_threshold();
     verify_enemy_startup();
     verify_animated_battle_cycle();
     verify_static_battle();
