@@ -253,7 +253,7 @@
       "status": "complete"
     },
     {
-      "detail": "[PR #58](https://github.com/Adeelshah001/bof1-Recomp/pull/58) at 6421bd6 is in platform review. Original in-game Save and fresh playable cold resumes passed on USA/EU/JP Linux, keeping every save byte. A proven first USA shrine save supersedes the earlier checkpoint; failed writes preserve it. The original menu availability, native Yes/No and three permanent slots stay unchanged. #57 already fixed regional save-menu stalls. Separate later-visit USA shrine lock reproduced in stock retail and Improved for one exact checkpoint; not addressed. Native Windows/macOS gameplay not tested.",
+      "detail": "[PR #58](https://github.com/Adeelshah001/bof1-Recomp/pull/58) at fff9d902 is in platform review. Real Linux USA/EU/JP passed original menu Save and playable cold Continue; USA first shrine and disk-failure cases passed. The new head adds only a native Windows gate for replacing an existing save and preserving all bytes if it is locked, using the exact shipped compiler. Wait for that result and exact platform CI. The original menu, three ordinary slots and native Yes/No remain. Separate stock USA later-visit shrine lock reproduced for one checkpoint; no workaround.",
       "id": "17",
       "progress": 90,
       "status": "active",
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T06:03:09.514Z"
+  "updatedAt": "2026-12-05T06:04:23.283Z"
 }
