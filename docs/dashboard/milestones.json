@@ -293,10 +293,10 @@
       "version": null
     },
     {
-      "detail": "Codex owns the preserved 5c897bc5 Fast Forward checkpoint. Against current main, both launcher patch lists and the vendor menu header conflict. Start a new narrow Fast Forward PR from current main after Controls label integration; do not include the already-merged Quit change or old release notes. Preserve action ID 1, give the multiplier its own display cache instead of using bits 34/36 now occupied by Fullscreen and Controls, and update the layout fixture. Target Off (1×) → 2× → 4×; real speed, pacing, input and audio still need verification. Do not merge the old branch as-is.",
+      "detail": "Released to Unassigned on Dec 5. The tested 5c897bc5 checkpoint remains on codex/task-22-fast-forward-cycle for reference. Against current main, both launcher patch lists and the vendor menu header conflict. Start a new narrow Fast Forward PR from current main after Controls label integration; do not include the already-merged Quit change or old release notes. Preserve action ID 1, give the multiplier its own display cache instead of using bits 34/36 now occupied by Fullscreen and Controls, and update the layout fixture. Target Off (1×) → 2× → 4×; real speed, pacing, input and audio still need verification. Do not merge the old branch as-is.",
       "id": "22",
       "progress": 90,
-      "status": "active",
+      "status": "planned",
       "title": "Recomp Menu: Fast Forward cycle",
       "version": null
     },
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T13:47:07.754Z"
+  "updatedAt": "2026-12-05T13:57:08.853Z"
 }
