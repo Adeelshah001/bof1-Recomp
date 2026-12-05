@@ -226,7 +226,7 @@
     },
     {
       "title": "Whole-game performance pass",
-      "detail": "[PR #61](https://github.com/Adeelshah001/bof1-Recomp/pull/61) at a289120 is in platform review for the first measured slice only. At 288px Linux, 1× and filters Off, row-scratch initialization saved 0.324 ms per frame during overworld streaming and 0.394 ms in settled battle. All 1,312 frame/state comparisons and 88 corpus cases matched exactly. The narrower PPU change preserves native and ordered paths. No native Windows/macOS gameplay claim; broader profiling remains open.",
+      "detail": "[PR #61](https://github.com/Adeelshah001/bof1-Recomp/pull/61), exact a289120: first measured widescreen optimization slice is Ready for merge. Linux 288px, 1× and filters Off: 0.324 ms per frame saved during overworld streaming, 0.394 ms in settled battle; 1,312 frame/state comparisons and 88 corpus cases matched exactly. All platform checks and Windows benchmark passed, and exact-head code review found no issues. Native Windows/macOS gameplay is not claimed; broader profiling stays open.",
       "progress": 90,
       "id": "13",
       "status": "active"
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T09:44:52.133Z"
+  "updatedAt": "2026-12-05T10:51:28.140Z"
 }
