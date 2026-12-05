@@ -506,7 +506,53 @@ void verify_dragon() {
     cpu.R[13]=0x03007FFCu; check(bank+190,false);
 }
 
+void verify_static_battle() {
+    std::vector<std::uint8_t> rom(battle_cycles+206); BattlePalette colors{};
+    constexpr auto src=secondary_base+battle_first+32u, dst=0x02020E20u+32u;
+    // A two-command recipe at row 6, shared by an authenticated ordinary scene
+    // and the script's intentional selector-102 alias.
+    rom[battle_stream+6]=0x81; rom[battle_stream+7]=0x60; rom[battle_stream+8]=0x10;
+    rom[battle_stream+9]=2; rom[battle_stream+10]=0x80; rom[battle_stream+11]=0x10;
+    for (unsigned i=0; i<colors.size(); ++i) colors[i]=static_cast<std::uint8_t>(i+9);
+    for (bool hle : {false,true}) for (unsigned scene : {11u,102u}) {
+        ArmCpuState cpu{}; std::array<std::uint8_t,0x8000> iw{};
+        cpu.cpsr=hle?0x3Fu:0x1Fu; cpu.R[15]=hle?0x080A0032u:0x2DCu; cpu.R[13]=0x03007000u;
+        auto slot=[&](unsigned off,std::uint32_t v) {
+            for(unsigned i=0;i<4;++i) iw[0x7000+off+i]=static_cast<std::uint8_t>(v>>(8*i));
+        };
+        auto reg=[&](unsigned n,std::uint32_t v) {if(hle) cpu.R[n]=v; else slot(4*(n-3),v);};
+        auto set_scene=[&](unsigned id) {
+            iw[0x24AB]=iw[0x487E]=static_cast<std::uint8_t>(id);
+            if(id<103) {rom[battle_table+id*2]=6;rom[battle_cycles+id*2]=rom[battle_cycles+id*2+1]=0xFF;}
+        };
+        auto check=[&](std::uint32_t a,bool yes) {
+            std::uint32_t out=0xDEADBEEFu;
+            assert(read_battle(colors,cpu,a,iw.data(),rom.data(),rom.size(),out)==yes);
+            assert(out==(yes?word(colors.data()+(a-secondary_base-battle_first)):0xDEADBEEFu));
+        };
+        set_scene(scene);reg(3,src);reg(4,64);reg(5,2);reg(6,12);reg(7,0x60);
+        reg(8,0x02020DC0u);reg(9,0x08000000u+battle_stream);reg(10,32);
+        cpu.R[2]=16;cpu.R[14]=0x08028D7Fu;slot(36,16);slot(40,0x08028D7Fu);
+        slot(hle?44:88,0x080285ABu);
+        for(unsigned i=0;i<64;i+=4) {
+            const auto block=hle?0u:i&~31u;cpu.R[0]=src+block;cpu.R[1]=dst+block;check(src+i,true);
+        }
+        cpu.R[0]=src;cpu.R[1]=dst;
+        for(unsigned id : {0u,2u,6u,89u,103u,255u}) {set_scene(id);check(src,false);}
+        set_scene(scene);iw[0x487E]^=1;check(src,false);iw[0x487E]^=1;
+        rom[battle_cycles+2*scene+1]=0;check(src,false);rom[battle_cycles+2*scene+1]=0xFF;
+        rom[battle_table+2*scene]=9;check(src,false);rom[battle_table+2*scene]=6;
+        rom[battle_stream+6]=1;check(src,false);rom[battle_stream+6]=0x81;
+        reg(9,0x08000000u+primary_stream);check(src,false);reg(9,0x08000000u+battle_stream);
+        slot(hle?44:88,0x08028773u);check(src,false);slot(hle?44:88,0x080285ABu);
+        reg(7,0x20);check(src,false);reg(7,0x60);check(src,true);
+        std::uint32_t out=19;
+        assert(!read_battle(colors,cpu,src,iw.data(),rom.data(),rom.size()-1,out) && out==19);
+    }
+}
+
 int main() {
+    verify_static_battle();
     verify_dragon();
     verify_primary();
     verify_secondary_event();
