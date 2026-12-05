@@ -1,0 +1,132 @@
+--- a/src/runtime/bof1r_recomp_menu.h
++++ b/src/runtime/bof1r_recomp_menu.h
+@@ -107,6 +107,12 @@
+     SDL_Texture* panel = nullptr;
+     SDL_Texture* foreground = nullptr;
+-    bool open = false, l2 = false, fast = false, focused = true, blocked_rewind = false,
++    bool open = false, l2 = false, focused = true, blocked_rewind = false,
+          blocked_fast_forward = false;
++    int fast_forward_multiplier = 1;
++    static constexpr Label fast_forward_2x = U"2X", fast_forward_4x = U"4X";
++    static constexpr int next_fast_forward_multiplier(int multiplier, bool backwards) {
++        if (backwards) return multiplier == 1 ? 4 : multiplier / 2;
++        return multiplier == 4 ? 1 : multiplier * 2;
++    }
+     std::uint16_t blocked_keys = 0;
+     int row = 0, main_scroll = 0;
+@@ -120,5 +126,5 @@
+     unsigned alias_mask = 0, visible_aliases = 0;
+     bool can_display_options = false;
+-    std::array<int, 4> drawn_display{-1, -1, -1, -1};
++    std::array<int, 5> drawn_display{-1, -1, -1, -1, -1};
+
+     enum class PadFamily { generic, xbox_one, ps3, ps4, ps5, nintendo };
+@@ -278,5 +284,5 @@
+         if (!ensure_texture(panel) || !ensure_texture(foreground)) return;
+         const auto& art = assets[region];
+-        const std::int64_t state = (int(wide) << 3) | (int(fast) << 4) |
++        const std::int64_t state = (int(wide) << 3) |
+                                   (language << 5) | (pending_language << 8) | (int(language_page) << 11) |
+                                   (int(controls_page) << 12) | (controls_row << 13) |
+@@ -290,5 +296,6 @@
+                                   (std::int64_t{alias_mask} << 38) |
+                                   (std::int64_t{controls_page ? visible_aliases : 0} << 48);
+-        const std::array display_state{row, selected_scale, effective_scale, static_cast<int>(display_filter)};
++        const std::array display_state{row, selected_scale, effective_scale,
++                                       static_cast<int>(display_filter), fast_forward_multiplier};
+         if (drawn_state != state || drawn_display != display_state ||
+             (controls_page && drawn_binds != bind_show)) {
+@@ -475,5 +482,7 @@
+                 }
+                 const std::array values{region == 0 ? (wide ? labels.on : labels.off) : Label{},
+-                    fast ? labels.on : labels.off, labels.languages[language - 1],
++                    fast_forward_multiplier == 1 ? labels.off :
++                    fast_forward_multiplier == 2 ? fast_forward_2x : fast_forward_4x,
++                    labels.languages[language - 1],
+                     Label{}, Label{}, Label{}, fullscreen_is_on ? labels.on : labels.off,
+                     selected_scale ? Label{scale} : labels.scale_auto,
+@@ -546,4 +555,15 @@
+ static_assert([] {
+     using Menu = Bof1rRecompMenu;
++    for (bool backwards : {false, true}) {
++        int speed = Menu::next_fast_forward_multiplier(1, backwards);
++        if (speed != (backwards ? 4 : 2)) return false;
++        speed = Menu::next_fast_forward_multiplier(speed, backwards);
++        if (speed != (backwards ? 2 : 4) || Menu::next_fast_forward_multiplier(speed, backwards) != 1)
++            return false;
++    }
++    for (auto label : {Menu::fast_forward_2x, Menu::fast_forward_4x})
++        for (int region = 0; region < 3; ++region)
++            for (auto c : label)
++                if (Menu::glyph_index(c, region) < 0) return false;
+     for (int locale = 0; locale < 4; ++locale) {
+         const auto& labels = Menu::copy[locale];
+@@ -569,5 +589,7 @@
+             return false;
+         const auto toggle_size = std::max(labels.on.size(), labels.off.size());
+-        if (labels.faster.size() + toggle_size > 17 || labels.fullscreen.size() + toggle_size > 17 ||
++        const auto speed_width = std::max({labels.off.size(), Menu::fast_forward_2x.size(),
++                                           Menu::fast_forward_4x.size()});
++        if (labels.faster.size() + speed_width > 17 || labels.fullscreen.size() + toggle_size > 17 ||
+             labels.resolution.size() + std::max<std::size_t>(7, labels.scale_auto.size()) > 17 ||
+             labels.filter.size() + std::max({labels.off.size(), labels.scanlines.size(), labels.bilinear.size()}) > 17 ||
+--- a/src/runtime/host_window.cpp
++++ b/src/runtime/host_window.cpp
+@@ -3685,6 +3685,6 @@
+     return open_ && impl_ && static_cast<const Backend*>(impl_)->bof_menu.open;
+ }
+-bool HostWindow::bof1r_menu_fast_forward() const {
+-    return open_ && impl_ && static_cast<const Backend*>(impl_)->bof_menu.fast;
++int HostWindow::bof1r_menu_fast_forward_multiplier() const {
++    return open_ && impl_ ? static_cast<const Backend*>(impl_)->bof_menu.fast_forward_multiplier : 1;
+ }
+ int HostWindow::bof1r_pad_bind(int bit) const {
+@@ -4014,10 +4014,14 @@
+                         }
+                         if (accept || left || right) {
+-                            const bool current = menu.row ? menu.fast : b->expanded_view != ev.toggle_widescreen;
+-                            const bool next = accept ? !current : right;
+-                            if (current != next) {
+-                                if (!menu.row) ev.toggle_widescreen = !ev.toggle_widescreen;
+-                                else menu.fast = next;
++                            if (menu.row == 1) {
++                                menu.fast_forward_multiplier = Bof1rRecompMenu::next_fast_forward_multiplier(
++                                    menu.fast_forward_multiplier, left);
+                                 play_bof1r_menu_cue(b, 1);
++                            } else {
++                                const bool current = b->expanded_view != ev.toggle_widescreen;
++                                if (current != (accept ? !current : right)) {
++                                    ev.toggle_widescreen = !ev.toggle_widescreen;
++                                    play_bof1r_menu_cue(b, 1);
++                                }
+                             }
+                         }
+@@ -4494,5 +4498,5 @@
+ void HostWindow::set_bof1r_language(int) {}
+ bool HostWindow::bof1r_menu_open() const { return false; }
+-bool HostWindow::bof1r_menu_fast_forward() const { return false; }
++int HostWindow::bof1r_menu_fast_forward_multiplier() const { return 1; }
+ int HostWindow::bof1r_pad_bind(int /*bit*/) const { return 0; }
+ void HostWindow::bof1r_set_pad_bind(int /*bit*/, int /*binding*/) {}
+--- a/src/runtime/host_window.h
++++ b/src/runtime/host_window.h
+@@ -263,5 +263,5 @@
+     void set_bof1r_language(int language);
+     bool bof1r_menu_open() const;
+-    bool bof1r_menu_fast_forward() const;
++    int bof1r_menu_fast_forward_multiplier() const;
+     // Guest gamepad remapping (keybinds.ini [pad1], assist encoding;
+     // bit = GBA KEYINPUT bit 0..9). bof1r_pad_bind returns 0 when
+--- a/src/runtime/runtime.cpp
++++ b/src/runtime/runtime.cpp
+@@ -4314,6 +4314,8 @@
+             win.fast_forward_multiplier(), 2, 10);
+ #endif
+-        fast_forward_active = win.bof1r_menu_fast_forward() ||
+-                              (assist_tools_enabled() && (ev.fast_forward || fast_forward_latched));
++        const int menu_multiplier = win.bof1r_menu_fast_forward_multiplier();
++        fast_forward_multiplier = assist_tools_enabled() && (ev.fast_forward || fast_forward_latched)
++            ? std::max(menu_multiplier, fast_forward_multiplier) : menu_multiplier;
++        fast_forward_active = fast_forward_multiplier > 1;
+         if (widescreen_toggle_enabled && ev.toggle_widescreen)
+             widescreen_toggle_pending = !widescreen_toggle_pending;
