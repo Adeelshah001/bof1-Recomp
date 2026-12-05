@@ -233,7 +233,7 @@
     },
     {
       "title": "Edge rendering across the game",
-      "detail": "New v0.4.7 Windows field-edge report tracked in #14.1. Reconfirmed existing renderer regression (11/24 pre-fix, 24/24 current) and three representative Linux routes with identical pixels and state. That is non-regression evidence, not reproduction of the historical Windows third-bed/Camlon cases; those remain pending. No additional patch warranted from this check. PR #39 merged to main (97c77d6; shipped in v0.4.7) and rejects old ring-owner tiles in every widescreen field fallback (11/24 before, 24/24 after), including reflected sources. Windows Omni and three package checks, native Linux, Intel Mac and Apple Silicon passed. Live gameplay verification remains open. PR #22’s scoped USA field-renderer fix by Muse is merged to main (b2173c1; exact head 67a1cf74, 8/8 checks passed), shipped in v0.4.7: tracker and VRAM shadow reset on snapshot epoch changes, field exit/return and in-field MAP_ID changes; same-screenbase small-scroll returns verified in harness (30/30) and before/after rig captures (two verified restorations of genuine art, centres 0 px). Historical QA comparison: Camlon Castle 1F North Hall with the field frontier enabled loses genuine left staircase pixels and paints a false stone wall into the right room-boundary void. Keep broad edge QA open. Once a stable release contains the merge, retest North Hall and both burning-house interiors on real Windows; compare exact matches with v0.4.6 where possible. In 12 matched Linux captures of Drogen, the downstairs false right border was removed; the gameplay center and 4:3 control stayed unchanged. The exact third-bed case did not recur. The Camlon scout reached the northwest corridor, not North Hall; a disposable compatible USA Improved 2.2 save near the lion fountain would unblock replay. Native Windows component checks covered the same renderer, not combined gameplay. See Edge rendering retest on the board for exact Camlon/Drogen cases, window controls and transition evidence. v0.4.6 is baseline only; Windows first after publication.",
+      "detail": "Engine-level requirement: Widescreen On must render the wider field viewport from valid scene data, not stretch the 4:3 image or hide the edges with mirrored or stale tiles. Preserve legitimate blank map boundaries and unchanged 4:3 rendering. Verify scrolling and scene transitions; use the Ally case in #14.1 as a regression check. New v0.4.7 Windows field-edge report tracked in #14.1. Reconfirmed existing renderer regression (11/24 pre-fix, 24/24 current) and three representative Linux routes with identical pixels and state. That is non-regression evidence, not reproduction of the historical Windows third-bed/Camlon cases; those remain pending. No additional patch warranted from this check. PR #39 merged to main (97c77d6; shipped in v0.4.7) and rejects old ring-owner tiles in every widescreen field fallback (11/24 before, 24/24 after), including reflected sources. Windows Omni and three package checks, native Linux, Intel Mac and Apple Silicon passed. Live gameplay verification remains open. PR #22’s scoped USA field-renderer fix by Muse is merged to main (b2173c1; exact head 67a1cf74, 8/8 checks passed), shipped in v0.4.7: tracker and VRAM shadow reset on snapshot epoch changes, field exit/return and in-field MAP_ID changes; same-screenbase small-scroll returns verified in harness (30/30) and before/after rig captures (two verified restorations of genuine art, centres 0 px). Historical QA comparison: Camlon Castle 1F North Hall with the field frontier enabled loses genuine left staircase pixels and paints a false stone wall into the right room-boundary void. Keep broad edge QA open. Once a stable release contains the merge, retest North Hall and both burning-house interiors on real Windows; compare exact matches with v0.4.6 where possible. In 12 matched Linux captures of Drogen, the downstairs false right border was removed; the gameplay center and 4:3 control stayed unchanged. The exact third-bed case did not recur. The Camlon scout reached the northwest corridor, not North Hall; a disposable compatible USA Improved 2.2 save near the lion fountain would unblock replay. Native Windows component checks covered the same renderer, not combined gameplay. See Edge rendering retest on the board for exact Camlon/Drogen cases, window controls and transition evidence. v0.4.6 is baseline only; Windows first after publication.",
       "progress": 0,
       "id": "14",
       "status": "active"
@@ -260,12 +260,19 @@
       "status": "complete"
     },
     {
-      "detail": "Merged to main in [PR #58](https://github.com/Adeelshah001/bof1-Recomp/pull/58) (d2115e4), not released. Original in-game Save and repeat cold Continue worked in genuine USA/EU/JP Linux play. USA first same-adventure shrine supersession and failed-write retention passed; stock later-visit lock for one exact checkpoint remains separate. All platform checks and Windows benchmark passed, including native file replacement/lock safety. Native Windows/macOS gameplay not tested. The same original save availability and three ordinary slots remain.",
+      "detail": "Merged to main in [PR #58](https://github.com/Adeelshah001/bof1-Recomp/pull/58) (d2115e4), shipped in v0.4.7. Original in-game Save and repeat cold Continue worked in genuine USA/EU/JP Linux play. USA first same-adventure shrine supersession and failed-write retention passed; stock later-visit lock for one exact checkpoint remains separate. All platform checks and Windows benchmark passed, including native file replacement/lock safety. Native Windows/macOS gameplay not tested. The same original save availability and three ordinary slots remain. Title exit tracked in Task 17.1.",
       "id": "17",
       "progress": 100,
       "status": "complete",
       "title": "In-game menu: make Quick Save persistent",
-      "version": null
+      "version": "v0.4.7"
+    },
+    {
+      "title": "In-game Quick Save: save and stay in play",
+      "detail": "Save to the existing slot and resume at the same spot, without returning to title, wherever the original Quick Save was available. Loading does not consume the save; a later Dragon Shrine save can overwrite it. Do not enable saving in battles or cutscenes. Verify repeat loads and failed-write retention.",
+      "progress": 0,
+      "id": "17.1",
+      "status": "planned"
     },
     {
       "detail": "Merged to main in [PR #56](https://github.com/Adeelshah001/bof1-Recomp/pull/56) (4bb3101), not released. Real Linux Auto and 1×–10× output scaling, keyboard/controller, fullscreen, window restore and settings persistence passed with the merged dual bindings. All eight platform checks and Windows benchmark passed. This scales the output without changing native game resolution; Windows/macOS desktop playtesting remains unverified.",
@@ -292,12 +299,19 @@
       "version": null
     },
     {
-      "detail": "Merged to main in [PR #54](https://github.com/Adeelshah001/bof1-Recomp/pull/54) (77dfe2f), not released. Fullscreen toggles live and restores the previous window size and position in the native Linux SDL offscreen test; both keyboard and controller paths passed. All eight platform checks and Windows benchmark passed. Native desktop-window-manager, Windows and macOS gameplay not tested.",
+      "detail": "Merged to main in [PR #54](https://github.com/Adeelshah001/bof1-Recomp/pull/54) (77dfe2f), shipped in v0.4.7. Fullscreen toggles live and restores the previous window size and position in the native Linux SDL offscreen test; both keyboard and controller paths passed. All eight platform checks and Windows benchmark passed. Native desktop-window-manager, Windows and macOS gameplay not tested. Relaunch persistence tracked in Task 21.1.",
       "id": "21",
       "progress": 100,
       "status": "complete",
       "title": "Recomp Menu: fullscreen toggle",
-      "version": null
+      "version": "v0.4.7"
+    },
+    {
+      "title": "Fullscreen: remember the player's selection",
+      "detail": "Persist fullscreen On and Off and restore the last choice when reopening through the launcher. Restore the previous window size and position when returning to windowed. Test both settings after quitting and reopening; the preference is independent of ROM or save slot.",
+      "progress": 0,
+      "id": "21.1",
+      "status": "planned"
     },
     {
       "detail": "[PR #63](https://github.com/Adeelshah001/bof1-Recomp/pull/63) merged to main (f9e1034), shipped in v0.4.7. The Recomp Menu cycles Off/1× → 2× → 4× with keyboard or controller. Linux verified about 60/119/238 guest fps in the tested scene, pause/resume, normal audio recovery, and the legacy shortcut. Default audio remains audible and unchanged; optional direct audio still has the existing backlog. All platform jobs and the Windows benchmark passed; native Windows/macOS gameplay was not tested.",
@@ -346,8 +360,15 @@
       "status": "complete",
       "title": "Widescreen: keep battle-entry transitions wide",
       "version": null
+    },
+    {
+      "title": "In-game menu: remove the purple opening flash",
+      "detail": "Trace the brief purple frame when opening the original in-game menu. Fix the source without removing intended fades. Compare repeat menu opens with Widescreen On and Off. Separate from the battle-entry Widescreen fix.",
+      "progress": 0,
+      "id": "28",
+      "status": "planned"
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T15:09:53.268Z"
+  "updatedAt": "2026-12-05T15:26:31.529Z"
 }
