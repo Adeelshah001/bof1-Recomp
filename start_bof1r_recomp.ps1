@@ -423,7 +423,8 @@ foreach ($patchName in 'gbarecomp-stage2-overlay-76936bd.patch', 'gbarecomp-hidd
     'gbarecomp-bof1r-keyboard-remap.patch',
     'gbarecomp-bof1r-battle-entry-backdrop.patch',
     'gbarecomp-bof1r-menu-presentation.patch',
-    'gbarecomp-bof1r-menu-fullscreen.patch') {
+    'gbarecomp-bof1r-menu-fullscreen.patch',
+    'gbarecomp-bof1r-controls-alt.patch') {
     $frameworkPatch = Join-Path $root "patches/$patchName"
     # Probe with the error level downgraded just for this call: "not applied
     # yet" makes git exit nonzero, which must not kill the script.

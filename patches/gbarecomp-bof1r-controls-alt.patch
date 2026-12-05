@@ -1,0 +1,561 @@
+diff --git a/src/runtime/bof1r_recomp_menu.h b/src/runtime/bof1r_recomp_menu.h
+--- a/src/runtime/bof1r_recomp_menu.h
++++ b/src/runtime/bof1r_recomp_menu.h
+@@ -25,3 +25,4 @@
+         Label menu, wide, faster, language, preview, game_language, save, restart, update, on, off,
+-            controls, reset, press, none, quit, confirm_quit, yes, no, keyboard, controller, press_key, fullscreen;
++            controls, reset, press, none, quit, confirm_quit, yes, no, keyboard, controller, press_key, fullscreen,
++            share_binding, clear_key, clear_pad;
+         std::array<Label, 4> languages;
+@@ -33,2 +34,3 @@
+          U"Quit Game", U"Confirm to quit", U"Yes", U"No", U"Keyboard", U"Controller", U"Press a key", U"Fullscreen",
++         U"Share binding", U"DEL clears", U"Y clears",
+          {U"English", U"French", U"German", U"Japanese"}},
+@@ -38,2 +40,3 @@
+          U"Quitter le jeu", U"Valider quitter", U"Oui", U"Non", U"Clavier", U"Manette", U"Appuyez sur touche", U"Plein \u00e9cran",
++         U"Partager touche", U"SUPPR efface", U"Y efface",
+          {U"Anglais", U"Fran\u00e7ais", U"Allemand", U"Japonais"}},
+@@ -43,2 +46,3 @@
+          U"Spiel beenden", U"Zum Beenden OK", U"Ja", U"Nein", U"Tastatur", U"Controller", U"Taste dr\u00fccken", U"Vollbild",
++         U"Doppelt belegen", U"ENTF leert", U"Y leert",
+          {U"Englisch", U"Franz\u00f6sisch", U"Deutsch", U"Japanisch"}},
+@@ -49,2 +53,3 @@
+          U"\u306f\u3044", U"\u3044\u3044\u3048", U"\u30ad\u30fc\u30dc\u30fc\u30c9", U"\u30b3\u30f3\u30c8\u30ed\u30fc\u30e9", U"\u30ad\u30fc\u3092\u304a\u3057\u3066", U"\u305c\u3093\u304c\u3081\u3093",
++         U"いっしょにわりあて", U"DEL けす", U"Y けす",
+          {U"\u3048\u3044\u3054", U"\u30d5\u30e9\u30f3\u30b9\u3054", U"\u30c9\u30a4\u30c4\u3054", U"\u306b\u307b\u3093\u3054"}},
+@@ -101,3 +106,7 @@
+     int controls_row = 0, controls_scroll = 0, capture_bit = -1;
+-    bool controls_keyboard = true;
++    bool controls_keyboard = true, controls_alt = false;
++    int alias_target = 0, alias_candidate = 0;
++    bool alias_keyboard = true, alias_yes = false;
++    unsigned alias_mask = 0, visible_aliases = 0;
++
+     std::array<int, 10> bind_show{}, drawn_binds{};
+@@ -209,3 +218,7 @@
+                                   (std::int64_t{quit_row} << 33) |
+-                                  (std::int64_t{fullscreen_is_on} << 34);
++                                  (std::int64_t{fullscreen_is_on} << 34) |
++                                  (std::int64_t{controls_page && controls_alt} << 36) |
++                                  (std::int64_t{alias_mask != 0 && alias_yes} << 37) |
++                                  (std::int64_t{alias_mask} << 38) |
++                                  (std::int64_t{controls_page ? visible_aliases : 0} << 48);
+         if (drawn_state != state || (controls_page && drawn_binds != bind_show)) {
+@@ -253,4 +266,5 @@
+             for (int ix = 8; ix < width - 8; ix += 8) {
+-                tile(ix, highlight, art.cursor, art.objpal);
+-                tile(ix, highlight + 8, art.cursor + 4, art.objpal);
++                const int cursor_y = alias_mask ? (alias_yes ? 80 : 96) : highlight;
++                tile(ix, cursor_y, art.cursor, art.objpal);
++                tile(ix, cursor_y + 8, art.cursor + 4, art.objpal);
+             }
+@@ -297,4 +311,17 @@
+             } else if (controls_page) {
+-                centered(8, capture_bit >= 0 ? (controls_keyboard ? labels.press_key : labels.press) :
+-                         (controls_keyboard ? labels.keyboard : labels.controller));
++                if (alias_mask) {
++                    centered(8, labels.share_binding);
++                } else if (capture_bit >= 0) {
++                    centered(8, controls_keyboard ? labels.press_key : labels.press);
++                } else {
++                    centered(8, controls_keyboard ? labels.keyboard : labels.controller);
++                    text_ascii(width - 26, 8, controls_alt ? "2" : "1");
++                    for (int dx = 0; dx < 3; ++dx) {
++                        for (int dy = -dx; dy <= dx; ++dy) {
++                            pixels[(15 + dy) * width + width - 33 + dx] = 0xFFFFFFFFu;
++                            pixels[(15 + dy) * width + width - 9 - dx] = 0xFFFFFFFFu;
++                        }
++                    }
++                    right(104, controls_keyboard ? labels.clear_key : labels.clear_pad);
++                }
+                 // GBA button labels in bit order 0..9, then the reset row.
+@@ -305,3 +332,3 @@
+                     const int entry = controls_scroll + i;
+-                    if (entry > 10) break;
++                    if (entry > 10 || alias_mask) break;
+                     const int y = 24 + i * 16;
+@@ -309,2 +336,9 @@
+                         text_ascii(8, y, button_labels[entry]);
++                        if (visible_aliases & (1u << entry)) {
++                            // A small plus marks actions sharing the displayed input.
++                            for (int d = -2; d <= 2; ++d) {
++                                pixels[(y + 7) * width + 61 + d] = 0xFFFFFFFFu;
++                                pixels[(y + 7 + d) * width + 61] = 0xFFFFFFFFu;
++                            }
++                        }
+                         if (controls_keyboard) {
+@@ -315,2 +349,4 @@
+                             right_ascii(y, name);
++                        } else if (bind_show[entry] > 0 && bind_show[entry] <= SDL_CONTROLLER_BUTTON_MAX) {
++                            right_ascii(y, "BUTTON " + std::to_string(bind_show[entry]));
+                         } else {
+@@ -321,2 +357,15 @@
+                     }
++                }
++                if (alias_mask) {
++                    int tx = 8, ty = 24;
++                    for (int bit = 0; bit < 10; ++bit) {
++                        if (!(alias_mask & (1u << bit))) continue;
++                        const std::string_view name = button_labels[bit];
++                        const int size = static_cast<int>(name.size()) * 8;
++                        if (tx + size > width - 8) { tx = 8; ty += 16; }
++                        text_ascii(tx, ty, name);
++                        tx += size + 8;
++                    }
++                    text(8, 80, labels.yes);
++                    text(8, 96, labels.no);
+                 }
+@@ -342,3 +391,3 @@
+             }
+-            if (!language_page && !quit_page) {
++            if (!language_page && !quit_page && !alias_mask) {
+                 auto arrow = [&](int y, bool up) {
+@@ -405,3 +454,4 @@
+             labels.reset, labels.press, labels.none, labels.quit, labels.confirm_quit,
+-            labels.yes, labels.no, labels.keyboard, labels.controller, labels.press_key, labels.fullscreen, labels.languages[0],
++            labels.yes, labels.no, labels.keyboard, labels.controller, labels.press_key, labels.fullscreen,
++            labels.share_binding, labels.clear_key, labels.clear_pad, labels.languages[0],
+             labels.languages[1], labels.languages[2], labels.languages[3]};
+diff --git a/src/runtime/host_window.cpp b/src/runtime/host_window.cpp
+--- a/src/runtime/host_window.cpp
++++ b/src/runtime/host_window.cpp
+@@ -518,6 +518,7 @@
+     // GBA KEYINPUT bit (0..9) per bound SDL scancode; seeded from the
+     // built-in defaults, overridden by keybinds.ini [player1].
+     SDL_Scancode bind_sc[10] = {};      // indexed by GBA KEYINPUT bit
++    SDL_Scancode bind_alt_sc[10] = {};
+     HotkeyBind   hotkeys[HK_COUNT];     // [KeyMap] bindings
+     SDL_Scancode assist_key[2] = {
+         SDL_SCANCODE_1, SDL_SCANCODE_2
+@@ -531,6 +532,7 @@
+     // indexed by GBA KEYINPUT bit. Seeded from kDefaultPadBinds,
+     // overridden by keybinds.ini [pad1].
+     int          pad_bind[10] = {};
++    std::array<int, 10> pad_alt = {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
+     std::string  input_config_dir;      // dir given to load_input_config()
+     bool         controller_seen_input = false;  // deliberate input from the attached pad
+     std::array<int, SDL_CONTROLLER_AXIS_MAX> controller_axis_direction{};
+@@ -644,6 +646,7 @@
+     b->controller_id = -1;
+     b->controller_gyro = false;
+     b->bof_menu.controls_keyboard = true;
++    if (!b->bof_menu.alias_keyboard) b->bof_menu.alias_mask = 0;
+     seed_controller_axes(b);
+ }
+
+@@ -1287,9 +1290,18 @@
+     { "r", 8 }, { "l", 9 },
+ };
+
+-// Preserve other sections and never truncate the player's live file.
++bool guest_bind_key(std::string_view key, const char* name, bool& alt) {
++    const auto n = std::strlen(name);
++    if (key.size() != n && key.size() != n + 4) return false;
++    if (SDL_strncasecmp(key.data(), name, n) != 0) return false;
++    alt = key.size() == n + 4;
++    return !alt || SDL_strncasecmp(key.data() + n, "_alt", 4) == 0;
++}
++
++// Preserve other keys and replace both slots in one write.
+ bool save_guest_binds(const Backend* b, const char* section,
+-                      const std::array<std::string, 10>& values) {
++                      const std::array<std::string, 10>& values,
++                      const std::array<std::string, 10>& alternatives = {}) {
+     namespace fs = std::filesystem;
+     if (b->input_config_dir.empty()) return false;
+     const auto path = fs::path(b->input_config_dir) / "keybinds.ini";
+@@ -1297,7 +1309,6 @@
+     const auto status = fs::symlink_status(path, ec);
+     if (ec && ec != std::errc::no_such_file_or_directory) return false;
+     std::string body, retained;
+-    const bool keep_other_keys = std::strcmp(section, "[player1]") == 0;
+     const char* newline = "\n";
+     if (fs::exists(status)) {
+         if (!fs::is_regular_file(status)) return false;
+@@ -1314,14 +1325,14 @@
+                 if (in_bindings) continue;
+             }
+             if (in_bindings) {
+-                if (!keep_other_keys) continue;
+                 const auto eq = line.find('=');
+                 const auto last = eq == std::string::npos ? eq : line.find_last_not_of(" \t", eq ? eq - 1 : 0);
+                 bool is_binding = false;
+-                if (begin != std::string::npos && last != std::string::npos && last >= begin && last < eq)
+-                    for (const auto& bk : kBindKeys)
+-                        is_binding |= last - begin + 1 == std::strlen(bk.name) &&
+-                            SDL_strncasecmp(line.c_str() + begin, bk.name, std::strlen(bk.name)) == 0;
++                if (begin != std::string::npos && last != std::string::npos && last >= begin && last < eq) {
++                    const auto key = std::string_view(line).substr(begin, last - begin + 1);
++                    bool alt = false;
++                    for (const auto& bk : kBindKeys) is_binding |= guest_bind_key(key, bk.name, alt);
++                }
+                 if (!is_binding) {
+                     retained += line;
+                     if (!input.eof()) retained += '\n';
+@@ -1340,6 +1351,9 @@
+     if (body.back() != '\n') body += newline;
+     for (const auto& bk : kBindKeys)
+         body += std::string(bk.name) + " = " + values[bk.bit] + newline;
++    for (const auto& bk : kBindKeys)
++        if (!alternatives[bk.bit].empty())
++            body += std::string(bk.name) + "_alt = " + alternatives[bk.bit] + newline;
+
+     auto staged = path;
+     staged += ".tmp-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
+@@ -1358,12 +1372,6 @@
+     fs::rename(staged, path, ec);
+     return !ec;
+ #endif
+-}
+-
+-bool save_pad_binds(const Backend* b) {
+-    std::array<std::string, 10> values;
+-    for (const auto& bk : kBindKeys) values[bk.bit] = std::to_string(b->pad_bind[bk.bit]);
+-    return save_guest_binds(b, "[pad1]", values);
+ }
+
+ // config.ini [KeyMap] key names, in HostHotkey order, with the same defaults
+@@ -1404,22 +1412,75 @@
+     return SDL_SCANCODE_UNKNOWN;
+ }
+
+-bool save_keyboard_binds(Backend* b, int bit, SDL_Scancode scancode) {
+-    std::array<std::string, 10> values;
++// A missing pad alternate preserves the old left-stick fallback only on stock D-pad rows.
++int effective_pad_alt(int bit, int primary, int alt) {
++    static constexpr int stick[] = {
++        assist_pad_axis(SDL_CONTROLLER_AXIS_LEFTX, true),
++        assist_pad_axis(SDL_CONTROLLER_AXIS_LEFTX, false),
++        assist_pad_axis(SDL_CONTROLLER_AXIS_LEFTY, false),
++        assist_pad_axis(SDL_CONTROLLER_AXIS_LEFTY, true),
++    };
++    if (alt >= 0) return alt;
++    return bit >= 4 && bit < 8 && primary == kDefaultPadBinds[bit] ? stick[bit - 4] : 0;
++}
++
++int guest_binding(const Backend* b, bool keyboard, bool alt, int bit) {
++    if (keyboard) return alt ? b->bind_alt_sc[bit] : b->bind_sc[bit];
++    return alt ? effective_pad_alt(bit, b->pad_bind[bit], b->pad_alt[bit]) : b->pad_bind[bit];
++}
++
++unsigned guest_alias_mask(const Backend* b, bool keyboard, int target, int binding) {
++    unsigned mask = 0;
++    if (binding == 0) return mask;
++    for (int bit = 0; bit < 10; ++bit) {
++        if (bit != target && (guest_binding(b, keyboard, false, bit) == binding ||
++                             guest_binding(b, keyboard, true, bit) == binding))
++            mask |= 1u << bit;
++    }
++    return mask;
++}
++
++bool save_guest_binding(Backend* b, bool keyboard, bool second, int bit, int binding) {
++    std::array<std::string, 10> values, alternatives;
++    std::array<int, 10> primary{}, alt{};
+     for (const auto& bk : kBindKeys) {
+-        const SDL_Scancode sc = bit < 0 ? kDefaultBinds[bk.bit] :
+-            bk.bit == bit ? scancode : b->bind_sc[bk.bit];
+-        const char* name = sc == SDL_SCANCODE_UNKNOWN ? "None" : SDL_GetScancodeName(sc);
+-        if (!name || !*name || std::strpbrk(name, "#\r\n") || scancode_from_name(name) != sc)
+-            return false;
+-        values[bk.bit] = name;
+-    }
+-    if (!save_guest_binds(b, "[player1]", values)) {
+-        std::fprintf(stderr, "Could not save keyboard bindings; existing settings were kept.\n");
++        const int i = bk.bit;
++        primary[i] = bit < 0 ? (keyboard ? int(kDefaultBinds[i]) : kDefaultPadBinds[i]) :
++            i == bit && !second ? binding : guest_binding(b, keyboard, false, i);
++        alt[i] = bit < 0 ? (keyboard ? 0 : -1) : i == bit && second ? binding :
++            keyboard ? int(b->bind_alt_sc[i]) : b->pad_alt[i];
++        // An explicit primary edit must not silently change the inherited alternate.
++        if (!keyboard && i == bit && !second && alt[i] < 0 && primary[i] != b->pad_bind[i])
++            alt[i] = guest_binding(b, false, true, i);
++        if (keyboard) {
++            auto name = [](int value) -> std::string {
++                if (value == SDL_SCANCODE_UNKNOWN) return "None";
++                const char* n = SDL_GetScancodeName(static_cast<SDL_Scancode>(value));
++                return n && *n && !std::strpbrk(n, "#\r\n") && scancode_from_name(n) == value
++                    ? n : "";
++            };
++            values[i] = name(primary[i]);
++            alternatives[i] = name(alt[i]);
++            if (values[i].empty() || alternatives[i].empty()) return false;
++        } else {
++            if (!pad_bind_valid(primary[i]) || (alt[i] >= 0 && !pad_bind_valid(alt[i]))) return false;
++            values[i] = std::to_string(primary[i]);
++            if (alt[i] >= 0) alternatives[i] = std::to_string(alt[i]);
++        }
++    }
++    if (!save_guest_binds(b, keyboard ? "[player1]" : "[pad1]", values, alternatives)) {
++        std::fprintf(stderr, "Could not save controls; existing bindings were kept.\n");
+         return false;
+     }
+-    if (bit < 0) std::copy_n(kDefaultBinds, 10, b->bind_sc);
+-    else b->bind_sc[bit] = scancode;
++    for (int i = 0; i < 10; ++i) {
++        if (keyboard) {
++            b->bind_sc[i] = static_cast<SDL_Scancode>(primary[i]);
++            b->bind_alt_sc[i] = static_cast<SDL_Scancode>(alt[i]);
++        } else {
++            b->pad_bind[i] = primary[i];
++            b->pad_alt[i] = alt[i];
++        }
++    }
+     return true;
+ }
+
+@@ -3058,9 +3119,10 @@
+     ini_scan_section((base + "keybinds.ini").c_str(), "player1",
+                      [b](const char* key, const char* val) {
+         for (const auto& bk : kBindKeys) {
+-            if (SDL_strcasecmp(key, bk.name) != 0) continue;
+-            SDL_Scancode sc = scancode_from_name(val);
+-            b->bind_sc[bk.bit] = sc;   // "None"/unknown => unbound (UNKNOWN)
++            bool alt = false;
++            if (!guest_bind_key(key, bk.name, alt)) continue;
++            auto* slots = alt ? b->bind_alt_sc : b->bind_sc;
++            slots[bk.bit] = scancode_from_name(val); // "None"/unknown => unbound
+             return;
+         }
+     });
+@@ -3070,9 +3132,10 @@
+     ini_scan_section((base + "keybinds.ini").c_str(), "pad1",
+                      [b](const char* key, const char* val) {
+         for (const auto& bk : kBindKeys) {
+-            if (SDL_strcasecmp(key, bk.name) != 0) continue;
++            bool alt = false;
++            if (!guest_bind_key(key, bk.name, alt)) continue;
+             int v = 0;
+-            if (parse_pad_bind(val, v)) b->pad_bind[bk.bit] = v;
++            if (parse_pad_bind(val, v)) (alt ? b->pad_alt[bk.bit] : b->pad_bind[bk.bit]) = v;
+             return;
+         }
+     });
+@@ -3499,15 +3562,11 @@
+ void HostWindow::bof1r_set_pad_bind(int bit, int binding) {
+     if (!open_ || !impl_ || bit < 0 || bit > 9) return;
+     if (!pad_bind_valid(binding)) return;
+-    auto* b = static_cast<Backend*>(impl_);
+-    b->pad_bind[bit] = binding;
+-    if (!save_pad_binds(b)) std::fprintf(stderr, "Could not save controller bindings; existing settings were kept.\n");
++    save_guest_binding(static_cast<Backend*>(impl_), false, false, bit, binding);
+ }
+ void HostWindow::bof1r_reset_pad_binds() {
+     if (!open_ || !impl_) return;
+-    auto* b = static_cast<Backend*>(impl_);
+-    std::memcpy(b->pad_bind, kDefaultPadBinds, sizeof(kDefaultPadBinds));
+-    if (!save_pad_binds(b)) std::fprintf(stderr, "Could not save controller bindings; existing settings were kept.\n");
++    save_guest_binding(static_cast<Backend*>(impl_), false, false, -1, 0);
+ }
+
+ void play_bof1r_menu_cue(Backend* b, int index) {
+@@ -3553,7 +3612,10 @@
+         if (pad_pressed || active_controller_axis) b->controller_seen_input = true;
+         if (menu.rom) {
+             if (e.type == SDL_WINDOWEVENT && e.window.windowID == SDL_GetWindowID(b->window)) {
+-                if (e.window.event == SDL_WINDOWEVENT_FOCUS_LOST) menu.focused = false;
++                if (e.window.event == SDL_WINDOWEVENT_FOCUS_LOST) {
++                    menu.focused = false;
++                    menu.alias_mask = 0;
++                }
+                 else if (e.window.event == SDL_WINDOWEVENT_FOCUS_GAINED) {
+                     menu.focused = true;
+                     seed_controller_axes(b);
+@@ -3577,6 +3639,7 @@
+                         menu.controls_page = false;
+                         menu.quit_page = false;
+                         menu.capture_bit = -1;
++                        menu.alias_mask = 0;
+                         bof_menu_engaged = true;
+                     }
+                 }
+@@ -3590,6 +3653,7 @@
+                     menu.controls_page = false;
+                     menu.quit_page = false;
+                     menu.capture_bit = -1;
++                    menu.alias_mask = 0;
+                     bof_menu_engaged = true;
+                 }
+                 continue;
+@@ -3597,26 +3661,39 @@
+             // F1, Escape and the menu trigger remain available during capture.
+             if (bof_menu_engaged && menu.open && menu.focused && menu.capture_bit >= 0 &&
+                 (keyboard || controller || e.type == SDL_CONTROLLERAXISMOTION)) {
+-                bool saved = false;
+                 const auto sc = keyboard ? e.key.keysym.scancode : SDL_SCANCODE_UNKNOWN;
++                int binding = 0;
+                 if (key_pressed && sc == SDL_SCANCODE_ESCAPE) {
+                     menu.capture_bit = -1;
+                     play_bof1r_menu_cue(b, 0);
+                 } else if (key_pressed && sc != SDL_SCANCODE_F10) {
+-                    saved = save_keyboard_binds(b, menu.capture_bit, sc);
++                    binding = int(sc);
+                 } else if (pad_pressed) {
+-                    bof1r_set_pad_bind(menu.capture_bit, int(e.cbutton.button) + 1);
+-                    saved = true;
++                    binding = int(e.cbutton.button) + 1;
+                 } else if (active_controller_axis) {
+-                    const int binding = assist_pad_axis(e.caxis.axis, e.caxis.value > 0);
+-                    if (binding != b->assist_pad[0] && binding != b->assist_pad[1]) {
+-                        bof1r_set_pad_bind(menu.capture_bit, binding);
+-                        saved = true;
++                    const int axis = assist_pad_axis(e.caxis.axis, e.caxis.value > 0);
++                    if (axis != b->assist_pad[0] && axis != b->assist_pad[1]) binding = axis;
++                }
++                if (binding != 0) {
++                    const int bit = menu.capture_bit;
++                    const bool second = menu.controls_alt;
++                    const bool use_keyboard = key_pressed;
++                    const int other = guest_binding(b, use_keyboard, !second, bit);
++                    if (binding == guest_binding(b, use_keyboard, second, bit) || binding == other) {
++                        menu.capture_bit = -1;
++                        play_bof1r_menu_cue(b, 0);
++                    } else if (const auto mask = guest_alias_mask(b, use_keyboard, bit, binding)) {
++                        menu.alias_mask = mask;
++                        menu.alias_target = bit;
++                        menu.alias_candidate = binding;
++                        menu.alias_keyboard = use_keyboard;
++                        menu.alias_yes = false;
++                        menu.capture_bit = -1;
++                        play_bof1r_menu_cue(b, 0);
++                    } else if (save_guest_binding(b, use_keyboard, second, bit, binding)) {
++                        menu.capture_bit = -1;
++                        play_bof1r_menu_cue(b, 1);
+                     }
+-                }
+-                if (saved) {
+-                    menu.capture_bit = -1;
+-                    play_bof1r_menu_cue(b, 1);
+                 }
+                 continue;
+             }
+@@ -3628,9 +3705,35 @@
+                     if (menu.controls_page) {
+                         const bool accept = key == SDL_SCANCODE_RETURN || key == SDL_SCANCODE_SPACE ||
+                                             pad == SDL_CONTROLLER_BUTTON_A;
+-                        if (key == SDL_SCANCODE_ESCAPE || pad == SDL_CONTROLLER_BUTTON_B ||
+-                            pad == SDL_CONTROLLER_BUTTON_START) menu.controls_page = false;
+-                        else if (key == SDL_SCANCODE_UP || key == SDL_SCANCODE_DOWN ||
++                        const bool cancel = key == SDL_SCANCODE_ESCAPE || pad == SDL_CONTROLLER_BUTTON_B ||
++                                            pad == SDL_CONTROLLER_BUTTON_START;
++                        if (menu.alias_mask) {
++                            if (cancel || (accept && !menu.alias_yes)) {
++                                menu.alias_mask = 0;
++                                play_bof1r_menu_cue(b, 0);
++                            } else if (key == SDL_SCANCODE_UP || key == SDL_SCANCODE_DOWN ||
++                                       pad == SDL_CONTROLLER_BUTTON_DPAD_UP ||
++                                       pad == SDL_CONTROLLER_BUTTON_DPAD_DOWN) {
++                                menu.alias_yes = !menu.alias_yes;
++                                play_bof1r_menu_cue(b, 0);
++                            } else if (accept && save_guest_binding(b, menu.alias_keyboard,
++                                       menu.controls_alt, menu.alias_target, menu.alias_candidate)) {
++                                menu.alias_mask = 0;
++                                play_bof1r_menu_cue(b, 1);
++                            }
++                        } else if (cancel) {
++                            menu.controls_page = false;
++                        } else if (key == SDL_SCANCODE_LEFT || key == SDL_SCANCODE_RIGHT ||
++                                   pad == SDL_CONTROLLER_BUTTON_DPAD_LEFT ||
++                                   pad == SDL_CONTROLLER_BUTTON_DPAD_RIGHT) {
++                            menu.controls_alt = !menu.controls_alt;
++                            play_bof1r_menu_cue(b, 0);
++                        } else if (key == SDL_SCANCODE_DELETE || pad == SDL_CONTROLLER_BUTTON_Y) {
++                            const int bit = menu.controls_row;
++                            if (bit < 10 && guest_binding(b, menu.controls_keyboard, menu.controls_alt, bit) &&
++                                save_guest_binding(b, menu.controls_keyboard, menu.controls_alt, bit, 0))
++                                play_bof1r_menu_cue(b, 1);
++                        } else if (key == SDL_SCANCODE_UP || key == SDL_SCANCODE_DOWN ||
+                                  pad == SDL_CONTROLLER_BUTTON_DPAD_UP ||
+                                  pad == SDL_CONTROLLER_BUTTON_DPAD_DOWN) {
+                             const bool up = key == SDL_SCANCODE_UP ||
+@@ -3644,13 +3747,8 @@
+                         }
+                         else if (accept) {
+                             if (menu.controls_row == 10) {
+-                                if (menu.controls_keyboard) {
+-                                    if (save_keyboard_binds(b, -1, SDL_SCANCODE_UNKNOWN))
+-                                        play_bof1r_menu_cue(b, 1);
+-                                } else {
+-                                    bof1r_reset_pad_binds();
++                                if (save_guest_binding(b, menu.controls_keyboard, false, -1, 0))
+                                     play_bof1r_menu_cue(b, 1);
+-                                }
+                             } else {
+                                 menu.capture_bit = menu.controls_row;
+                                 play_bof1r_menu_cue(b, 0);
+@@ -3740,6 +3838,8 @@
+                                 menu.controls_page = true;
+                                 menu.controls_row = 0;
+                                 menu.controls_scroll = 0;
++                                menu.controls_alt = false;
++                                menu.alias_mask = 0;
+                                 menu.capture_bit = -1;
+                                 play_bof1r_menu_cue(b, 0);
+                             }
+@@ -4003,8 +4103,13 @@
+
+     if (b->bof_menu.controls_page) {
+         auto& menu = b->bof_menu;
+-        for (int bit = 0; bit < 10; ++bit)
+-            menu.bind_show[bit] = menu.controls_keyboard ? int(b->bind_sc[bit]) : b->pad_bind[bit];
++        menu.visible_aliases = 0;
++        for (int bit = 0; bit < 10; ++bit) {
++            const int binding = guest_binding(b, menu.controls_keyboard, menu.controls_alt, bit);
++            menu.bind_show[bit] = binding;
++            if (guest_alias_mask(b, menu.controls_keyboard, bit, binding))
++                menu.visible_aliases |= 1u << bit;
++        }
+     }
+
+     // Gesture timers (long press) run on the host clock between drains so the
+@@ -4035,8 +4140,9 @@
+     const Uint8* ks = SDL_GetKeyboardState(nullptr);
+     uint16_t keys = 0x03FFu;  // all released
+     for (int bit = 0; bit < 10; ++bit) {
+-        SDL_Scancode sc = b->bind_sc[bit];
+-        if (sc != SDL_SCANCODE_UNKNOWN && ks[sc])
++        const SDL_Scancode first = b->bind_sc[bit], second = b->bind_alt_sc[bit];
++        if ((first != SDL_SCANCODE_UNKNOWN && ks[first]) ||
++            (second != SDL_SCANCODE_UNKNOWN && ks[second]))
+             keys &= static_cast<uint16_t>(~(1u << bit));
+     }
+
+@@ -4045,31 +4151,14 @@
+     // additive so either can be used at any time, including while testing
+     // motion. Host Assist triggers win over guest axis bindings.
+     if (b->controller && SDL_GameControllerGetAttached(b->controller)) {
+-        for (int bit = 0; bit < 10; ++bit) {
+-            const int binding = b->pad_bind[bit];
+-            if (binding == 0) continue;
+-            if (binding >= 100 &&
+-                (binding == b->assist_pad[0] || binding == b->assist_pad[1]))
+-                continue;
+-            if (assist_pad_down(b->controller, binding))
++        auto down = [&](int binding) {
++            return binding != 0 &&
++                (binding < 100 || (binding != b->assist_pad[0] && binding != b->assist_pad[1])) &&
++                assist_pad_down(b->controller, binding);
++        };
++        for (int bit = 0; bit < 10; ++bit)
++            if (down(b->pad_bind[bit]) || down(guest_binding(b, false, true, bit)))
+                 keys &= static_cast<uint16_t>(~(1u << bit));
+-        }
+-        // Left-stick-to-D-pad fallback: a D-pad direction still on its
+-        // default D-pad button also fires from the left stick past the
+-        // deadzone, so stick players need no remap. An explicit remap
+-        // (or unbind) of that direction disables its fallback.
+-        static const int kStickFallback[4] = {
+-            assist_pad_axis(SDL_CONTROLLER_AXIS_LEFTX, true),   // Right
+-            assist_pad_axis(SDL_CONTROLLER_AXIS_LEFTX, false),  // Left
+-            assist_pad_axis(SDL_CONTROLLER_AXIS_LEFTY, false),  // Up
+-            assist_pad_axis(SDL_CONTROLLER_AXIS_LEFTY, true),   // Down
+-        };
+-        for (int i = 0; i < 4; ++i) {
+-            const int bit = 4 + i;
+-            if (b->pad_bind[bit] != kDefaultPadBinds[bit]) continue;
+-            if (assist_pad_down(b->controller, kStickFallback[i]))
+-                keys &= static_cast<uint16_t>(~(1u << bit));
+-        }
+     }
+     if (b->touch_controls) {
+         const uint16_t touch_buttons = active_touch_buttons(b);
