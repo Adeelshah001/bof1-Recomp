@@ -333,14 +333,14 @@
       "version": null
     },
     {
-      "detail": "[PR #53](https://github.com/Adeelshah001/bof1-Recomp/pull/53) is Ready for merge at 90748cf. All eight platform build checks and the Windows cold-compile benchmark passed. Reviewed the USA-only battle marker and confirmed the current main has no overlapping changes. Linux matched 650+ frames with native framing and game state intact. Windows/macOS native gameplay not tested.",
+      "detail": "Merged to main in [PR #53](https://github.com/Adeelshah001/bof1-Recomp/pull/53) (1a3cee7), not released. In the USA widescreen mode, battle-entry flashes stay wide. Real Linux comparisons across 650+ frames preserved native-width framing and center pixels. Eight platform build checks and the Windows cold-compile benchmark passed; Windows/macOS native gameplay remains unverified.",
       "id": "27",
-      "progress": 90,
-      "status": "active",
+      "progress": 100,
+      "status": "complete",
       "title": "Widescreen: keep battle-entry transitions wide",
       "version": null
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T04:49:02.302Z"
+  "updatedAt": "2026-12-05T04:49:19.051Z"
 }
