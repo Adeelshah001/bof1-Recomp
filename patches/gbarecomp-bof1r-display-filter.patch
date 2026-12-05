@@ -1,0 +1,377 @@
+--- /dev/null
++++ b/src/runtime/bof1r_display_filter.h
+@@ -0,0 +1,23 @@
++#pragma once
++#include <algorithm>
++#include <cstdint>
++
++namespace gbarecomp {
++
++enum class Bof1rDisplayFilter : int { Off, Scanlines, Bilinear };
++constexpr int kBof1rMaxDisplayFilter = static_cast<int>(Bof1rDisplayFilter::Bilinear);
++struct Bof1rScanlineBand { int y = 0, height = 0; };
++
++// Darken only a part of each output row-band, never a full source pixel row.
++// A 1x or smaller/fractional target without 2 output rows per source row is
++// left unchanged. Use the actual presented height, not the selected scale.
++constexpr Bof1rScanlineBand bof1r_scanline_band(int row, int native_height, int output_height) {
++    if (native_height <= 0 || output_height < 1 || output_height / native_height < 2 ||
++        row < 0 || row >= native_height) return {};
++    const int start = static_cast<int>(std::int64_t{row} * output_height / native_height);
++    const int end = static_cast<int>(std::int64_t{row + 1} * output_height / native_height);
++    const int height = std::max(1, (end - start) / 3);
++    return {end - height, height};
++}
++
++} // namespace gbarecomp
+--- a/src/runtime/bof1r_recomp_menu.h
++++ b/src/runtime/bof1r_recomp_menu.h
+@@ -9,4 +9,5 @@
+ #include <string_view>
+ #include "presentation_layout.h"
++#include "bof1r_display_filter.h"
+
+ struct Bof1rRecompMenu {
+@@ -14,7 +15,7 @@
+     static constexpr int fullscreen_row = 6;
+     static constexpr int resolution_row = 7;
+-    static constexpr std::array<int, 8> main_order{
+-        0, fullscreen_row, resolution_row, 1, 2, 3, 4, 5};
+-    static_assert(main_order.size() <= 8); // Three bits in the render cache.
++    static constexpr int filter_row = 8;
++    static constexpr std::array<int, 9> main_order{
++        0, fullscreen_row, resolution_row, filter_row, 1, 2, 3, 4, 5};
+     struct Art {
+         std::size_t frame, cursor, bgpal, objpal, font, fontpal;
+@@ -30,5 +31,5 @@
+             controls, reset, press, none, quit, confirm_quit, yes, no, keyboard, controller, press_key, fullscreen,
+             share_binding, clear_key, clear_pad,
+-            resolution, scale_auto;
++            resolution, scale_auto, filter, scanlines, bilinear;
+         std::array<Label, 4> languages;
+     };
+@@ -39,5 +40,5 @@
+          U"Quit Game", U"Confirm to quit", U"Yes", U"No", U"Keyboard", U"Controller", U"Press a key", U"Fullscreen",
+          U"Share binding", U"DEL clears", U"Y clears",
+-         U"Resolution", U"Auto",
++         U"Resolution", U"Auto", U"Filter", U"Scanlines", U"Bilinear",
+          {U"English", U"French", U"German", U"Japanese"}},
+         {U"Menu Recomp", U"Grand \u00e9cran", U"Avance rapide", U"Langue", U"Version r\u00e9gionale",
+@@ -46,5 +47,5 @@
+          U"Quitter le jeu", U"Valider quitter", U"Oui", U"Non", U"Clavier", U"Manette", U"Appuyez sur touche", U"Plein \u00e9cran",
+          U"Partager touche", U"SUPPR efface", U"Y efface",
+-         U"R\u00e9solution", U"Auto",
++         U"R\u00e9solution", U"Auto", U"Filtre", U"Balayage", U"Bilin\u00e9aire",
+          {U"Anglais", U"Fran\u00e7ais", U"Allemand", U"Japonais"}},
+         {U"Recomp Men\u00fc", U"Breitbild", U"Vorspulen", U"Sprache", U"Regionale Vorschau",
+@@ -53,5 +54,5 @@
+          U"Spiel beenden", U"Zum Beenden OK", U"Ja", U"Nein", U"Tastatur", U"Controller", U"Taste dr\u00fccken", U"Vollbild",
+          U"Doppelt belegen", U"ENTF leert", U"Y leert",
+-         U"Aufl\u00f6sung", U"Auto",
++         U"Aufl\u00f6sung", U"Auto", U"Filter", U"Scanlinien", U"Bilinear",
+          {U"Englisch", U"Franz\u00f6sisch", U"Deutsch", U"Japanisch"}},
+         {U"\u30ea\u30b3\u30f3\u30d7\u30e1\u30cb\u30e5\u30fc", U"\u30ef\u30a4\u30c9\u304c\u3081\u3093", U"\u306f\u3084\u304a\u304f\u308a", U"\u3053\u3068\u3070", U"\u3061\u3044\u304d\u3070\u3093\u30c6\u30b9\u30c8",
+@@ -61,5 +62,5 @@
+          U"\u306f\u3044", U"\u3044\u3044\u3048", U"\u30ad\u30fc\u30dc\u30fc\u30c9", U"\u30b3\u30f3\u30c8\u30ed\u30fc\u30e9", U"\u30ad\u30fc\u3092\u304a\u3057\u3066", U"\u305c\u3093\u304c\u3081\u3093",
+          U"いっしょにわりあて", U"DEL けす", U"Y けす",
+-         U"\u304b\u3044\u305e\u3046\u3069", U"\u3058\u3069\u3046",
++         U"\u304b\u3044\u305e\u3046\u3069", U"\u3058\u3069\u3046", U"\u30d5\u30a3\u30eb\u30bf\u30fc", U"\u305d\u3046\u3055\u305b\u3093", U"\u30d0\u30a4\u30ea\u30cb\u30a2",
+          {U"\u3048\u3044\u3054", U"\u30d5\u30e9\u30f3\u30b9\u3054", U"\u30c9\u30a4\u30c4\u3054", U"\u306b\u307b\u3093\u3054"}},
+     };
+@@ -118,5 +119,5 @@
+     bool alias_keyboard = true, alias_yes = false;
+     unsigned alias_mask = 0, visible_aliases = 0;
+-    bool can_scale = false;
+-    std::array<int, 2> drawn_scale{-1, -1};
++    bool can_display_options = false;
++    std::array<int, 4> drawn_display{-1, -1, -1, -1};
+
+@@ -195,5 +196,5 @@
+         if (id == fullscreen_row) return false;
+ #endif
+-        if (id == resolution_row) return can_scale;
++        if (id == resolution_row || id == filter_row) return can_display_options;
+         return (id != 2 || can_switch) && (id != 3 || can_check_updates);
+     }
+@@ -209,5 +210,6 @@
+
+     void render(SDL_Renderer* renderer, int x, int y, int w, int h, bool wide,
+-                bool fullscreen_is_on, int selected_scale, int effective_scale) {
++                bool fullscreen_is_on, int selected_scale, int effective_scale,
++                gbarecomp::Bof1rDisplayFilter display_filter) {
+         if (!rom || w <= 0 || h <= 0) return;
+         auto ensure_texture = [renderer](SDL_Texture*& texture) {
+@@ -221,6 +223,5 @@
+         if (!ensure_texture(panel) || !ensure_texture(foreground)) return;
+         const auto& art = assets[region];
+-        // The action IDs use the lowest three bits.
+-        const std::int64_t state = row | (int(wide) << 3) | (int(fast) << 4) |
++        const std::int64_t state = (int(wide) << 3) | (int(fast) << 4) |
+                                   (language << 5) | (pending_language << 8) | (int(language_page) << 11) |
+                                   (int(controls_page) << 12) | (controls_row << 13) |
+@@ -234,6 +235,6 @@
+                                   (std::int64_t{alias_mask} << 38) |
+                                   (std::int64_t{controls_page ? visible_aliases : 0} << 48);
+-        const std::array scale_state{selected_scale, effective_scale};
+-        if (drawn_state != state || drawn_scale != scale_state ||
++        const std::array display_state{row, selected_scale, effective_scale, static_cast<int>(display_filter)};
++        if (drawn_state != state || drawn_display != display_state ||
+             (controls_page && drawn_binds != bind_show)) {
+             std::array<std::uint32_t, width * height> pixels{};
+@@ -399,5 +400,5 @@
+                 const std::array names{region == 0 ? labels.wide : labels.preview,
+                     labels.faster, labels.language, labels.update, labels.controls,
+-                    labels.quit, labels.fullscreen, labels.resolution};
++                    labels.quit, labels.fullscreen, labels.resolution, labels.filter};
+                 constexpr std::array<Bof1rRecompMenu::Label, gbarecomp::kBof1rMaximumOutputScale + 1> factors{
+                     U"<1X", U"1X", U"2X", U"3X", U"4X", U"5X", U"6X", U"7X", U"8X", U"9X", U"10X"};
+@@ -413,5 +414,7 @@
+                     fast ? labels.on : labels.off, labels.languages[language - 1],
+                     Label{}, Label{}, Label{}, fullscreen_is_on ? labels.on : labels.off,
+-                    selected_scale ? Label{scale} : labels.scale_auto};
++                    selected_scale ? Label{scale} : labels.scale_auto,
++                    display_filter == gbarecomp::Bof1rDisplayFilter::Scanlines ? labels.scanlines :
++                    display_filter == gbarecomp::Bof1rDisplayFilter::Bilinear ? labels.bilinear : labels.off};
+                 for (std::size_t id = 0; id < slots.size(); ++id) {
+                     const int line = slots[id] - main_scroll;
+@@ -447,5 +450,5 @@
+             if (SDL_UpdateTexture(foreground, nullptr, pixels.data(), width * 4) != 0) return;
+             drawn_state = state;
+-            drawn_scale = scale_state;
++            drawn_display = display_state;
+             drawn_binds = bind_show;
+         }
+@@ -488,5 +491,6 @@
+             labels.yes, labels.no, labels.keyboard, labels.controller, labels.press_key, labels.fullscreen,
+             labels.share_binding, labels.clear_key, labels.clear_pad,
+-            labels.resolution, labels.scale_auto, labels.languages[0],
++            labels.resolution, labels.scale_auto,
++            labels.filter, labels.scanlines, labels.bilinear, labels.languages[0],
+             labels.languages[1], labels.languages[2], labels.languages[3]};
+         for (auto label : strings) {
+@@ -501,4 +505,5 @@
+         if (labels.faster.size() + toggle_size > 17 || labels.fullscreen.size() + toggle_size > 17 ||
+             labels.resolution.size() + std::max<std::size_t>(7, labels.scale_auto.size()) > 17 ||
++            labels.filter.size() + std::max({labels.off.size(), labels.scanlines.size(), labels.bilinear.size()}) > 17 ||
+             labels.language.size() + labels.languages[locale].size() > 17) return false;
+     }
+--- a/src/runtime/host_window.cpp
++++ b/src/runtime/host_window.cpp
+@@ -366,2 +366,3 @@
+     int bof1r_output_scale = 0;
++    Bof1rDisplayFilter bof1r_display_filter = Bof1rDisplayFilter::Off;
+     bool bof1r_resize_after_fullscreen = false;
+@@ -1632,16 +1633,67 @@
+
++bool uses_bilinear(const Backend* b) {
++    return b->bof1r_display_filter == Bof1rDisplayFilter::Bilinear;
++}
++
++bool presentation_linear_filter(const Backend* b) {
++    return b->linear_filter || uses_bilinear(b);
++}
++
++void render_bof1r_scanlines(Backend* b, const PresentationLayout& layout) {
++    constexpr int native_height = 160; // Fixed BOF1R guest height, including widescreen.
++    if (b->bof1r_display_filter != Bof1rDisplayFilter::Scanlines || b->base_h != native_height)
++        return;
++
++    // SDL_RenderFillRects coordinates are relative to the current viewport.
++    // Change only scale temporarily; reading a logical viewport and setting it
++    // back would lose fractional pixels. Keep the exact original viewport.
++    auto* r = b->renderer;
++    float sx = 1, sy = 1;
++    SDL_RenderGetScale(r, &sx, &sy);
++    const bool scaled = sx != 1.0f || sy != 1.0f;
++    if (scaled && SDL_RenderSetScale(r, 1.0f, 1.0f) != 0) return;
++    SDL_Rect viewport{};
++    SDL_RenderGetViewport(r, &viewport);
++    int logical_w = 0, logical_h = 0;
++    SDL_RenderGetLogicalSize(r, &logical_w, &logical_h);
++    const bool implicit_copy = logical_w > 0 && logical_h > 0;
++    const SDL_Rect area = implicit_copy ? SDL_Rect{0, 0, viewport.w, viewport.h}
++        : SDL_Rect{layout.x - viewport.x, layout.y - viewport.y, layout.width, layout.height};
++
++    if (area.w > 0 && area.h >= 2 * native_height) {
++        // One bounded batch after the guest copy and before host text.
++        std::array<SDL_Rect, native_height> bands{};
++        for (int row = 0; row < native_height; ++row) {
++            const auto band = bof1r_scanline_band(row, native_height, area.h);
++            bands[row] = {area.x, area.y + band.y, area.w, band.height};
++        }
++        SDL_BlendMode blend = SDL_BLENDMODE_NONE;
++        Uint8 red = 0, green = 0, blue = 0, alpha = 0;
++        SDL_GetRenderDrawBlendMode(r, &blend);
++        SDL_GetRenderDrawColor(r, &red, &green, &blue, &alpha);
++        SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
++        SDL_SetRenderDrawColor(r, 0, 0, 0, 64);
++        SDL_RenderFillRects(r, bands.data(), int(bands.size()));
++        SDL_SetRenderDrawColor(r, red, green, blue, alpha);
++        SDL_SetRenderDrawBlendMode(r, blend);
++    }
++    if (scaled) SDL_RenderSetScale(r, sx, sy);
++}
++
+ void render_host_layers(Backend* b) {
+     if (b->bof_menu.open) {
+-        int logical_w = 0, logical_h = 0;
++        auto* r = b->renderer;
++        float sx = 1, sy = 1;
+         SDL_Rect viewport{};
+-        SDL_RenderGetLogicalSize(b->renderer, &logical_w, &logical_h);
+-        SDL_RenderGetViewport(b->renderer, &viewport);
+-        SDL_RenderSetLogicalSize(b->renderer, 0, 0);
+-        SDL_RenderSetViewport(b->renderer, nullptr);
++        SDL_RenderGetScale(r, &sx, &sy);
++        SDL_RenderSetScale(r, 1.0f, 1.0f);
++        SDL_RenderGetViewport(r, &viewport); // Snapshot exact physical pixels.
++        SDL_RenderSetViewport(r, nullptr);
+         const auto& g = b->last_layout;
+-        b->bof_menu.render(b->renderer, g.x, g.y, g.width, g.height,
++        b->bof_menu.render(r, g.x, g.y, g.width, g.height,
+                            b->expanded_view, b->fullscreen != 0,
+-                           b->bof1r_output_scale, b->bof1r_output_scale ? g.integer_scale : 0);
+-        SDL_RenderSetLogicalSize(b->renderer, logical_w, logical_h);
+-        SDL_RenderSetViewport(b->renderer, &viewport);
++                           b->bof1r_output_scale, b->bof1r_output_scale ? g.integer_scale : 0,
++                           b->bof1r_display_filter);
++        SDL_RenderSetViewport(r, &viewport);
++        SDL_RenderSetScale(r, sx, sy);
+         return;
+@@ -2299,3 +2351,3 @@
+         b->texture,
+-        b->linear_filter ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
++        presentation_linear_filter(b) ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
+ #endif
+@@ -2751,3 +2803,3 @@
+         replacement,
+-        b->linear_filter ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
++        presentation_linear_filter(b) ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
+ #endif
+@@ -2830,3 +2882,3 @@
+ #if SDL_VERSION_ATLEAST(2,0,12)
+-    SDL_SetTextureScaleMode(texture,b->linear_filter ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
++    SDL_SetTextureScaleMode(texture,presentation_linear_filter(b) ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
+ #endif
+@@ -2862,3 +2914,3 @@
+ #if SDL_VERSION_ATLEAST(2,0,12)
+-    SDL_SetTextureScaleMode(texture,b->linear_filter ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
++    SDL_SetTextureScaleMode(texture,presentation_linear_filter(b) ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
+ #endif
+@@ -2905,3 +2957,3 @@
+ #if SDL_VERSION_ATLEAST(2, 0, 12)
+-                SDL_SetTextureScaleMode(replacement, b->linear_filter ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
++                SDL_SetTextureScaleMode(replacement, presentation_linear_filter(b) ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
+ #endif
+@@ -3033,3 +3085,3 @@
+             bool sharp_presented = false;
+-            const int sharp_factor = b->sharp_filter && sampled_w == unsigned(b->base_w) && sampled_h == unsigned(b->base_h)
++            const int sharp_factor = b->sharp_filter && !uses_bilinear(b) && sampled_w == unsigned(b->base_w) && sampled_h == unsigned(b->base_h)
+                 ? compute_sharp_prescale_factor(
+@@ -3062,2 +3114,3 @@
+ #endif
++    render_bof1r_scanlines(b, layout);
+     render_host_layers(b);
+@@ -3203,2 +3256,17 @@
+
++void HostWindow::set_bof1r_display_filter(int filter) {
++#if defined(__ANDROID__)
++    (void)filter;
++#else
++    if (!open_ || !impl_ || filter < 0 || filter > kBof1rMaxDisplayFilter) return;
++    auto* b = static_cast<Backend*>(impl_);
++    if (!b->bof_menu.rom) return;
++    b->bof1r_display_filter = static_cast<Bof1rDisplayFilter>(filter);
++#if SDL_VERSION_ATLEAST(2, 0, 12)
++    if (b->texture) SDL_SetTextureScaleMode(b->texture,
++        presentation_linear_filter(b) ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
++#endif
++#endif
++}
++
+ void HostWindow::set_bof1r_output_scale(int scale) {
+@@ -3210,3 +3278,3 @@
+     if (!b->bof_menu.rom) return;
+-    b->bof_menu.can_scale = true;
++    b->bof_menu.can_display_options = true;
+     if (b->bof1r_output_scale == scale) return;
+@@ -3264,3 +3332,3 @@
+     SDL_SetTextureScaleMode(b->texture,
+-        enabled ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
++        presentation_linear_filter(b) ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
+ #endif
+@@ -3793,2 +3861,12 @@
+                         }
++                        if (menu.row == Bof1rRecompMenu::filter_row) {
++                            if (accept || left || right) {
++                                const int current = ev.bof1r_display_filter < 0
++                                    ? static_cast<int>(b->bof1r_display_filter) : ev.bof1r_display_filter;
++                                const int count = kBof1rMaxDisplayFilter + 1;
++                                ev.bof1r_display_filter = (current + (left ? count - 1 : 1)) % count;
++                                play_bof1r_menu_cue(b, 1);
++                            }
++                            continue;
++                        }
+                         if (menu.row == Bof1rRecompMenu::resolution_row) {
+@@ -4308,2 +4386,3 @@
+ int  HostWindow::fullscreen() const { return 0; }
++void HostWindow::set_bof1r_display_filter(int /*filter*/) {}
+ void HostWindow::set_bof1r_output_scale(int /*scale*/) {}
+--- a/src/runtime/host_window.h
++++ b/src/runtime/host_window.h
+@@ -98,2 +98,3 @@
+     int  fullscreen() const;
++    void set_bof1r_display_filter(int filter);
+     void set_bof1r_output_scale(int scale); // 0 = automatic fit
+@@ -206,2 +207,3 @@
+         bool bof1r_check_update = false;
++        int bof1r_display_filter = -1;
+         int bof1r_output_scale = -1;  // no change
+--- a/src/runtime/runtime.cpp
++++ b/src/runtime/runtime.cpp
+@@ -37,2 +37,3 @@
+ #include "presentation_layout.h"
++#include "bof1r_display_filter.h"
+ #include "color_lut.h"
+@@ -1909,3 +1910,3 @@
+ #if !defined(__ANDROID__) && !defined(GBARECOMP_WEB_HOST)
+-    const auto bof1r_scale_config = args.window && bof_region >= 0 && !netplay &&
++    const auto bof1r_video_config = args.window && bof_region >= 0 && !netplay &&
+         args.replay_diagnostic.empty()
+@@ -1915,5 +1916,8 @@
+     // for this launch without overwriting it. Zero keeps the existing auto fit.
+-    int bof1r_output_scale = !bof1r_scale_config.empty() && !args.scale_set
+-        ? std::max(0, title_video_preference(bof1r_scale_config, "window_scale",
++    int bof1r_output_scale = !bof1r_video_config.empty() && !args.scale_set
++        ? std::max(0, title_video_preference(bof1r_video_config, "window_scale",
+                                             kBof1rMaximumOutputScale)) : 0;
++    int bof1r_display_filter = !bof1r_video_config.empty()
++        ? std::max(0, title_video_preference(bof1r_video_config, "display_filter",
++                                            kBof1rMaxDisplayFilter)) : 0;
+ #endif
+@@ -3470,3 +3474,6 @@
+ #if !defined(__ANDROID__) && !defined(GBARECOMP_WEB_HOST)
+-        if (!bof1r_scale_config.empty()) win.set_bof1r_output_scale(bof1r_output_scale);
++        if (!bof1r_video_config.empty()) {
++            win.set_bof1r_output_scale(bof1r_output_scale);
++            win.set_bof1r_display_filter(bof1r_display_filter);
++        }
+ #endif
+@@ -4232,3 +4239,11 @@
+ #if !defined(__ANDROID__) && !defined(GBARECOMP_WEB_HOST)
+-        if (!bof1r_scale_config.empty() && (ev.bof1r_output_scale >= 0 ||
++        if (!bof1r_video_config.empty() && ev.bof1r_display_filter >= 0 &&
++            ev.bof1r_display_filter != bof1r_display_filter) {
++            bof1r_display_filter = ev.bof1r_display_filter;
++            win.set_bof1r_display_filter(bof1r_display_filter);
++            const bool saved = title_video_preference(bof1r_video_config, "display_filter",
++                                                       kBof1rMaxDisplayFilter, bof1r_display_filter) >= 0;
++            std::fprintf(stderr, "bof1r_display_filter selected=%d saved=%d\n", bof1r_display_filter, int(saved));
++        }
++        if (!bof1r_video_config.empty() && (ev.bof1r_output_scale >= 0 ||
+                 (bof1r_output_scale > 0 && (ev.window_bigger || ev.window_smaller)))) {
+@@ -4241,3 +4256,3 @@
+                 win.set_bof1r_output_scale(next);
+-                const bool saved = title_video_preference(bof1r_scale_config, "window_scale",
++                const bool saved = title_video_preference(bof1r_video_config, "window_scale",
+                                                           kBof1rMaximumOutputScale, next) >= 0;
