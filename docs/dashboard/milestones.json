@@ -269,10 +269,10 @@
       "version": null
     },
     {
-      "detail": "[PR #52](https://github.com/Adeelshah001/bof1-Recomp/pull/52) is Ready for merge at 4020d3ad. All eight applicable Omni and native build checks passed, including Intel and Apple Silicon macOS. The 81% centered, scrolling menu and input were verified in the real Linux game. This is a single presentation patch with no overlapping changes on main.",
+      "detail": "Merged to main in PR #52 (7775aff), not released. Verified the centered 81% panel, scrolling and keyboard/controller navigation in real Linux gameplay. All eight applicable Windows, Linux and macOS package/build checks passed; native Windows and macOS gameplay not tested.",
       "id": "19",
-      "progress": 90,
-      "status": "active",
+      "progress": 100,
+      "status": "complete",
       "title": "Recomp Menu: larger layout and scrolling",
       "version": null
     },
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T04:36:50.549Z"
+  "updatedAt": "2026-12-05T04:44:56.212Z"
 }
