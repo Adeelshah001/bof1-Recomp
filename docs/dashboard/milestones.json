@@ -253,7 +253,7 @@
       "status": "complete"
     },
     {
-      "detail": "USA genuine Linux in-game Save, repeat cold restores, and first natural Dragon Lord shrine replacement passed. An atomic write failure kept the old checkpoint. Packaged EU and JP boots certified all four native hooks; controlled cold restores retained the exact regional location and SRAM. Full natural EU/JP save and later resume are not verified: baseline guest dispatch issues also occur with the feature off. USA later-visit Shrine Yes/No likewise has a separate baseline dialogue crash. Keep private until full-path regional limits and separate regressions are resolved or explicitly scoped. Original in-game Quick Save availability only; no battle or cutscene saves.",
+      "detail": "Real USA Save, repeated cold restores, first Dragon Lord shrine replacement, and atomic failure retention passed. Exact EU/JP builds reloaded authentic stock emulator-created saves, kept all save bytes, and returned to playable movement. The remaining reproducible regional blocker is creating a new save in the original menu: stock recomp omits existing modal callback entrypoints that run correctly in the independent emulator. Investigate that prerequisite separately without changing the retention patch. A separate later-visit USA Shrine dialogue crash remains a baseline issue.",
       "id": "17",
       "progress": 80,
       "status": "active",
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T05:17:54.940Z"
+  "updatedAt": "2026-12-05T05:18:51.917Z"
 }
