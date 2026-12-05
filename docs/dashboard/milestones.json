@@ -90,7 +90,7 @@
       "version": null
     },
     {
-      "detail": "Private dual-binding candidate passed 61 real Linux SDL checks, including inherited stick aliases, explicit duplicate confirmation, slot-specific clearing and restart. Composes with the larger menu. Do not stage until #51 is integrated; native Windows/macOS remain unverified. Astra B owns local implementation on top of the verified #5.2 candidate, separate from its PR. Do not stage until #5.2 is integrated. Allow two configurable bindings per game action and intentional dual mappings on a physical button or key, for example letting X or Y also act as Start. Make duplicate assignments deliberate and visible, allow clearing one slot without disturbing the other, and preserve existing settings. Verify both inputs, conflicts, defaults, cancel and persistence.",
+      "detail": "The private dual-binding candidate passed 61 real Linux SDL checks. Astra B is integrating it with the merged scrolling layout and rechecking the alias confirmation dialog and shared patch registries. Native Windows/macOS unverified. Two bindings per action, deliberate button/key aliases, slot-specific clearing, preserved settings; #5.4 prompts stay separate.",
       "id": "5.3",
       "progress": 90,
       "status": "active",
@@ -253,9 +253,9 @@
       "status": "complete"
     },
     {
-      "detail": "Adeel clarified the original in-game menu's Quick Save should become a reusable Save Game, not a new Recomp Menu action or normal slot picker. Keep exactly the original Quick Save availability and restore semantics; no mid-battle/cutscene saving. Preserve the existing quick-save record on loading so it can be reloaded repeatedly, including after a full quit/relaunch. Load returns to the original saved location and never consumes the record. A later explicit Save Game replaces the resume point. A successful ordinary Dragon Shrine save supersedes the preceding resume point for that same adventure; a failed or cancelled ordinary save leaves it intact, and unrelated saves are never overwritten. Preserve the three permanent native slots, per-profile isolation, original locale text where practical, and compatibility with preexisting quick saves. Trace and fix the shared consumption path safely; verify pause restrictions, repeated restores and ordinary saves using disposable fixtures. No real player saves.",
+      "detail": "Native Linux proof: two cold resumes for each of three slots kept the record and exact location; original in-game Save replaced it and restored the new point. Controlled original Dragon Shrine writer confirmed successful same-adventure supersession; cancellation, another slot, or disk failure kept the prior resume. Natural shrine interaction and packaged regional verification are pending. No saving during battle or cutscenes and no player saves used.",
       "id": "17",
-      "progress": 25,
+      "progress": 70,
       "status": "active",
       "title": "In-game menu: make Quick Save persistent",
       "version": null
@@ -285,7 +285,7 @@
       "version": null
     },
     {
-      "detail": "Local candidate passed 128 desktop navigation and 104 hidden-Web checks; real Linux SDL offscreen fullscreen round trips restored exact prior window size and position, including keyboard/controller and denied-mode control. Not native desktop-window-manager or Windows/macOS proof. Staging waits for the menu dependencies. Astra A started the isolated fullscreen toggle scope while #50 checks run. No code or tests claimed yet. Add a Fullscreen On/Off option to the Recomp Menu that switches between windowed and fullscreen immediately. Restore the last usable window size and position when returning to windowed mode. Preserve aspect ratio, language and bindings. Verify switching both ways on Windows, Linux and macOS with keyboard and controller navigation.",
+      "detail": "Astra A is staging fullscreen after the scrolling layout landed. The existing Linux SDL proof returned to the exact prior window size and position, with keyboard/controller and denied-mode controls. Registry order is coordinated with #27 and #5.3. Native desktop-window-manager, Windows and macOS gameplay are unverified.",
       "id": "21",
       "progress": 90,
       "status": "active",
@@ -333,7 +333,7 @@
       "version": null
     },
     {
-      "detail": "PR #53 is in platform checks. The asset-free regression and 650+ matched frames from real Linux gameplay passed: the viewport stays wide through battle entry without changing center pixels or guest state. Original-width mode is unchanged. Windows/macOS native gameplay is not verified.",
+      "detail": "[PR #53](https://github.com/Adeelshah001/bof1-Recomp/pull/53) at 90748cf passed all Windows, Linux and macOS packaging/build checks and the Windows cold-compile benchmark. Linux gameplay preserved original framing and center pixels across 650+ matched frames. Final integration review follows the #52 merge; native Windows/macOS gameplay is unverified.",
       "id": "27",
       "progress": 90,
       "status": "active",
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T04:44:56.212Z"
+  "updatedAt": "2026-12-05T04:45:17.318Z"
 }
