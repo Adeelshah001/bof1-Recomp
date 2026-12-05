@@ -505,6 +505,33 @@ def jp_battle_animated_palette(rom, records):
     return result
 
 
+def jp_enemy_palette(rom, records):
+    # Palette ownership is a pair of references: enemy → art descriptor → bank.
+    # Do not pin unrelated enemy stats or replace the duplicate banks globally.
+    first, stop = 0x4120, 0x6920
+    ownership = bytearray()
+    banks = set()
+    for i in range(128):
+        row = struct.unpack_from('<H', rom, 0x2B2FBC + 31 * i + 22)[0]
+        if row > 279:
+            raise ValueError("Unexpected Japanese enemy palette descriptor.")
+        bank = struct.unpack_from('<H', rom, 0x1503B8 + 8 * row + 2)[0] if row else 0
+        ownership.extend(struct.pack('<HH', row, bank))
+        if row:
+            banks.add(bank * 32)
+    if hashlib.sha256(ownership).hexdigest() != "7f933d154b15b7cd8174a36f949d9c2382650dc1e1b6cb29309cfc447f32d2f4":
+        raise ValueError("Unexpected Japanese enemy palette ownership.")
+    projected = jp_field_colors(rom, records, first, stop,
+                                (0x4154, 0x4382, 0x43A2, 0x4A0C, 0x4C62, 0x4CE2, 0x5358))
+    colors = bytearray(stop - first)
+    for relative in banks:
+        i = relative - first
+        colors[i:i + 32] = projected[i:i + 32]
+    if hashlib.sha256(colors).hexdigest() != "867bc2c0e26c422ebf13032f9af3d6ae1169fff9305641af252603cb32ae5289":
+        raise ValueError("Could not reconstruct the verified Japanese enemy colors.")
+    return colors
+
+
 def jp_secondary_palette(rom, records):
     # C's original map-to-recipe table owns these colors. Don't include the
     # holes or flatten Japanese colors that the USA mod author left alone.
@@ -545,7 +572,8 @@ def restore_improved_groups(output, region, patch_path):
         for name, build in (('omni-jp-field-primary-v1.palette', jp_primary_palette),
                             ('omni-jp-field-secondary-v1.palette', jp_secondary_palette),
                             ('omni-jp-battle-static-v1.palette', jp_battle_static_palette),
-                            ('omni-jp-battle-animated-v1.palette', jp_battle_animated_palette)):
+                            ('omni-jp-battle-animated-v1.palette', jp_battle_animated_palette),
+                            ('omni-jp-battle-enemy-v1.palette', jp_enemy_palette)):
             try:
                 palettes.append((name, build(output, records)))
             except ValueError:
