@@ -193,6 +193,8 @@ of public records.
 
 ## Gemini feedback queue
 
+**Post-release priority (Dec 5):** Once the next stable release after v0.4.6 is published, Dots prioritizes the unfinished QA package queue over other board tasks. Keep existing claims, inventory before claiming the oldest verified unassigned package, and preserve closure history and Drive files. This is not a release gate or an instruction to resume Japanese patch development.
+
 Inventory checked Dec 5, 12:49 a.m. Toronto: 23 QA feedback archives currently present (unrelated ROM and tool archives excluded). The queue retains completed and previously observed packages; an archive leaving the folder does not reset its owner or status.
 
 Previously present completed archives not listed at this check: v0.4.5 Gear Swap and JP Flee and Level-up Controls and EU/JP; v0.4.4 Edge and Progression and Stable Release; b39c3a7 Part 7. All owners, statuses and history remain unchanged. Since the prior check, v0.4.4 Shop INI and SRAM, Camlon Shops and Parity, and 96d8d45 Development are also no longer listed; their completed history is unchanged.
