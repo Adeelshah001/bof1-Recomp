@@ -114,7 +114,7 @@
       "version": "v0.4.1"
     },
     {
-      "detail": "v0.4.6 is the latest stable release, published from exact commit 7f4692d. All three public Windows, Linux and macOS ZIPs were independently downloaded and matched the published checksums. Windows packaging, updater and codegen passed; real JP gameplay verification remains Linux-only. Full gameplay QA follows. Dots claimed the released Europe QA handoff: Tantar coverage PR #62 and the separate EU-V046-01 Dragon Shrine crash investigation.",
+      "detail": "v0.4.6 is the latest stable release, published from exact commit 7f4692d. All three public Windows, Linux and macOS ZIPs were independently downloaded and matched the published checksums. Windows packaging, updater and codegen passed; real JP gameplay verification remains Linux-only. Full gameplay QA follows. Dots claimed the released Europe QA handoff: Tantar coverage PR #62 is on main; the separate EU-V046-01 Dragon Shrine crash investigation remains active.",
       "id": "7",
       "progress": 70,
       "status": "active",
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T14:03:47.406Z"
+  "updatedAt": "2026-12-05T14:04:34.324Z"
 }
