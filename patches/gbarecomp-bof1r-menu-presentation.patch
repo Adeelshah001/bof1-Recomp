@@ -1,25 +1,121 @@
 --- a/src/runtime/bof1r_recomp_menu.h
 +++ b/src/runtime/bof1r_recomp_menu.h
-@@ -291,19 +291,11 @@
-         // Match the vertical scale of the original 8x8 tiles, including in widescreen.
-         const int square_w = std::min(dw, std::max(1, h * width / 160));
-         const SDL_Rect target{x + (w - square_w) / 2, y + (h - dh) / 2, square_w, dh};
+@@ -10,3 +10,3 @@
+ struct Bof1rRecompMenu {
+-    static constexpr int width = 160, height = 136;
++    static constexpr int width = 160, height = 136, visible_rows = 5;
+     struct Art {
+@@ -93,3 +93,3 @@
+     std::uint16_t blocked_keys = 0;
+-    int row = 0;
++    int row = 0, main_scroll = 0;
+     bool controls_page = false;
+@@ -185,5 +185,18 @@
+             pixels.fill(0);
++            // Keep original action IDs. Only enabled options take up display rows.
++            std::array<int, 6> slots{};
++            int count = 0, selected = 0;
++            for (int id = 0; id < static_cast<int>(slots.size()); ++id) {
++                if ((id == 2 && !can_switch) || (id == 3 && !can_check_updates)) {
++                    slots[id] = -1;
++                    continue;
++                }
++                if (id == row) selected = count;
++                slots[id] = count++;
++            }
++            main_scroll = std::clamp(main_scroll, std::max(0, selected - visible_rows + 1),
++                                     std::min(selected, std::max(0, count - visible_rows)));
+             const int highlight = controls_page ? 24 + (controls_row - controls_scroll) * 16
+                                               : quit_page ? (quit_row ? 80 : 64)
+-                                              : language_page ? 24 : 24 + row * 16;
++                                              : language_page ? 24 : 24 + (selected - main_scroll) * 16;
+             for (int ix = 8; ix < width - 8; ix += 8) {
+@@ -238,3 +251,3 @@
+                 };
+-                for (int i = 0; i < 5; ++i) {
++                for (int i = 0; i < visible_rows; ++i) {
+                     const int entry = controls_scroll + i;
+@@ -259,17 +272,27 @@
+                 centered(8, labels.menu);
+-                if (region == 0) {
+-                    text(8, 24, labels.wide);
+-                    right(24, wide ? labels.on : labels.off);
+-                } else {
+-                    text(8, 24, labels.preview);
+-                }
+-                text(8, 40, labels.faster);
+-                right(40, fast ? labels.on : labels.off);
+-                if (can_switch) {
+-                    text(8, 56, labels.language);
+-                    right(56, labels.languages[language - 1]);
+-                }
+-                if (can_check_updates) text(8, 72, labels.update);
+-                text(8, 88, labels.controls);
+-                text(8, 104, labels.quit);
++                const std::array names{region == 0 ? labels.wide : labels.preview,
++                    labels.faster, labels.language, labels.update, labels.controls, labels.quit};
++                const std::array values{region == 0 ? (wide ? labels.on : labels.off) : Label{},
++                    fast ? labels.on : labels.off, labels.languages[language - 1],
++                    Label{}, Label{}, Label{}};
++                for (std::size_t id = 0; id < slots.size(); ++id) {
++                    const int line = slots[id] - main_scroll;
++                    if (line < 0 || line >= visible_rows) continue;
++                    const int at = 24 + line * 16;
++                    text(8, at, names[id]);
++                    right(at, values[id]);
++                }
++            }
++            if (!language_page && !quit_page) {
++                auto arrow = [&](int y, bool up) {
++                    for (int k = 0; k < 3; ++k) {
++                        const int half = up ? k : 2 - k;
++                        for (int dx = -half; dx <= half; ++dx)
++                            pixels[(y + k) * width + width - 5 + dx] = 0xFFFFFFFFu;
++                    }
++                };
++                const int first = controls_page ? controls_scroll : main_scroll;
++                const int total = controls_page ? 11 : count;
++                if (first > 0) arrow(24, true);
++                if (first + visible_rows < total) arrow(24 + visible_rows * 16 - 3, false);
+             }
+@@ -288,20 +311,23 @@
+         }
+-        const int dw = std::max(1, w * width / 240);
+-        const int dh = std::max(1, h * height / 160);
+-        // Match the vertical scale of the original 8x8 tiles, including in widescreen.
+-        const int square_w = std::min(dw, std::max(1, h * width / 160));
+-        const SDL_Rect target{x + (w - square_w) / 2, y + (h - dh) / 2, square_w, dh};
 -        // The GBA blends only the panel: clamp(15/16 panel + 6/16 scene).
 -        // Two stock SDL blend modes also work on the software renderer. The
 -        // same tile mask is used in both passes, leaving transparent pixels alone.
 -        SDL_SetTextureColorMod(panel, 0, 0, 0);
 -        SDL_SetTextureAlphaMod(panel, 159); // scene multiplier ~6/16
-+        // This host modal must mask the guest's text and cursor. Keep the
-+        // native frame's transparent corners and draw the foreground above it.
++        // Reserve at most 5% on each side of the visible guest area.
++        const int mx = w / 20, my = h / 20;
++        const SDL_Rect frame{x + mx, y + my, w - 2 * mx, h - 2 * my};
++        const int edge = std::min({std::max(1, h / 20), frame.w / 2, frame.h / 2});
++        const int sx[] = {0, 8, width - 8, width}, sy[] = {0, 8, height - 8, height};
++        const int dx[] = {frame.x, frame.x + edge, frame.x + frame.w - edge, frame.x + frame.w};
++        const int dy[] = {frame.y, frame.y + edge, frame.y + frame.h - edge, frame.y + frame.h};
++
++        // Scale the frame independently: maintain square corners and native
++        // square glyphs instead of horizontally stretching them in widescreen.
          SDL_SetTextureBlendMode(panel, SDL_BLENDMODE_BLEND);
-         SDL_RenderCopy(renderer, panel, nullptr, &target);
+-        SDL_RenderCopy(renderer, panel, nullptr, &target);
 -        SDL_SetTextureColorMod(panel, 255, 255, 255);
 -        SDL_SetTextureAlphaMod(panel, 239); // panel multiplier ~15/16
 -        SDL_SetTextureBlendMode(panel, SDL_BLENDMODE_ADD);
 -        SDL_RenderCopy(renderer, panel, nullptr, &target);
 -
 -        // The original game draws glyphs and the blue cursor above the blend.
-+
++        for (int row = 0; row < 3; ++row)
++            for (int col = 0; col < 3; ++col) {
++                const SDL_Rect src{sx[col], sy[row], sx[col + 1] - sx[col], sy[row + 1] - sy[row]};
++                const SDL_Rect dst{dx[col], dy[row], dx[col + 1] - dx[col], dy[row + 1] - dy[row]};
++                if (dst.w > 0 && dst.h > 0) SDL_RenderCopy(renderer, panel, &src, &dst);
++            }
++        const int inside = std::max(1, frame.w - 2 * edge);
++        const int dh = std::max(1, std::min(h * height / 160, inside * height / width));
++        const int dw = std::max(1, dh * width / height);
++        const SDL_Rect target{x + (w - dw) / 2, y + (h - dh) / 2, dw, dh};
          SDL_SetTextureBlendMode(foreground, SDL_BLENDMODE_BLEND);
-         SDL_RenderCopy(renderer, foreground, nullptr, &target);
-     }
