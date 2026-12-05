@@ -1,0 +1,54 @@
+diff --git a/src/gba/gba_ppu.cpp b/src/gba/gba_ppu.cpp
+--- a/src/gba/gba_ppu.cpp
++++ b/src/gba/gba_ppu.cpp
+@@ -54,6 +54,7 @@
+ extern "C" int g_ws_pillarbox = 0;
+ extern "C" int g_ws_pillarbox_left = 0;
+ extern "C" int g_ws_pillarbox_right = 0;
++extern "C" { int g_ws_battle_entry_backdrop = 0; }
+ extern "C" int (*g_ws_obj_x_provider)(int, int*) = nullptr;
+ extern "C" int (*g_ws_obj_attr_x_provider)(int, std::uint16_t,
+                                             std::uint16_t, std::uint16_t,
+@@ -207,6 +208,7 @@
+         g_ws_pillarbox = g_ws_authored_margin_layers ? 0 : 1;
+         g_ws_pillarbox_left = 0;
+         g_ws_pillarbox_right = 0;
++        g_ws_battle_entry_backdrop = 0;
+     }
+     // The snapshot format predates the PPU's internal affine reference
+     // accumulator. Reconstruct it from live BGxX/Y on the next scanline.
+@@ -1542,8 +1544,10 @@
+         std::memset(row, 0, out_w * 3); return;
+     }
+     if (dispcnt & 0x0080u) {
+-        // The hardware blanks its LCD white; there is no margin content on this line.
+-        std::memset(row, 0, out_w * 3);
+-        if (native_row) std::memset(row + ox * 3, 0xFF, kVanW * 3);
++        // Forced blank has no scene content. Extend its hardware white
++        // into the sides only during a game-owned wide battle entrance.
++        const bool wide_blank = native_row && g_ws_battle_entry_backdrop;
++        std::memset(row, wide_blank ? 0xFF : 0, out_w * 3);
++        if (native_row && !wide_blank) std::memset(row + ox * 3, 0xFF, kVanW * 3);
+         return;
+     }
+@@ -2537,7 +2541,8 @@
+     // Keep the legacy full-width BIOS backdrop unless the game clips native OBJ
+     // and has no authored margin objects for this presentation.
+     const bool hide_backdrop_margins = palette_backdrop_only && g_ws_obj_native_clip &&
+-                                       !g_ws_obj_margin_provider;
++                                       !g_ws_obj_margin_provider &&
++                                       !g_ws_battle_entry_backdrop;
+     GBA_RENDER_PHASE_MARK(profile, WideOutput);
+     // Closed margin columns: write what the loop below would have written
+     // for a column no producer touched - black where the pillarbox rule
+diff --git a/src/gba/gba_ppu.h b/src/gba/gba_ppu.h
+--- a/src/gba/gba_ppu.h
++++ b/src/gba/gba_ppu.h
+@@ -355,6 +355,7 @@
+ extern "C" int g_ws_pillarbox;  // Step C policy: black margins on non-field screens
+ extern "C" int g_ws_pillarbox_left;
+ extern "C" int g_ws_pillarbox_right;
++extern "C" int g_ws_battle_entry_backdrop;  // Fill only the native battle entry clear
+ // Optional per-game interpretation of the 9-bit OBJ X field in expanded-view
+ // rendering. Hardware-faithful signed decoding remains the default.
+ extern "C" int (*g_ws_obj_x_provider)(int raw_x, int* out_x);
