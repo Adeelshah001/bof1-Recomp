@@ -285,10 +285,10 @@
       "version": null
     },
     {
-      "detail": "[PR #54](https://github.com/Adeelshah001/bof1-Recomp/pull/54) is Ready for merge at 7ef1144. Eight exact platform build checks and Windows benchmark passed. The combined Linux package preserves the merged battle-entry fix and verified fullscreen round-trip behavior; native Windows/macOS gameplay was not tested.",
+      "detail": "Merged to main in [PR #54](https://github.com/Adeelshah001/bof1-Recomp/pull/54) (77dfe2f), not released. Fullscreen toggles live and restores the previous window size and position in the native Linux SDL offscreen test; both keyboard and controller paths passed. All eight platform checks and Windows benchmark passed. Native desktop-window-manager, Windows and macOS gameplay not tested.",
       "id": "21",
-      "progress": 90,
-      "status": "active",
+      "progress": 100,
+      "status": "complete",
       "title": "Recomp Menu: fullscreen toggle",
       "version": null
     },
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T05:02:35.782Z"
+  "updatedAt": "2026-12-05T05:02:50.692Z"
 }
