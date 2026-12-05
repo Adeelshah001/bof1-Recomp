@@ -269,9 +269,9 @@
       "version": null
     },
     {
-      "detail": "In the same menu layout lane as #16; preserve input semantics. Center the Recomp Menu and make its panel cover at least 80% of the visible game area. When the options exceed the visible space, scroll up and down with keyboard or controller, keep the selected option visible, and make every option reachable. Verify with long menus at different window sizes and in widescreen/fullscreen using real captures.",
+      "detail": "Verified locally: the centered panel covers about 81% of the guest view in normal, widescreen, and fullscreen layouts; keyboard and controller reached all 11 Controls rows. The composed package with #51 passed; stage only after #50 lands. In the same menu layout lane as #16; preserve input semantics. Center the Recomp Menu and make its panel cover at least 80% of the visible game area. When the options exceed the visible space, scroll up and down with keyboard or controller, keep the selected option visible, and make every option reachable. Verify with long menus at different window sizes and in widescreen/fullscreen using real captures.",
       "id": "19",
-      "progress": 0,
+      "progress": 90,
       "status": "active",
       "title": "Recomp Menu: larger layout and scrolling",
       "version": null
@@ -285,10 +285,10 @@
       "version": null
     },
     {
-      "detail": "Add a Fullscreen On/Off option to the Recomp Menu that switches between windowed and fullscreen immediately. Restore the last usable window size and position when returning to windowed mode. Preserve aspect ratio, language and bindings. Verify switching both ways on Windows, Linux and macOS with keyboard and controller navigation.",
+      "detail": "Astra A started the isolated fullscreen toggle scope while #50 checks run. No code or tests claimed yet. Add a Fullscreen On/Off option to the Recomp Menu that switches between windowed and fullscreen immediately. Restore the last usable window size and position when returning to windowed mode. Preserve aspect ratio, language and bindings. Verify switching both ways on Windows, Linux and macOS with keyboard and controller navigation.",
       "id": "21",
       "progress": 0,
-      "status": "planned",
+      "status": "active",
       "title": "Recomp Menu: fullscreen toggle",
       "version": null
     },
@@ -333,14 +333,14 @@
       "version": null
     },
     {
-      "detail": "Working on the transient 4:3 battle-entry regression; first verify whether prior widescreen fixes already cover it. With Widescreen enabled, the flash into battle briefly falls back to the original aspect ratio before going wide again. Find the underlying render-state handoff and keep the wide viewport active for every transition frame, including the flash and first battle frame, without altering the intended effect or stretching the center. With Widescreen off, preserve original framing. Verify frame-by-frame in a representative random encounter and scripted battle, and capture real before/after video.",
+      "detail": "Asset-free packaging and a real Linux matched comparison over 650 transition frames passed. A natural encounter and controlled native scripted paths stay wide without changing center pixels or guest state. Exact integration candidate is preserved locally; stage after shared registries from #50/#51 settle. No Windows/macOS native proof yet. Working on the transient 4:3 battle-entry regression; first verify whether prior widescreen fixes already cover it. With Widescreen enabled, the flash into battle briefly falls back to the original aspect ratio before going wide again. Find the underlying render-state handoff and keep the wide viewport active for every transition frame, including the flash and first battle frame, without altering the intended effect or stretching the center. With Widescreen off, preserve original framing. Verify frame-by-frame in a representative random encounter and scripted battle, and capture real before/after video.",
       "id": "27",
-      "progress": 0,
+      "progress": 90,
       "status": "active",
       "title": "Widescreen: keep battle-entry transitions wide",
       "version": null
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T03:43:27.477Z"
+  "updatedAt": "2026-12-05T03:46:18.486Z"
 }
