@@ -446,7 +446,7 @@ def jp_recipe_colors(rom, stream, end, rows, first, projected):
     return result
 
 
-def jp_battle_static_palette(rom, records):
+def jp_battle_base(rom, records, use_animation):
     # 102 is an original scripted selector; its row aliases the first B halfword.
     table, stream, end, cycles = 0x19E184, 0x19ED24, 0x19EEEC, 0x1A5F60
     if (hashlib.sha256(rom[table:table + 206]).hexdigest() != "8a1a653275ba5cd1befb73161014f26a577cb8182f46c6a3200499f6a6084acb" or
@@ -455,11 +455,53 @@ def jp_battle_static_palette(rom, records):
         raise ValueError("Unexpected Japanese battle palette tables.")
     offsets = struct.unpack_from('<103H', rom, table)
     animated = struct.unpack_from('<103H', rom, cycles)
-    rows = (offsets[i] for i in range(7, 103) if i != 89 and animated[i] == 0xFFFF)
-    projected = jp_field_colors(rom, records, 0x1060, 0x6400, (0x3FCC,))
-    result = jp_recipe_colors(rom, stream, end, rows, 0x1060, projected)
+    rows = (offsets[i] for i in range(7, 103)
+            if i != 89 and (animated[i] != 0xFFFF) == use_animation)
+    first, kept = (0x1000, (0x1290, 0x2D4C, 0x2D6C)) if use_animation else (0x1060, (0x3FCC,))
+    projected = jp_field_colors(rom, records, first, 0x6400, kept)
+    return jp_recipe_colors(rom, stream, end, rows, first, projected)
+
+
+def jp_battle_static_palette(rom, records):
+    result = jp_battle_base(rom, records, False)
     if hashlib.sha256(result).hexdigest() != "e09fa9cf5eaaa860323f8900b573148dc8f478c04d12eb4a05f5c4f49fd28eb7":
         raise ValueError("Could not reconstruct the verified Japanese static battle colors.")
+    return result
+
+
+def jp_battle_animated_palette(rom, records):
+    # One companion: never present a donor base with Japanese animation, or vice versa.
+    base = jp_battle_base(rom, records, True)
+    table, desc, pool, length = 0x1A5F60, 0x1A6460, 0x1A8C94, 0xF48
+    if hashlib.sha256(rom[desc+0x579:desc+0x63F]).hexdigest() != "832c1af6de88ec63c66cceb8a1a9653b7aae9b23bc7608c84c5854f22135850a":
+        raise ValueError("Unexpected Japanese battle animation descriptors.")
+    colors = bytearray(length)
+    projected = project_ips_group(rom[pool:pool + length], 0x1AABB0, records)
+    half = lambda at: struct.unpack_from('<H', rom, at)[0]
+    for scene in range(7, 103):
+        row = half(table + 2 * scene)
+        if scene == 89 or row == 0xFFFF:
+            continue
+        for slot in range(4):
+            at = desc + row + 9 * slot
+            if not desc + 0x579 <= at < desc + 0x63F:
+                raise ValueError("Japanese battle animation row outside verified table.")
+            if not rom[at]:
+                break
+            if at + 9 > desc + 0x63F:
+                raise ValueError("Truncated Japanese battle animation row.")
+            entries, phases = rom[at + 1] + 1, rom[at + 2]
+            index = (half(at + 7) + 0x58E3) & 0xFFFF
+            if not phases or index + 2 * phases > length:
+                raise ValueError("Japanese battle phase table outside verified source.")
+            for phase in range(phases):
+                start = (half(pool + index + 2 * phase) + 0x58E3) & 0xFFFF
+                if start & 1 or start + 2 * entries > length:
+                    raise ValueError("Japanese battle colors outside verified source.")
+                colors[start:start + 2 * entries] = projected[start:start + 2 * entries]
+    result = base + colors
+    if hashlib.sha256(result).hexdigest() != "7bd7af4d0585442b2e2bddc487f3302a012c78c155c158e43b251e99fce22c7e":
+        raise ValueError("Could not reconstruct the verified Japanese animated battle colors.")
     return result
 
 
@@ -502,7 +544,8 @@ def restore_improved_groups(output, region, patch_path):
     if region == 'jp':
         for name, build in (('omni-jp-field-primary-v1.palette', jp_primary_palette),
                             ('omni-jp-field-secondary-v1.palette', jp_secondary_palette),
-                            ('omni-jp-battle-static-v1.palette', jp_battle_static_palette)):
+                            ('omni-jp-battle-static-v1.palette', jp_battle_static_palette),
+                            ('omni-jp-battle-animated-v1.palette', jp_battle_animated_palette)):
             try:
                 palettes.append((name, build(output, records)))
             except ValueError:

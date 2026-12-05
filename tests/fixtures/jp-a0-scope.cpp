@@ -548,10 +548,68 @@ void verify_static_battle() {
         reg(7,0x20);check(src,false);reg(7,0x60);check(src,true);
         std::uint32_t out=19;
         assert(!read_battle(colors,cpu,src,iw.data(),rom.data(),rom.size()-1,out) && out==19);
+        // Animated base ownership comes from the same selector, but only its
+        // paired companion may serve a native animated (not sentinel) row.
+        auto extended=rom; extended.resize(0x1A6A9E);
+        iw[0x24AB]=iw[0x487E]=10;extended[battle_table+20]=6;
+        extended[battle_cycles+20]=0xAB;extended[battle_cycles+21]=5;
+        extended[0x1A6460+0x5AB]=0x11;
+        AnimatedPalette paired{};paired[src-secondary_base-0x1000]=0x17;
+        auto later=[&](bool yes){out=0xDEADBEEF;
+            assert(read_animated_battle(paired,cpu,src,iw.data(),extended.data(),extended.size(),out)==yes);
+            assert(out==(yes?0x17u:0xDEADBEEFu));};
+        later(true);extended[battle_cycles+20]=extended[battle_cycles+21]=0xFF;later(false);
+        extended[battle_cycles+20]=0xAB;extended[battle_cycles+21]=5;extended[0x1A6460+0x5AB]=0;later(false);
+    }
+}
+
+// Synthetic second animation slot, nonzero phase and both lanes of each color.
+void verify_animated_battle_cycle() {
+    constexpr unsigned raw = 0x1A8C94, row = 0x5AB, desc = 0x1A6460 + row, rec = 0x24CC;
+    std::vector<std::uint8_t> rom(raw + animated_cycle_bytes);
+    std::array<std::uint8_t,0x8000> iw{};
+    AnimatedPalette data{}; ArmCpuState cpu{};
+    auto half = [](auto& a,unsigned p,unsigned v){ a[p]=std::uint8_t(v); a[p+1]=std::uint8_t(v>>8); };
+    auto wr = [&](unsigned p,std::uint32_t v){half(iw,p,v);half(iw,p+2,v>>16);};
+    auto shift = [](unsigned v){return (v - 0x58E3u) & 0xFFFFu;};
+    iw[0x24AB]=iw[0x487E]=10; iw[0x16B4]=4; half(rom,battle_cycles+20,row);
+    rom[desc]=0x11; const auto d=desc+9; rom[d]=0x11; rom[d+1]=2; rom[d+2]=3;
+    half(rom,d+3,0xAA);half(rom,d+5,0x21u-0x499Du);half(rom,d+7,shift(0x300));
+    half(rom,raw+0x302,shift(0x660)); iw[rec]=2;iw[rec+1]=3;half(iw,rec+4,0xAA);
+    half(iw,rec+6,0x21);half(iw,rec+8,0x300);half(iw,rec+10,1);iw[rec+0x10]=1;
+    iw[rec+0x18]=1;iw[rec+0x19]=0x11;wr(0x7014,0x03000000u+rec);half(iw,0x892,0x660);
+    cpu.cpsr=0x3F;cpu.R[3]=animation_pool;cpu.R[5]=0x03000894;cpu.R[6]=0x02020FC0;
+    cpu.R[9]=0x02020DC0;cpu.R[13]=0x03007000;
+    for(unsigned entry : {4u,2u,0u}) for(unsigned lane: {0u,1u}) {
+        const auto rel=0x660+entry+lane, addr=animation_pool+rel;
+        const auto pc=lane?0x080355F0u:0x080355EAu;
+        cpu.R[lane?0:1]=addr;cpu.R[4]=entry;cpu.R[14]=entry==4?0x08035523:0x08035619;
+        half(iw,0x894,0xA6+entry);const auto value=std::uint8_t(0x40+entry+lane);
+        data[animated_base_bytes+rel]=value;
+        auto check=[&](bool yes,unsigned program,unsigned width=1u){
+            std::uint32_t out=0xDEADBEEF;
+            assert(read_animated_cycle(data,cpu,program,addr,width,iw.data(),rom.data(),rom.size(),out)==yes);
+            assert(out==(yes?value:0xDEADBEEFu));
+        };
+        check(true,pc); check(false,lane?0x08035562:0x0803555C);check(false,pc,2);
+        iw[0x487E]^=1;check(false,pc);iw[0x487E]^=1;
+        iw[0x16B4]=0;check(false,pc);iw[0x16B4]=4;
+        iw[rec+10]^=1;check(false,pc);iw[rec+10]^=1;
+        iw[rec+0x18]=0;check(false,pc);iw[rec+0x18]=1;
+        iw[rec+0x19]^=8;check(false,pc);iw[rec+0x19]^=8;
+        iw[rec+0x10]=0;check(false,pc);iw[rec+0x10]=1;
+        rom[desc]=0;check(false,pc);rom[desc]=0x11;
+        iw[0x894]^=4;check(false,pc);iw[0x894]^=4;
+        iw[0x7014]-=28;check(false,pc);iw[0x7014]+=28;
+        for(unsigned held:{2u,4u,89u,103u}) {
+            iw[0x24AB]=iw[0x487E]=static_cast<std::uint8_t>(held);check(false,pc);
+        }
+        iw[0x24AB]=iw[0x487E]=10;check(true,pc);
     }
 }
 
 int main() {
+    verify_animated_battle_cycle();
     verify_static_battle();
     verify_dragon();
     verify_primary();
