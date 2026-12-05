@@ -253,15 +253,22 @@ if ($OmniLaunch) {
                     if ($_ -like '##PHASE *') { Write-Host $_ } else { $_ }
                 }
                 if ($updated) {
-                    $app, $exe, $config = ConvertFrom-Json -InputObject $updated
-                    if ((Test-Path -LiteralPath $exe -PathType Leaf) -and
-                        (Test-Path -LiteralPath $config -PathType Leaf)) {
-                        $env:BOF1R_OMNI_APP = $app
-                        $env:BOF1R_OMNI_GAME_CONFIG = $config
-                        $game = $exe
+                    # Windows PowerShell 5.1 returns the JSON array as one output object.
+                    $paths = ConvertFrom-Json -InputObject $updated
+                    if ($paths -isnot [array] -or $paths.Count -ne 3 -or
+                        $paths[0] -isnot [string] -or $paths[1] -isnot [string] -or $paths[2] -isnot [string]) {
+                        throw 'Invalid update activation response.'
                     }
+                    if (-not (Test-Path -LiteralPath $paths[0] -PathType Container) -or
+                        -not (Test-Path -LiteralPath $paths[1] -PathType Leaf) -or
+                        -not (Test-Path -LiteralPath $paths[2] -PathType Leaf)) {
+                        throw 'The active update package, game, or configuration is missing.'
+                    }
+                    $env:BOF1R_OMNI_APP = $paths[0]
+                    $game = $paths[1]
+                    $env:BOF1R_OMNI_GAME_CONFIG = $paths[2]
                 }
-            } catch { Write-Output "The update was not activated; using previous game." }
+            } catch { Write-Output "The update was not activated; using previous game. $($_.Exception.Message)" }
         }
         $env:BOF1R_OMNI_LAUNCHER = Join-Path $root 'BOF1R.exe'
         $env:BOF1R_OMNI_REGION = $Region
