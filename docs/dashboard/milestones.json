@@ -253,7 +253,7 @@
       "status": "complete"
     },
     {
-      "detail": "Real USA Save, repeated cold restores, first Dragon Lord shrine replacement, and atomic failure retention passed. Exact EU/JP builds reloaded authentic stock emulator-created saves, kept all save bytes, and returned to playable movement. The remaining reproducible regional blocker is creating a new save in the original menu: stock recomp omits existing modal callback entrypoints that run correctly in the independent emulator. Investigate that prerequisite separately without changing the retention patch. A separate later-visit USA Shrine dialogue crash remains a baseline issue.",
+      "detail": "USA real Save, repeat cold restores, first shrine replacement and disk-failure retention passed. Exact EU/JP Round5 recovered playable movement from authentic stock emulator saves without changing a byte. [PR #57](https://github.com/Adeelshah001/bof1-Recomp/pull/57) at bc6138d is in platform review for the separate original EU/JP save-menu blocker. Its two-profile codegen fix passed native Yes/No and reciprocal emulator saves; it does not include persistent retention. Full combined proof and the pre-existing later-visit USA shrine crash remain separate.",
       "id": "17",
       "progress": 80,
       "status": "active",
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T05:20:39.606Z"
+  "updatedAt": "2026-12-05T05:25:57.645Z"
 }
