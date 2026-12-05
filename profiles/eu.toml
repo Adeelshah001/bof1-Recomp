@@ -1296,3 +1296,26 @@ note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04).
 addr = 0x08117F72
 mode = "thumb"
 note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
+
+# Native Quick Save dispatches via region ROM callback tables and BX.
+# Runtime-indexed tables are not reachable from direct BL discovery.
+
+[[extra_func]]
+addr = 0x080BB008
+mode = "thumb"
+note = "post-Save dialog completion."
+
+[[extra_func]]
+addr = 0x080BB01C
+mode = "thumb"
+note = "native Save modal."
+
+[[extra_func]]
+addr = 0x080BB13C
+mode = "thumb"
+note = "native Save modal input."
+
+[[extra_func]]
+addr = 0x080BB488
+mode = "thumb"
+note = "native Quick Save serializer callback."
