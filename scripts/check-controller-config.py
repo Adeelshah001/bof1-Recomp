@@ -18,10 +18,12 @@ def main():
     cpp = work / 'check.cpp'
     cpp.write_text(
         r'''
+#include <array>
 #include <cassert>
 #include <charconv>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -34,19 +36,51 @@ def main():
 #define SDL_strncasecmp strncasecmp
 #endif
 constexpr int SDL_CONTROLLER_BUTTON_MAX = 21, SDL_CONTROLLER_AXIS_MAX = 6;
-struct Backend { std::string input_config_dir; int pad_bind[10]; };
+using SDL_GameControllerAxis = int;
+SDL_GameControllerAxis SDL_GameControllerGetAxis(const int* controller, SDL_GameControllerAxis axis) {
+    return controller[axis];
+}
+struct Backend {
+    std::string input_config_dir;
+    int pad_bind[10];
+    const int* controller = nullptr;
+    std::array<int, SDL_CONTROLLER_AXIS_MAX> controller_axis_direction{};
+};
 ''' + source_between(host, 'bool pad_bind_valid(', '// ── MC-WS-002')
         + source_between(host, 'const struct { const char* name; int bit; } kBindKeys[]', '// config.ini [KeyMap]')
+        + source_between(host, 'int active_axis_direction(', 'void close_game_controller(')
         + r'''
 int main(int argc, char** argv) {
-    assert(argc == 3);
+    assert(argc == 3 || argc == 4);
     int binding = -1;
     assert(parse_pad_bind("0", binding) && binding == 0);
     assert(parse_pad_bind("101", binding) && binding == 101);
     for (const char* bad : {"oops", "101x", "", "-1", "99999999999999"})
         assert(!parse_pad_bind(bad, binding));
-    const Backend state{argv[1], {101,2,3,4,5,6,7,8,9,10}};
-    assert(save_pad_binds(&state) == (std::strcmp(argv[2], "ok") == 0));
+    Backend state{argv[1], {101,2,3,4,5,6,7,8,9,10}};
+    assert(!deliberate_axis(&state, -1, 32767));
+    assert(!deliberate_axis(&state, 0, 15999));
+    assert(deliberate_axis(&state, 0, 16000));
+    assert(!deliberate_axis(&state, 0, 30000));
+    assert(!deliberate_axis(&state, 0, 13000));
+    assert(!deliberate_axis(&state, 0, 18500));
+    assert(!deliberate_axis(&state, 0, 12000));
+    assert(deliberate_axis(&state, 0, 18500));
+    assert(deliberate_axis(&state, 0, -18500));
+    const int held[]{21000, 0, 0, 0, 0, 0};
+    state.controller = held;
+    seed_controller_axes(&state);
+    assert(!deliberate_axis(&state, 0, 19000));
+    state.controller = nullptr;
+    seed_controller_axes(&state);
+    assert(deliberate_axis(&state, 0, 19000));
+
+    const bool keyboard = argc == 4 && std::strcmp(argv[3], "keyboard") == 0;
+    const std::array<std::string, 10> keys{
+        "Q", "J", "Right Shift", "Return", "Right", "Left", "Up", "Down", "V", "C",
+    };
+    assert((keyboard ? save_guest_binds(&state, "[player1]", keys)
+                     : save_pad_binds(&state)) == (std::strcmp(argv[2], "ok") == 0));
 }
 ''', encoding='utf-8')
     exe = work / 'check.exe'
@@ -70,6 +104,22 @@ int main(int argc, char** argv) {
     assert written.lower().count(b'[pad1]') == 1
     save(True)
     assert path.read_bytes() == written
+    keyboard_case = work / 'key profile'
+    keyboard_case.mkdir()
+    key_ini = keyboard_case / 'keybinds.ini'
+    unaffected = b'; header\x0d\x0a[PAD1]\x0d\x0aa = 101\x0d\x0a[unknown]\x0d\x0ax = KEEP'
+    key_ini.write_bytes(unaffected.replace(b'[PAD1]',
+        b'[player1]\x0d\x0aa = Space\x0d\x0a; retained\x0d\x0az = V\x0d\x0a[PAD1]'))
+    for attempt in range(2):
+        subprocess.run([str(exe), str(keyboard_case), 'ok', 'keyboard'], check=True)
+        contents = key_ini.read_bytes()
+        assert contents.startswith(unaffected + b'\x0d\x0a[player1]\x0d\x0a; retained\x0d\x0az = V\x0d\x0aa = Q\x0d\x0a')
+        assert contents.lower().count(b'[player1]') == 1
+        if attempt == 0:
+            first = contents
+        else:
+            assert first == contents
+
     path.write_bytes(original)
 
     if os.name == 'nt':
@@ -98,6 +148,9 @@ int main(int argc, char** argv) {
             resource.setrlimit(resource.RLIMIT_FSIZE, (8, 8))
 
         save(False, preexec_fn=short_write)
+        subprocess.run([str(exe), str(keyboard_case), 'fail', 'keyboard'],
+                       check=True, preexec_fn=short_write)
+        assert key_ini.read_bytes() == contents
         assert [p.stat().st_size for p in case.glob('keybinds.ini.tmp-*')] == [8]
         linked = work / 'linked profile'
         linked.mkdir()
@@ -105,8 +158,8 @@ int main(int argc, char** argv) {
         subprocess.run([str(exe), str(linked), 'fail'], check=True)
     assert path.read_bytes() == original
     assert list(case.glob('keybinds.ini.tmp-*'))
-    print('PASS: remap creates and persists, preserves keyboard/other sections byte-for-byte, '
-          'rejects invalid numbers and leaves original settings untouched on write/replace failure.')
+    print('PASS: keyboard/pad remaps persist, controller drift and held jitter are ignored, '
+          'other settings survive and failed writes leave the live profile intact.')
 
 
 if __name__ == '__main__':
