@@ -285,7 +285,7 @@
       "version": null
     },
     {
-      "detail": "Astra A is staging fullscreen after the scrolling layout landed. The existing Linux SDL proof returned to the exact prior window size and position, with keyboard/controller and denied-mode controls. Registry order is coordinated with #27 and #5.3. Native desktop-window-manager, Windows and macOS gameplay are unverified.",
+      "detail": "[PR #54](https://github.com/Adeelshah001/bof1-Recomp/pull/54) at 2872d37 is in platform review. The verified Linux SDL build toggles fullscreen and restores exact prior window size and position. The new package is byte-identical to that test build. Reconcile shared registries after #27, and keep #5.3 separate. Native desktop-window-manager, Windows and macOS gameplay are unverified.",
       "id": "21",
       "progress": 90,
       "status": "active",
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T04:45:17.318Z"
+  "updatedAt": "2026-12-05T04:47:26.828Z"
 }
