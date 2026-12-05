@@ -1,0 +1,470 @@
+--- a/src/runtime/bof1r_recomp_menu.h
++++ b/src/runtime/bof1r_recomp_menu.h
+@@ -8,9 +8,13 @@
+ #include <string>
+ #include <string_view>
++#include "presentation_layout.h"
+
+ struct Bof1rRecompMenu {
+     static constexpr int width = 160, height = 136, visible_rows = 5;
+     static constexpr int fullscreen_row = 6;
+-    static constexpr std::array<int, 7> main_order{0, fullscreen_row, 1, 2, 3, 4, 5};
++    static constexpr int resolution_row = 7;
++    static constexpr std::array<int, 8> main_order{
++        0, fullscreen_row, resolution_row, 1, 2, 3, 4, 5};
++    static_assert(main_order.size() <= 8); // Three bits in the render cache.
+     struct Art {
+         std::size_t frame, cursor, bgpal, objpal, font, fontpal;
+@@ -25,5 +29,6 @@
+         Label menu, wide, faster, language, preview, game_language, save, restart, update, on, off,
+             controls, reset, press, none, quit, confirm_quit, yes, no, keyboard, controller, press_key, fullscreen,
+-            share_binding, clear_key, clear_pad;
++            share_binding, clear_key, clear_pad,
++            resolution, scale_auto;
+         std::array<Label, 4> languages;
+     };
+@@ -34,4 +39,5 @@
+          U"Quit Game", U"Confirm to quit", U"Yes", U"No", U"Keyboard", U"Controller", U"Press a key", U"Fullscreen",
+          U"Share binding", U"DEL clears", U"Y clears",
++         U"Resolution", U"Auto",
+          {U"English", U"French", U"German", U"Japanese"}},
+         {U"Menu Recomp", U"Grand \u00e9cran", U"Avance rapide", U"Langue", U"Version r\u00e9gionale",
+@@ -40,4 +46,5 @@
+          U"Quitter le jeu", U"Valider quitter", U"Oui", U"Non", U"Clavier", U"Manette", U"Appuyez sur touche", U"Plein \u00e9cran",
+          U"Partager touche", U"SUPPR efface", U"Y efface",
++         U"R\u00e9solution", U"Auto",
+          {U"Anglais", U"Fran\u00e7ais", U"Allemand", U"Japonais"}},
+         {U"Recomp Men\u00fc", U"Breitbild", U"Vorspulen", U"Sprache", U"Regionale Vorschau",
+@@ -46,4 +53,5 @@
+          U"Spiel beenden", U"Zum Beenden OK", U"Ja", U"Nein", U"Tastatur", U"Controller", U"Taste dr\u00fccken", U"Vollbild",
+          U"Doppelt belegen", U"ENTF leert", U"Y leert",
++         U"Aufl\u00f6sung", U"Auto",
+          {U"Englisch", U"Franz\u00f6sisch", U"Deutsch", U"Japanisch"}},
+         {U"\u30ea\u30b3\u30f3\u30d7\u30e1\u30cb\u30e5\u30fc", U"\u30ef\u30a4\u30c9\u304c\u3081\u3093", U"\u306f\u3084\u304a\u304f\u308a", U"\u3053\u3068\u3070", U"\u3061\u3044\u304d\u3070\u3093\u30c6\u30b9\u30c8",
+@@ -53,4 +61,5 @@
+          U"\u306f\u3044", U"\u3044\u3044\u3048", U"\u30ad\u30fc\u30dc\u30fc\u30c9", U"\u30b3\u30f3\u30c8\u30ed\u30fc\u30e9", U"\u30ad\u30fc\u3092\u304a\u3057\u3066", U"\u305c\u3093\u304c\u3081\u3093",
+          U"いっしょにわりあて", U"DEL けす", U"Y けす",
++         U"\u304b\u3044\u305e\u3046\u3069", U"\u3058\u3069\u3046",
+          {U"\u3048\u3044\u3054", U"\u30d5\u30e9\u30f3\u30b9\u3054", U"\u30c9\u30a4\u30c4\u3054", U"\u306b\u307b\u3093\u3054"}},
+     };
+@@ -109,4 +118,6 @@
+     bool alias_keyboard = true, alias_yes = false;
+     unsigned alias_mask = 0, visible_aliases = 0;
++    bool can_scale = false;
++    std::array<int, 2> drawn_scale{-1, -1};
+
+     std::array<int, 10> bind_show{}, drawn_binds{};
+@@ -184,4 +195,5 @@
+         if (id == fullscreen_row) return false;
+ #endif
++        if (id == resolution_row) return can_scale;
+         return (id != 2 || can_switch) && (id != 3 || can_check_updates);
+     }
+@@ -197,5 +209,5 @@
+
+     void render(SDL_Renderer* renderer, int x, int y, int w, int h, bool wide,
+-                bool fullscreen_is_on) {
++                bool fullscreen_is_on, int selected_scale, int effective_scale) {
+         if (!rom || w <= 0 || h <= 0) return;
+         auto ensure_texture = [renderer](SDL_Texture*& texture) {
+@@ -222,5 +234,7 @@
+                                   (std::int64_t{alias_mask} << 38) |
+                                   (std::int64_t{controls_page ? visible_aliases : 0} << 48);
+-        if (drawn_state != state || (controls_page && drawn_binds != bind_show)) {
++        const std::array scale_state{selected_scale, effective_scale};
++        if (drawn_state != state || drawn_scale != scale_state ||
++            (controls_page && drawn_binds != bind_show)) {
+             std::array<std::uint32_t, width * height> pixels{};
+             auto tile = [&](int tx, int ty, std::size_t source, std::size_t palette) {
+@@ -278,4 +292,10 @@
+                         tile(tx, ty, at, art.fontpal);
+                         tile(tx, ty + 8, at + 0x400, art.fontpal);
++                    } else if (c == U'>' || c == U'<') {
++                        for (int dy = -3; dy <= 3; ++dy) {
++                            const int inset = dy < 0 ? -dy : dy;
++                            const int x = c == U'>' ? 5 - inset : 2 + inset;
++                            pixels[(ty + 8 + dy) * width + tx + x] = 0xFFFFFFFFu;
++                        }
+                     }
+                     tx += 8;
+@@ -378,8 +398,20 @@
+                 centered(8, labels.menu);
+                 const std::array names{region == 0 ? labels.wide : labels.preview,
+-                    labels.faster, labels.language, labels.update, labels.controls, labels.quit, labels.fullscreen};
++                    labels.faster, labels.language, labels.update, labels.controls,
++                    labels.quit, labels.fullscreen, labels.resolution};
++                constexpr std::array<Bof1rRecompMenu::Label, gbarecomp::kBof1rMaximumOutputScale + 1> factors{
++                    U"<1X", U"1X", U"2X", U"3X", U"4X", U"5X", U"6X", U"7X", U"8X", U"9X", U"10X"};
++                std::u32string scale;
++                if (selected_scale > 0) {
++                    scale = factors[selected_scale];
++                    if (effective_scale != selected_scale) {
++                        scale += U'>';
++                        scale += factors[effective_scale];
++                    }
++                }
+                 const std::array values{region == 0 ? (wide ? labels.on : labels.off) : Label{},
+                     fast ? labels.on : labels.off, labels.languages[language - 1],
+-                    Label{}, Label{}, Label{}, fullscreen_is_on ? labels.on : labels.off};
++                    Label{}, Label{}, Label{}, fullscreen_is_on ? labels.on : labels.off,
++                    selected_scale ? Label{scale} : labels.scale_auto};
+                 for (std::size_t id = 0; id < slots.size(); ++id) {
+                     const int line = slots[id] - main_scroll;
+@@ -415,4 +447,5 @@
+             if (SDL_UpdateTexture(foreground, nullptr, pixels.data(), width * 4) != 0) return;
+             drawn_state = state;
++            drawn_scale = scale_state;
+             drawn_binds = bind_show;
+         }
+@@ -454,5 +487,6 @@
+             labels.reset, labels.press, labels.none, labels.quit, labels.confirm_quit,
+             labels.yes, labels.no, labels.keyboard, labels.controller, labels.press_key, labels.fullscreen,
+-            labels.share_binding, labels.clear_key, labels.clear_pad, labels.languages[0],
++            labels.share_binding, labels.clear_key, labels.clear_pad,
++            labels.resolution, labels.scale_auto, labels.languages[0],
+             labels.languages[1], labels.languages[2], labels.languages[3]};
+         for (auto label : strings) {
+@@ -466,4 +500,5 @@
+         const auto toggle_size = std::max(labels.on.size(), labels.off.size());
+         if (labels.faster.size() + toggle_size > 17 || labels.fullscreen.size() + toggle_size > 17 ||
++            labels.resolution.size() + std::max<std::size_t>(7, labels.scale_auto.size()) > 17 ||
+             labels.language.size() + labels.languages[locale].size() > 17) return false;
+     }
+--- a/src/runtime/host_window.cpp
++++ b/src/runtime/host_window.cpp
+@@ -365,2 +365,4 @@
+     Bof1rRecompMenu bof_menu;
++    int bof1r_output_scale = 0;
++    bool bof1r_resize_after_fullscreen = false;
+     std::array<std::vector<std::int16_t>, 2> bof_menu_cues;
+@@ -1595,2 +1597,37 @@
+
++#if !defined(__ANDROID__)
++bool uses_explicit_destination(const Backend* b) {
++    return b->expanded_view || b->resize_driven_view || b->bof1r_output_scale > 0;
++}
++
++void sync_desktop_render_coordinates(Backend* b) {
++    const bool explicit_destination = uses_explicit_destination(b);
++    SDL_RenderSetLogicalSize(b->renderer, explicit_destination ? 0 : b->base_w,
++                                         explicit_destination ? 0 : b->base_h);
++    if (explicit_destination) SDL_RenderSetViewport(b->renderer, nullptr);
++}
++
++void resize_bof1r_window(Backend* b) {
++    if (!b->bof1r_output_scale || b->fullscreen) return;
++    SDL_Rect bounds{};
++    const int display = SDL_GetWindowDisplayIndex(b->window);
++    if (display < 0 || (SDL_GetDisplayUsableBounds(display, &bounds) != 0 &&
++                         SDL_GetDisplayBounds(display, &bounds) != 0)) return;
++    int top = 0, left = 0, bottom = 0, right = 0;
++    if (SDL_GetWindowBordersSize(b->window, &top, &left, &bottom, &right) != 0)
++        top = left = bottom = right = 0;
++    const auto fit = compute_bof1r_scaled_layout(bounds.w - left - right, bounds.h - top - bottom,
++        b->base_w, b->base_h, b->bof1r_output_scale);
++    if (!fit.width || !fit.height) return;
++    int x = 0, y = 0, old_w = 0, old_h = 0;
++    SDL_GetWindowPosition(b->window, &x, &y);
++    SDL_GetWindowSize(b->window, &old_w, &old_h);
++    if (old_w != fit.width || old_h != fit.height)
++        SDL_SetWindowSize(b->window, fit.width, fit.height);
++    const int keep_x = std::clamp(x, bounds.x, bounds.x + bounds.w - left - right - fit.width);
++    const int keep_y = std::clamp(y, bounds.y, bounds.y + bounds.h - top - bottom - fit.height);
++    if (x != keep_x || y != keep_y) SDL_SetWindowPosition(b->window, keep_x, keep_y);
++}
++#endif
++
+ void render_host_layers(Backend* b) {
+@@ -1605,3 +1642,4 @@
+         b->bof_menu.render(b->renderer, g.x, g.y, g.width, g.height,
+-                           b->expanded_view, b->fullscreen != 0);
++                           b->expanded_view, b->fullscreen != 0,
++                           b->bof1r_output_scale, b->bof1r_output_scale ? g.integer_scale : 0);
+         SDL_RenderSetLogicalSize(b->renderer, logical_w, logical_h);
+@@ -1698,3 +1736,9 @@
+     PresentationLayout layout{};
+-    if (!b->expanded_view && !b->resize_driven_view) {
++    if (b->bof1r_output_scale > 0) {
++        if (SDL_GetRendererOutputSize(b->renderer, &drawable_w, &drawable_h) != 0 ||
++            drawable_w <= 0 || drawable_h <= 0)
++            SDL_GetWindowSize(b->window, &drawable_w, &drawable_h);
++        layout = compute_bof1r_scaled_layout(drawable_w, drawable_h,
++                                             b->base_w, b->base_h, b->bof1r_output_scale);
++    } else if (!uses_explicit_destination(b)) {
+         // Mirror SDL_RenderSetLogicalSize's letterbox so touch maps exactly.
+@@ -1741,3 +1785,3 @@
+     // which always centres; only explicit-destination paths can anchor.
+-    const bool explicit_destination = b->expanded_view || b->resize_driven_view;
++    const bool explicit_destination = uses_explicit_destination(b);
+ #endif
+@@ -2720,7 +2764,9 @@
+     // Native -> 16:9 draws drawable coordinates through the old 240x160 scale.
+-    const bool explicit_view = b->expanded_view || b->resize_driven_view;
+-    SDL_RenderSetLogicalSize(b->renderer, explicit_view ? 0 : base_w, explicit_view ? 0 : base_h);
+-    if (explicit_view) SDL_RenderSetViewport(b->renderer, nullptr);
++    sync_desktop_render_coordinates(b);
+     SDL_SetWindowResizable(b->window,
+-        explicit_view || b->freely_resizable_window ? SDL_TRUE : SDL_FALSE);
++        uses_explicit_destination(b) || b->freely_resizable_window ? SDL_TRUE : SDL_FALSE);
++    // A windowed widescreen change uses the same factor on its new native width.
++    // Fullscreen keeps SDL restore geometry; an already adaptive view must
++    // not resize the window that the player is currently dragging.
++    if (!b->resize_driven_view) resize_bof1r_window(b);
+ #endif
+@@ -2980,3 +3026,3 @@
+ #else
+-    if (!b->expanded_view && !b->resize_driven_view) {
++    if (!uses_explicit_destination(b)) {
+         SDL_RenderCopy(b->renderer, frame_texture, nullptr, nullptr);
+@@ -3140,2 +3186,6 @@
+         b->fullscreen = mode;
++        if (!mode && b->bof1r_resize_after_fullscreen) {
++            b->bof1r_resize_after_fullscreen = false;
++            resize_bof1r_window(b);
++        }
+         // Record which panel/mode the cadence data now runs on.
+@@ -3151,2 +3201,18 @@
+     return static_cast<const Backend*>(impl_)->fullscreen;
++}
++
++void HostWindow::set_bof1r_output_scale(int scale) {
++#if defined(__ANDROID__)
++    (void)scale;
++#else
++    if (!open_ || !impl_ || scale < 0 || scale > kBof1rMaximumOutputScale) return;
++    auto* b = static_cast<Backend*>(impl_);
++    if (!b->bof_menu.rom) return;
++    b->bof_menu.can_scale = true;
++    if (b->bof1r_output_scale == scale) return;
++    b->bof1r_output_scale = scale;
++    sync_desktop_render_coordinates(b);
++    if (b->fullscreen) b->bof1r_resize_after_fullscreen = scale > 0;
++    else resize_bof1r_window(b);
++#endif
+ }
+@@ -3234,5 +3300,3 @@
+ #if !defined(__ANDROID__)
+-    const bool explicit_view = b->expanded_view || enabled;
+-    SDL_RenderSetLogicalSize(b->renderer, explicit_view ? 0 : b->base_w, explicit_view ? 0 : b->base_h);
+-    if (explicit_view) SDL_RenderSetViewport(b->renderer, nullptr);
++    sync_desktop_render_coordinates(b);
+ #endif
+@@ -3729,2 +3793,12 @@
+                         }
++                        if (menu.row == Bof1rRecompMenu::resolution_row) {
++                            if (accept || left || right) {
++                                const int current = ev.bof1r_output_scale < 0 ? b->bof1r_output_scale
++                                                                             : ev.bof1r_output_scale;
++                                const int count = kBof1rMaximumOutputScale + 1; // Includes Auto.
++                                ev.bof1r_output_scale = (current + (left ? count - 1 : 1)) % count;
++                                play_bof1r_menu_cue(b, 1);
++                            }
++                            continue;
++                        }
+                         if (menu.row == 5) {
+@@ -4234,2 +4308,3 @@
+ int  HostWindow::fullscreen() const { return 0; }
++void HostWindow::set_bof1r_output_scale(int /*scale*/) {}
+ void HostWindow::adjust_scale(int /*delta*/) {}
+--- a/src/runtime/host_window.h
++++ b/src/runtime/host_window.h
+@@ -98,2 +98,3 @@
+     int  fullscreen() const;
++    void set_bof1r_output_scale(int scale); // 0 = automatic fit
+     void adjust_scale(int delta);       // integer window scale, clamped 1..8
+@@ -205,2 +206,3 @@
+         bool bof1r_check_update = false;
++        int bof1r_output_scale = -1;  // no change
+         bool     quit = false;
+--- a/src/runtime/presentation_layout.h
++++ b/src/runtime/presentation_layout.h
+@@ -70,2 +70,22 @@
+
++constexpr int kBof1rMaximumOutputScale = 10;
++
++// Output pixels only: scale the active, unchanged guest image. Never crop it
++// or stretch one axis when the window/display is smaller than the request.
++inline PresentationLayout compute_bof1r_scaled_layout(int drawable_width,
++                                                        int drawable_height,
++                                                        int logical_width,
++                                                        int logical_height,
++                                                        int requested_scale) {
++    if (requested_scale < 1 || requested_scale > kBof1rMaximumOutputScale ||
++        drawable_width <= 0 || drawable_height <= 0 ||
++        logical_width <= 0 || logical_height <= 0) return {};
++    const int scale = std::min({requested_scale, drawable_width / logical_width,
++                               drawable_height / logical_height});
++    if (scale == 0) return compute_adaptive_presentation_layout(
++        drawable_width, drawable_height, logical_width, logical_height);
++    const int w = logical_width * scale, h = logical_height * scale;
++    return {(drawable_width - w) / 2, (drawable_height - h) / 2, w, h, scale};
++}
++
+ // Map a drawable-space point (physical pixels, origin at the drawable's top
+--- a/src/runtime/runtime.cpp
++++ b/src/runtime/runtime.cpp
+@@ -36,2 +36,3 @@
+ #include "host_window.h"
++#include "presentation_layout.h"
+ #include "color_lut.h"
+@@ -67,2 +68,3 @@
+ #include <cctype>
++#include <charconv>
+ #include <chrono>
+@@ -172,2 +174,3 @@
+     int scale = 3;
++    bool scale_set = false;
+     int tcp_port = 0;
+@@ -498,13 +501,40 @@
+
++std::filesystem::path title_profile_config(const char* executable) {
++#if defined(_WIN32) && defined(__cpp_char8_t)
++    // BOF1R forwards UTF-8 argv strings; filesystem::path takes wide native
++    // paths or an explicitly UTF-8 typed string on Windows.
++    const std::string_view bytes(executable);
++    const auto path = std::filesystem::path(std::u8string(bytes.begin(), bytes.end()));
++#elif defined(_WIN32)
++    const auto path = std::filesystem::u8path(executable);
++#else
++    const auto path = std::filesystem::path(executable);
++#endif
++    return path.parent_path() / "config.ini";
++}
++
+ // Read or replace the one title-owned key while preserving other settings.
+-int widescreen_preference(const std::string& path, int update = -1) {
+-    std::ifstream input(path);
++int title_video_preference(const std::filesystem::path& path, const char* key,
++                           int maximum, int update = -1) {
++    namespace fs = std::filesystem;
+     std::error_code ec;
+-    if (!input && (std::filesystem::exists(path, ec) || ec)) return -1;
+-    const std::string setting = "widescreen = " + std::to_string(update) + "\n";
++    const auto status = fs::symlink_status(path, ec);
++    if (ec && ec != std::errc::no_such_file_or_directory) return -1;
++    const bool exists = fs::exists(status);
++    // Reading an intentional link preserves existing startup preferences;
++    // a write never replaces the link or mutates a file outside the profile.
++    if (exists && !fs::is_regular_file(status) &&
++        (update >= 0 || !fs::is_symlink(status) || !fs::is_regular_file(path, ec))) return -1;
++    std::ifstream input(path, std::ios::binary);
++    if (!input && exists) return -1;
++    constexpr auto writable = fs::perms::owner_write | fs::perms::group_write | fs::perms::others_write;
++    if (exists && update >= 0 && (status.permissions() & writable) == fs::perms::none) return -1;
++    const std::string setting = std::string(key) + " = " + std::to_string(update);
+     std::string kept, raw;
+     bool video = false;
+-    bool inserted = false;
++    bool inserted = false, crlf = false;
+     int saved = -1;
+     while (std::getline(input, raw)) {
++        const bool line_crlf = !raw.empty() && raw.back() == '\r';
++        crlf |= line_crlf;
+         const std::string line = trim(strip_comment(raw));
+@@ -515,3 +545,3 @@
+             if (video && update >= 0 && !inserted) {
+-                kept += raw + "\n" + setting;
++                kept += raw + "\n" + setting + (line_crlf ? "\r\n" : "\n");
+                 inserted = true;
+@@ -522,5 +552,10 @@
+         if (video && eq != std::string::npos &&
+-            lower_ascii(trim(std::string_view(line).substr(0, eq))) == "widescreen") {
++            lower_ascii(trim(std::string_view(line).substr(0, eq))) == key) {
+             const auto value = trim(std::string_view(line).substr(eq + 1));
+-            if (value == "0" || value == "1") saved = value[0] - '0';
++            if (value.empty() || value.front() < '0' || value.front() > '9' ||
++                (value.front() == '0' && value.size() > 1)) continue;
++            int n = 0;
++            const auto end = value.data() + value.size();
++            const auto parsed = std::from_chars(value.data(), end, n);
++            if (parsed.ec == std::errc{} && parsed.ptr == end && n >= 0 && n <= maximum) saved = n;
+             continue;
+@@ -532,5 +567,6 @@
+     input.close();  // Windows must release the original before replacement.
+-    if (!inserted) kept += "\n[Video]\n" + setting;
++    if (!inserted) kept += (crlf ? "\r\n[Video]\r\n" : "\n[Video]\n") + setting + (crlf ? "\r\n" : "\n");
+     const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+-    const std::string temporary = path + ".video-" + std::to_string(stamp) + ".tmp";
++    auto temporary = path;
++    temporary += ".video-" + std::to_string(stamp) + ".tmp";
+     std::ofstream output(temporary, std::ios::binary);
+@@ -538,4 +574,11 @@
+     output.close();
+-    if (!output || !debug::replace_file_preserving(temporary, path, nullptr)) return -1;
+-    return update;
++    if (!output) return -1;
++    if (exists) {
++        fs::permissions(temporary, status.permissions(), fs::perm_options::replace, ec);
++        if (ec) return -1;
++    }
++    // Atomic sibling rename. If refused, leave both copies in place; never
++    // park or remove an unrelated config.ini.bak.
++    fs::rename(temporary, path, ec);
++    return ec ? -1 : update;
+ }
+@@ -1041,2 +1084,3 @@
+             }
++            args->scale_set = true;
+             continue;
+@@ -1854,7 +1898,7 @@
+         args.replay_diagnostic.empty();
+-    const std::string widescreen_config = widescreen_toggle_enabled
+-        ? (std::filesystem::path(argv[0]).parent_path() / "config.ini").string()
+-        : std::string{};
++    const std::filesystem::path widescreen_config = widescreen_toggle_enabled
++        ? title_profile_config(argv[0])
++        : std::filesystem::path{};
+     if (widescreen_toggle_enabled && !args.view_width_set && !args.view_mode_set) {
+-        const int saved = widescreen_preference(widescreen_config);
++        const int saved = title_video_preference(widescreen_config, "widescreen", 1);
+         if (saved >= 0) {
+@@ -1864,2 +1908,13 @@
+     }
++#if !defined(__ANDROID__) && !defined(GBARECOMP_WEB_HOST)
++    const auto bof1r_scale_config = args.window && bof_region >= 0 && !netplay &&
++        args.replay_diagnostic.empty()
++        ? title_profile_config(argv[0])
++        : std::filesystem::path{};
++    // An explicit --scale keeps its historic meaning and overrides a saved size
++    // for this launch without overwriting it. Zero keeps the existing auto fit.
++    int bof1r_output_scale = !bof1r_scale_config.empty() && !args.scale_set
++        ? std::max(0, title_video_preference(bof1r_scale_config, "window_scale",
++                                            kBof1rMaximumOutputScale)) : 0;
++#endif
+     const bool density_view =
+@@ -3226,3 +3281,3 @@
+ #endif
+-            const bool saved = widescreen_preference(widescreen_config, enable ? 1 : 0) >= 0;
++            const bool saved = title_video_preference(widescreen_config, "widescreen", 1, enable ? 1 : 0) >= 0;
+             std::fprintf(stderr, "widescreen_toggle width=%u height=%u saved=%u\n",
+@@ -3414,2 +3469,5 @@
+                                      opts.bof1r_check_update != nullptr, opts.bof1r_version);
++#if !defined(__ANDROID__) && !defined(GBARECOMP_WEB_HOST)
++        if (!bof1r_scale_config.empty()) win.set_bof1r_output_scale(bof1r_output_scale);
++#endif
+         win.set_view_margins(ppu.view_extra_left(), ppu.view_extra_right(),
+@@ -4173,4 +4231,22 @@
+         }
+-        if (ev.window_bigger)  win.adjust_scale(+1);
+-        if (ev.window_smaller) win.adjust_scale(-1);
++#if !defined(__ANDROID__) && !defined(GBARECOMP_WEB_HOST)
++        if (!bof1r_scale_config.empty() && (ev.bof1r_output_scale >= 0 ||
++                (bof1r_output_scale > 0 && (ev.window_bigger || ev.window_smaller)))) {
++            const int next = ev.bof1r_output_scale >= 0
++                ? ev.bof1r_output_scale
++                : std::clamp(bof1r_output_scale + int(ev.window_bigger) - int(ev.window_smaller),
++                             1, kBof1rMaximumOutputScale);
++            if (next != bof1r_output_scale) {
++                bof1r_output_scale = next;
++                win.set_bof1r_output_scale(next);
++                const bool saved = title_video_preference(bof1r_scale_config, "window_scale",
++                                                          kBof1rMaximumOutputScale, next) >= 0;
++                std::fprintf(stderr, "bof1r_output_scale requested=%d saved=%d\n", next, int(saved));
++            }
++        } else
++#endif
++        {
++            if (ev.window_bigger)  win.adjust_scale(+1);
++            if (ev.window_smaller) win.adjust_scale(-1);
++        }
+         if (ev.volume_up)   win.set_volume(win.volume() + 10);
