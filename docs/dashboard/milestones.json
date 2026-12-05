@@ -247,8 +247,8 @@
     },
     {
       "title": "Recomp Menu: readability over game menus",
-      "detail": "Working on the shared menu compositing and readability fix first. Mask file-select text and highlight bleed-through without losing the Improved style. Verify title and gameplay menus. Queued behind the launcher rework.",
-      "progress": 0,
+      "detail": "[PR #50](https://github.com/Adeelshah001/bof1-Recomp/pull/50) is in platform review, not ready for merge. Matched live Linux captures confirm no guest text or highlight bleed through the panel body, with original corners and style retained. Focused SDL coverage and pause, resizing, and Quit confirmation/cancel passed. Exact platform CI pending.",
+      "progress": 90,
       "id": "16",
       "status": "active"
     },
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T02:58:00.572Z"
+  "updatedAt": "2026-12-05T03:39:51.303Z"
 }
