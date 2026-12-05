@@ -293,10 +293,10 @@
       "version": null
     },
     {
-      "detail": "[PR #63](https://github.com/Adeelshah001/bof1-Recomp/pull/63), exact 45f5bbf, is Ready for merge: native Linux, Intel and Apple Silicon Mac, all package/Windows jobs, and the Windows cold-compile benchmark passed. Exact-head review has no findings. Linux verified Off/1×, 2× and 4×, input, pause, legacy shortcut, and unchanged default audio. Native Windows/macOS gameplay remains unverified. Not released.",
+      "detail": "[PR #63](https://github.com/Adeelshah001/bof1-Recomp/pull/63) merged to main (f9e1034), not released. The Recomp Menu cycles Off/1× → 2× → 4× with keyboard or controller. Linux verified about 60/119/238 guest fps in the tested scene, pause/resume, normal audio recovery, and the legacy shortcut. Default audio remains audible and unchanged; optional direct audio still has the existing backlog. All platform jobs and the Windows benchmark passed; native Windows/macOS gameplay was not tested.",
       "id": "22",
-      "progress": 95,
-      "status": "active",
+      "progress": 100,
+      "status": "complete",
       "title": "Recomp Menu: Fast Forward cycle",
       "version": null
     },
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T14:31:08.720Z"
+  "updatedAt": "2026-12-05T14:31:35.558Z"
 }
