@@ -98,9 +98,9 @@
       "version": null
     },
     {
-      "detail": "[PR #60](https://github.com/Adeelshah001/bof1-Recomp/pull/60) is Ready for merge at 97ac2de1 for the Controls-only slice. The Switch regression is fixed and independently reviewed; focused Linux checks include both SDL modes, live changes, both slots and guest input preservation. Eight platform checks and Windows benchmark passed. Original gameplay and title prompts stay unchanged.",
+      "detail": "Controls-only slice merged to main in [PR #60](https://github.com/Adeelshah001/bof1-Recomp/pull/60) (9768e33), not released. Both binding slots and the Clear hint show mapped device captions; Linux tested both Switch label modes and guest input preservation, and all platform checks plus benchmark passed. Broader #5.4 is still active: original gameplay, Rare, and title prompts are unchanged. A legitimate populated Rare checkpoint is still missing; native Windows/macOS gameplay not verified.",
       "id": "5.4",
-      "progress": 25,
+      "progress": 50,
       "status": "active",
       "title": "In-game prompts: keyboard and controller button labels",
       "version": null
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T09:41:59.325Z"
+  "updatedAt": "2026-12-05T09:42:22.679Z"
 }
