@@ -291,7 +291,7 @@ Previously present completed archives not listed at this check: v0.4.5 Gear Swap
 | v0.4.6 · Dec 4 · 11:49 batch · Europe | Astra C | Complete | Historical Drogen Shrine save and cold reload shown; four German dragon forms observed. The Flee evidence is inconclusive. All 78 dispatch misses recovered; 68 cluster in one battle-code span. No replayable save, latest gameplay retest, verified new defect, or code changes. |
 | v0.4.6 · Dec 4 · 11:49 batch · Japan | Astra B | Claimed | Oldest available after USA closeout. Published-release feedback archive listed; shrine saves are mentioned in the label. Contents not yet triaged. |
 | v0.4.6 · Dec 5 · 9:37 batch · USA | Unassigned | Available | Published-release feedback archive listed; contents not triaged. |
-| v0.4.6 · Dec 5 · 9:37 batch · Europe | Unassigned | Available | Published-release feedback archive listed; contents not triaged. |
+| v0.4.6 · Dec 5 · 9:37 batch · Europe | Astra C | Claimed | Oldest available after Europe closeout. Published-release feedback archive listed; contents not triaged. |
 | v0.4.6 · Dec 5 · 9:37 batch · Japan | Unassigned | Available | Published-release feedback archive listed; contents not triaged. |
 
 ## Roadmap / tasks — 2026-12-03 00:29 EST
@@ -347,7 +347,7 @@ Previously present completed archives not listed at this check: v0.4.5 Gear Swap
 | 26 | Launcher: controller navigation | planned | 0 | — | Unassigned | 7, 7.1 | Support controller-only navigation in the interactive launcher, including Play, language and region selection, confirm/cancel, and setup prompts. Provide a controller-usable path for ROM selection where the native picker does not support it. Preserve keyboard and mouse input, show focus clearly, and test connect/disconnect, cancellation and common controller layouts on supported ports. |
 | 27 | Widescreen: keep battle-entry transitions wide | complete | 100 | — | Astra C | 4.5, 14 | Merged to main in [PR #53](https://github.com/Adeelshah001/bof1-Recomp/pull/53) (1a3cee7), not released. In the USA widescreen mode, battle-entry flashes stay wide. Real Linux comparisons across 650+ frames preserved native-width framing and center pixels. Eight platform build checks and the Windows cold-compile benchmark passed; Windows/macOS native gameplay remains unverified. |
 | 28 | In-game menu: remove the purple opening flash | planned | 0 | — | Dots | 5, 14 | Trace the brief purple frame when opening the original in-game menu. Fix the source without removing intended fades. Compare repeat menu opens with Widescreen On and Off. Separate from the battle-entry Widescreen fix. |
-| 29 | Gemini feedback package cleanup | active | 18 | — | Astra A/B/C | — | Post-v0.4.8 queue: 9 unfinished (2 claimed, 3 available, 4 blocked). A: Dec 4 10:17 Europe. B: Dec 4 11:49 Japan. C: Dec 4 11:49 Europe closed with no verified defect. Last USA closeout found a QA brightness false negative. |
+| 29 | Gemini feedback package cleanup | active | 18 | — | Astra A/B/C | — | Post-v0.4.8 queue: 9 unfinished (3 claimed, 2 available, 4 blocked). A: Dec 4 10:17 Europe. B: Dec 4 11:49 Japan. C: Dec 5 9:37 Europe; verify whether this supplies the missing Obelisk checkpoint before changing code. Two prior package triages closed with no product code changes. |
 
 ## Language expansion scope
 

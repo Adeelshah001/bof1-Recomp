@@ -385,12 +385,12 @@
     },
     {
       "title": "Gemini feedback package cleanup",
-      "detail": "Post-v0.4.8 queue: 9 unfinished (2 claimed, 3 available, 4 blocked). A: Dec 4 10:17 Europe. B: Dec 4 11:49 Japan. C: Dec 4 11:49 Europe closed with no verified defect. Last USA closeout found a QA brightness false negative.",
+      "detail": "Post-v0.4.8 queue: 9 unfinished (3 claimed, 2 available, 4 blocked). A: Dec 4 10:17 Europe. B: Dec 4 11:49 Japan. C: Dec 5 9:37 Europe; verify whether this supplies the missing Obelisk checkpoint before changing code. Two prior package triages closed with no product code changes.",
       "progress": 18,
       "id": "29",
       "status": "active"
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T15:47:00.817Z"
+  "updatedAt": "2026-12-05T15:47:11.663Z"
 }
