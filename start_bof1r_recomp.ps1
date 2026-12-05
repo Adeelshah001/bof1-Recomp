@@ -165,6 +165,12 @@ if ($OmniLaunch) {
             try { & $python $updater $root } catch { Write-Output "Update service unavailable." }
         }
         $profiles = Join-Path $local 'profiles'
+        $catalogScript = Join-Path $root 'scripts/omni-catalog.py'
+        $remember = -not $Language -and $env:BOF1R_OMNI_HEADLESS -ne '1' -and $env:BOF1R_OMNI_BUILD_ONLY -ne '1'
+        $remembered = $null
+        if ($remember -and -not ($Region -or $RomPath)) {
+            $remembered = & $python $catalogScript $root --remembered
+        }
         New-Item -ItemType Directory -Force -Path (Join-Path $root 'game') | Out-Null
         if (-not $Region) {
             if ($Language -in 'fr', 'de') { $Region = 'eu' }
@@ -174,6 +180,8 @@ if ($OmniLaunch) {
             $actual = Get-VerifiedRegion $python $RomPath
             if ($Region -and $actual -ne $Region) { throw "Selected ROM is $actual, not $Region." }
             $Region = $actual
+        } elseif ($remembered -in 'usa', 'eu', 'jp') {
+            $Region = $remembered
         } else {
             $entries = @()
             $ready = @{}
@@ -186,7 +194,7 @@ if ($OmniLaunch) {
                     $entries += @{ Region=$code; Path=''; Label=$labels[$code] }
                 }
             }
-            $catalog = & $python (Join-Path $root 'scripts/omni-catalog.py') $root --json
+            $catalog = & $python $catalogScript $root --json
             if ($LASTEXITCODE -ne 0) { throw 'Could not check the game folder.' }
             foreach ($line in $catalog) {
                 $candidate = ConvertFrom-Json -InputObject $line
@@ -200,7 +208,7 @@ if ($OmniLaunch) {
                 if ($english.Count -eq 0) { $english = @($entries | Where-Object { $_.Region -eq 'eu' }) }
                 $entries = $english
             }
-            if ($entries.Count -gt 1) {
+            if ($entries.Count -gt 1 -or ($entries.Count -eq 1 -and $remembered -eq 'stale')) {
                 $form = New-Object Windows.Forms.Form
                 $form.Text = 'Breath of Fire Recomp'
                 $form.StartPosition = 'CenterScreen'
@@ -267,6 +275,10 @@ if ($OmniLaunch) {
         $env:BOF1R_OMNI_REGION = $Region
         $env:BOF1R_OMNI_LANGUAGE = $Language
         Start-Process -FilePath $game -WorkingDirectory $selectedProfile
+        if ($remember -and (-not $remembered -or $remembered -eq 'stale')) {
+            try { & $python $catalogScript $root --remember $Region $RomPath | Out-Null }
+            catch { Write-Verbose 'Could not save the last game selection.' }
+        }
         return
     } catch {
         [void][Windows.Forms.MessageBox]::Show((Get-OmniDialogOwner), $_.Exception.Message, 'Breath of Fire Recomp')

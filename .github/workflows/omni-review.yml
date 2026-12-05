@@ -55,6 +55,9 @@ jobs:
       - name: Exercise English ROM selection
         if: matrix.platform == 'linux'
         run: python3 scripts/check-omni-english.py
+      - name: Verify remembered profiles with synthetic POSIX games
+        if: matrix.platform == 'linux'
+        run: python3 scripts/check-remembered-game-fixture.py
       - name: Assemble and verify asset-free preview
         env:
           PORT: ${{ matrix.platform }}
@@ -92,6 +95,9 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: Omni-preview-windows
@@ -351,3 +357,10 @@ jobs:
           path: ${{ runner.temp }}/bof1r-picker.png
           if-no-files-found: ignore
           retention-days: 14
+
+      - name: Verify remembered profiles through the packaged Windows launcher
+        shell: powershell
+        run: |
+          $zips = @(Get-ChildItem -LiteralPath "$env:RUNNER_TEMP/windows-preview" -File -Filter '*.zip')
+          if ($zips.Count -ne 1) { throw 'Expected one packaged Windows preview.' }
+          & ./scripts/check-windows-remembered-game.ps1 -Archive $zips[0].FullName
