@@ -98,7 +98,7 @@
       "version": null
     },
     {
-      "detail": "Controls-only slice is on main in [PR #60](https://github.com/Adeelshah001/bof1-Recomp/pull/60), not released. Keep the original blinking PRESS START on the title screen by Adeel's decision (Dec 5); title text is outside this task and is not a blocker. Remapped keyboard and controller Start already work there, verified on clean USA Linux boots. Rare and other original gameplay prompts are unchanged; a verified Rare checkpoint is still missing.",
+      "detail": "Controls-only slice is on main in [PR #60](https://github.com/Adeelshah001/bof1-Recomp/pull/60), not released. Keep the original blinking PRESS START on the title screen by Adeel's decision (Dec 5); title text is outside this task and is not a blocker. Remapped keyboard and controller Start already work there, verified on clean USA Linux boots. Rare and other original gameplay prompts are unchanged; Gemini will check Item → Rare on the next published stable release containing PR #60; this is not a release gate. See the Gemini QA instructions.",
       "id": "5.4",
       "progress": 50,
       "status": "blocked",
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T13:45:08.224Z"
+  "updatedAt": "2026-12-05T13:47:07.754Z"
 }
