@@ -405,7 +405,60 @@ void verify_secondary_event() {
     }
 }
 
+void verify_primary() {
+    std::vector<std::uint8_t> rom(primary_stream_end);
+    // The approved source is shared; it only belongs to this current B command.
+    rom[primary_stream + 3] = 0x82;
+    rom[primary_stream + 4] = 0x40;
+    PrimaryPalette data{};
+    for (unsigned i = 0; i < data.size(); ++i) data[i] = static_cast<std::uint8_t>(i + 7);
+    constexpr auto src = secondary_base + 0x40, dst = 0x02020DE0u + 32u;
+    for (bool hle : {false, true}) {
+        ArmCpuState cpu{};
+        std::array<std::uint8_t,0x8000> iw{};
+        iw[0x24AB] = 7; // A stale battle scene is not field recipe ownership.
+        cpu.R[13] = 0x03007000u;
+        cpu.R[15] = hle ? 0x080A0032u : 0x2DCu;
+        cpu.cpsr = hle ? 0x3Fu : 0x1Fu;
+        auto slot = [&](unsigned off, std::uint32_t val) {
+            for (unsigned i=0; i<4; ++i) iw[0x7000+off+i] = static_cast<std::uint8_t>(val >> (8*i));
+        };
+        auto reg = [&](unsigned n, std::uint32_t val) {
+            if (hle) cpu.R[n] = val; else slot(4*(n-3), val);
+        };
+        auto check = [&](std::uint32_t a, bool expect) {
+            std::uint32_t out = 0xDEADBEEFu;
+            assert(read_primary(data,cpu,a,iw.data(),rom.data(),rom.size(),out) == expect);
+            assert(out == (expect ? word(data.data()+(a-secondary_base)) : 0xDEADBEEFu));
+        };
+        reg(3,src); reg(4,64); reg(5,0x82); reg(6,6);
+        reg(7,0x20); reg(8,0x02020DC0u); reg(9,0x08000000u+primary_stream); reg(10,32);
+        cpu.R[2] = 16; cpu.R[14] = 0x08028D7Fu;
+        slot(36,16); slot(40,0x08028D7Fu); slot(hle ? 44 : 88,0x08028773u);
+        for (unsigned i=0; i<64; i+=4) {
+            const auto advance = hle ? 0u : i & ~31u;
+            cpu.R[0] = src + advance; cpu.R[1] = dst + advance; check(src+i,true);
+        }
+        cpu.R[0] = src; cpu.R[1] = dst;
+        reg(6,3); check(src,false); reg(6,5); check(src,false);
+        reg(6,primary_stream_end-primary_stream+3); check(src,false); reg(6,6);
+        reg(9,0x08000000u+secondary_stream); check(src,false); reg(9,0x08000000u+primary_stream);
+        reg(7,0x60); check(src,false); reg(7,0x20);
+        reg(5,2); check(src,false); reg(5,0x82);
+        reg(3,src+32); check(src,false); reg(3,src); reg(4,32); check(src,false); reg(4,64);
+        reg(10,0xFFFFFFE0u); check(src,false); reg(10,32);
+        slot(hle ? 44 : 88,0x080291AFu); check(src,false); slot(hle ? 44 : 88,0x08028773u);
+        cpu.R[1] = dst+32; check(src,false); cpu.R[1] = dst;
+        cpu.R[2] |= 1u<<24; slot(36,16u | 1u<<24); check(src,false);
+        cpu.R[2] = 16; slot(36,16); check(src+1,false); check(src+64,false);
+        std::uint32_t out = 19;
+        assert(!read_primary(data,cpu,src,iw.data(),rom.data(),rom.size()-1,out) && out == 19);
+        cpu.R[13] = 0x03007FFCu; check(src,false);
+    }
+}
+
 int main() {
+    verify_primary();
     verify_secondary_event();
     verify_secondary();
     verify_downstairs_cycle();
