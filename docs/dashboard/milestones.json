@@ -285,7 +285,7 @@
       "version": null
     },
     {
-      "detail": "[PR #54](https://github.com/Adeelshah001/bof1-Recomp/pull/54) at 7ef1144 preserves the merged battle-entry fix in both registries. The combined Linux package retains the proven fullscreen and widescreen runtime files; focused tests passed. Exact updated-head platform CI pending. Native desktop-window-manager, Windows and macOS gameplay remain unverified.",
+      "detail": "[PR #54](https://github.com/Adeelshah001/bof1-Recomp/pull/54) is Ready for merge at 7ef1144. Eight exact platform build checks and Windows benchmark passed. The combined Linux package preserves the merged battle-entry fix and verified fullscreen round-trip behavior; native Windows/macOS gameplay was not tested.",
       "id": "21",
       "progress": 90,
       "status": "active",
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T04:51:55.404Z"
+  "updatedAt": "2026-12-05T05:02:35.782Z"
 }
