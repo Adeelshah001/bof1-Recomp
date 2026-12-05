@@ -261,7 +261,7 @@
       "version": null
     },
     {
-      "detail": "Seven real Linux SDL sessions verified 1×–10× and Auto, monitor-fit clamps, unchanged native textures, fullscreen restoration, and per-profile restart persistence. A focused helper passed 135 geometry cases; desktop compositor and native Windows/macOS remain unverified. Candidate is local pending earlier menu integrations. Astra A owns a separate local live integer output-scaling candidate. Use the native render size, not supersampling or asset changes; clamp presentation to the screen without switching display modes, preserve its aspect and existing defaults before selection. Verify preference persistence and keep fullscreen window restore intact. Add a Resolution selector with integer scale choices from 1× through 10× relative to the active native resolution. Apply changes while the game is running without a restart or rebuild; preserve the active aspect ratio and verify windowed, fullscreen and widescreen behavior. Remember the selected scale and verify keyboard/controller navigation and real in-game visuals.",
+      "detail": "[PR #56](https://github.com/Adeelshah001/bof1-Recomp/pull/56) at 8affd788 is in platform review. The actual combined Linux build passed Auto and all 10 live scales, controller/keyboard, fullscreen and prior-window restore, and preference persistence. Both manifests preserve the merged battle, fullscreen and dual-binding changes. This selects output scale rather than changing the original game’s render resolution. Native Windows/macOS gameplay unverified.",
       "id": "18",
       "progress": 90,
       "status": "active",
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T05:18:51.917Z"
+  "updatedAt": "2026-12-05T05:20:39.606Z"
 }
