@@ -2,395 +2,462 @@
   "backlog": [],
   "milestones": [
     {
-      "detail": "Overworld wrap strip, margin flash, battle cleanups, Linux launcher.",
       "id": "1",
-      "progress": 100,
-      "status": "complete",
       "title": "Gemini polish fixes",
-      "version": "v0.3"
+      "status": "complete",
+      "progress": 100,
+      "version": "v0.3",
+      "detail": "Overworld wrap strip, margin flash, battle cleanups, Linux launcher."
     },
     {
-      "detail": "DWG2-style self-update; Windows ZIP 340 to about 118 MB.",
       "id": "2",
-      "progress": 100,
-      "status": "complete",
       "title": "Auto-update + trimmed package",
-      "version": "v0.3"
+      "status": "complete",
+      "progress": 100,
+      "version": "v0.3",
+      "detail": "DWG2-style self-update; Windows ZIP 340 to about 118 MB."
     },
     {
-      "title": "Windows auto-update activation hotfix",
-      "detail": "PR #66 is on main and shipped as the only functional change in v0.4.8. The native Windows PowerShell 5.1 regression verified first and cached activation and original save reuse. Adeel confirmed the one-file repair on ROG Ally. The three public packages and checksums passed; the release notes explain recovery for existing v0.4.7 installs.",
-      "progress": 100,
       "id": "2.1",
+      "title": "Windows auto-update activation hotfix",
       "status": "complete",
-      "version": "v0.4.8"
+      "progress": 100,
+      "version": "v0.4.8",
+      "detail": "PR #66 is on main and shipped as the only functional change in v0.4.8. The native Windows PowerShell 5.1 regression verified first and cached activation and original save reuse. Adeel confirmed the one-file repair on ROG Ally. The three public packages and checksums passed; the release notes explain recovery for existing v0.4.7 installs."
     },
     {
-      "detail": "BOF-specific native mixer; byte-exact A/B; 82M to 0 interpreted instructions.",
       "id": "3",
-      "progress": 100,
-      "status": "complete",
       "title": "Native mixer hook",
-      "version": "v0.3.5"
+      "status": "complete",
+      "progress": 100,
+      "version": "v0.3.5",
+      "detail": "BOF-specific native mixer; byte-exact A/B; 82M to 0 interpreted instructions."
     },
     {
-      "detail": "Shipped in v0.4. Updater hardening, scroll flash fixed, Quick Save/SRAM statics, mixer wraparound fix.",
       "id": "3.7",
-      "progress": 100,
-      "status": "complete",
       "title": "v0.3.5 feedback fixes",
-      "version": "v0.4"
+      "status": "complete",
+      "progress": 100,
+      "version": "v0.4 (folded)",
+      "detail": "Shipped in v0.4. Updater hardening, scroll flash fixed, Quick Save/SRAM statics, mixer wraparound fix."
     },
     {
-      "detail": "Shipped in v0.4. Frontier tilemap provider in field_view.h; grass sliver, Camlan bar and Drogen interior dark bar fixed, pixel-measured.",
       "id": "3.8",
-      "progress": 100,
-      "status": "complete",
       "title": "Field frontier mask fix",
-      "version": "v0.4"
+      "status": "complete",
+      "progress": 100,
+      "version": "v0.4 (folded)",
+      "detail": "Shipped in v0.4. Frontier tilemap provider in field_view.h; grass sliver, Camlan bar and Drogen interior dark bar fixed, pixel-measured."
     },
     {
-      "detail": "Title, file select and all menus 284 wide; v0.4 published.",
       "id": "4",
-      "progress": 100,
-      "status": "complete",
       "title": "Widescreen title screen + in-game menus",
-      "version": "v0.4"
+      "status": "complete",
+      "progress": 100,
+      "version": "v0.4",
+      "detail": "Title, file select and all menus 284 wide; v0.4 published."
     },
     {
-      "detail": "Shipped in v0.4.1. Menu/battle latch hygiene, PPU publish re-assert, mirror-origin scroll fix, title intro wide from the start. Verified FULLY_STATIC, 0 px on 19 captures.",
       "id": "4.2",
-      "progress": 100,
-      "status": "complete",
       "title": "v0.4 staged feedback fixes",
-      "version": "v0.4.1"
+      "status": "complete",
+      "progress": 100,
+      "version": "v0.4.1",
+      "detail": "Shipped in v0.4.1. Menu/battle latch hygiene, PPU publish re-assert, mirror-origin scroll fix, title intro wide from the start. Verified FULLY_STATIC, 0 px on 19 captures."
     },
     {
-      "detail": "Pushed 4d1d2248. Script byte selects, centre hash confirms: 18 of 23 scenes engage with pixel-proven margins (incl. both hash-collision scenes 87/107, each painting its own art). 5 sparse-ground scenes are identity-proven but blocked by the battle latch's pre-existing fill gate — unchanged behaviour, blocker recorded.",
       "id": "4.5",
-      "progress": 100,
-      "status": "complete",
       "title": "Widescreen scripted battle scenes",
-      "version": "v0.4.2"
+      "status": "complete",
+      "progress": 100,
+      "version": "v0.4.2",
+      "detail": "Pushed 4d1d2248. Script byte selects, centre hash confirms: 18 of 23 scenes engage with pixel-proven margins (incl. both hash-collision scenes 87/107, each painting its own art). 5 sparse-ground scenes are identity-proven but blocked by the battle latch's pre-existing fill gate — unchanged behaviour, blocker recorded."
     },
     {
-      "detail": "Menu merged (PR #2); localized menu, version footer and update check merged (PR #4). Real Linux visuals verified in all four languages. Implementation complete; Gemini owns controller/audio QA. Mac hardware coverage pending, not a blocker for 5.1.",
       "id": "5",
-      "progress": 100,
-      "status": "complete",
       "title": "Recomp Menu implementation",
-      "version": "v0.4.1"
+      "status": "complete",
+      "progress": 100,
+      "version": "v0.4.1",
+      "detail": "Menu merged (PR #2); localized menu, version footer and update check merged (PR #4). Real Linux visuals verified in all four languages. Implementation complete; Gemini owns controller/audio QA. Mac hardware coverage pending, not a blocker for 5.1."
     },
     {
-      "detail": "Merged through PR #21. Controls remaps gamepad buttons and safely preserves bindings and unrelated settings. Menu highlight, virtual controller handover, native Windows locked-file and real Linux relaunch tests passed. Gemini owns physical controller QA.",
       "id": "5.1",
-      "progress": 100,
-      "status": "complete",
       "title": "Controller remapping",
-      "version": "v0.4.5"
+      "status": "complete",
+      "progress": 100,
+      "version": "v0.4.5",
+      "detail": "Merged through PR #21. Controls remaps gamepad buttons and safely preserves bindings and unrelated settings. Menu highlight, virtual controller handover, native Windows locked-file and real Linux relaunch tests passed. Gemini owns physical controller QA."
     },
     {
-      "detail": "[PR #51](https://github.com/Adeelshah001/bof1-Recomp/pull/51) merged to main as 40c0971; not released. All eight exact platform build/package and updater checks and the Windows benchmark passed. The composed opaque-menu Linux player passed all 24 live SDL input checks: keyboard and virtual-pad rebinding, deliberate handoff, cancel, reconnect, persistence, and Quit confirmation. Physical controllers and native Windows/macOS playtesting remain separate.",
       "id": "5.2",
-      "progress": 100,
-      "status": "complete",
       "title": "Keyboard remapping and input handoff",
-      "version": null
+      "status": "complete",
+      "progress": 100,
+      "version": "v0.4.7",
+      "detail": "[PR #51](https://github.com/Adeelshah001/bof1-Recomp/pull/51) merged to main as 40c0971; shipped in v0.4.7. All eight exact platform build/package and updater checks and the Windows benchmark passed. The composed opaque-menu Linux player passed all 24 live SDL input checks: keyboard and virtual-pad rebinding, deliberate handoff, cancel, reconnect, persistence, and Quit confirmation. Physical controllers and native Windows/macOS playtesting remain separate."
     },
     {
-      "detail": "Merged to main in [PR #55](https://github.com/Adeelshah001/bof1-Recomp/pull/55) (3fded07), not released. Two keyboard/controller slots per action, intentional shared buttons with confirmation, and existing settings preserved. The Linux build passed 61 input checks plus alternate bindings across fullscreen; both registries and eight platform checks plus Windows benchmark passed. Native Windows/macOS gameplay is unverified. Controller-brand prompts remain separate under #5.4.",
       "id": "5.3",
-      "progress": 100,
-      "status": "complete",
       "title": "Controls: secondary bindings and button aliases",
-      "version": null
+      "status": "complete",
+      "progress": 100,
+      "version": "v0.4.7",
+      "detail": "Merged to main in [PR #55](https://github.com/Adeelshah001/bof1-Recomp/pull/55) (3fded07), shipped in v0.4.7. Two keyboard/controller slots per action, intentional shared buttons with confirmation, and existing settings preserved. The Linux build passed 61 input checks plus alternate bindings across fullscreen; both registries and eight platform checks plus Windows benchmark passed. Native Windows/macOS gameplay is unverified. Controller-brand prompts remain separate under #5.4."
     },
     {
-      "detail": "Controls-only slice is on main in [PR #60](https://github.com/Adeelshah001/bof1-Recomp/pull/60), not released. Keep the original blinking PRESS START on the title screen by Adeel's decision (Dec 5); title text is outside this task and is not a blocker. Remapped keyboard and controller Start already work there, verified on clean USA Linux boots. Rare and other original gameplay prompts are unchanged; Gemini will check Item → Rare on the next published stable release containing PR #60; this is not a release gate. See the Gemini QA instructions.",
       "id": "5.4",
-      "progress": 50,
-      "status": "blocked",
       "title": "In-game prompts: keyboard and controller button labels",
-      "version": null
-    },
-    {
-      "detail": "Universal ROM-only package shipped in v0.4.1. Mac gameplay and Finder/controller/audio QA remain pending and are not required to stage otherwise ready changes.",
-      "id": "6",
-      "progress": 100,
-      "status": "complete",
-      "title": "Mac port packaging implementation",
-      "version": "v0.4.1"
-    },
-    {
-      "detail": "v0.4.7 is the latest stable release, published from exact commit d3ee43f0. Windows, Linux and macOS ZIPs were independently downloaded and matched the outer and inner published checksums. Gameplay QA follows; EU-V046-01 remains open. Dots claimed the released Europe QA handoff: Tantar coverage PR #62 is on main; the separate EU-V046-01 Dragon Shrine crash is traced to the original dialogue dispatcher. Gemini owns priority replay on the latest published release with its original checkpoint; the engineering fix is unverified. Windows v0.4.7 auto-update report: archive downloaded but old v0.4.6 still opened. The side-by-side build and activation receipt succeeded. Astra A is investigating the Windows launcher’s fallback during selection of the registered executable. Saves remain untouched; no fix verified.",
-      "id": "7",
-      "progress": 70,
-      "status": "active",
-      "title": "Omni launcher",
-      "version": "v0.4.2 (partial)"
-    },
-    {
-      "detail": "Use the approved compact Omni startup screen on normal interactive Windows, Linux and macOS launches, with a Play button and a top-right launcher-language selector. Play continues normal setup/launch, using remembered ROM/region under #7.3 if valid. Apply visible label changes immediately after confirmation, and remember the choice. Never force the screen into CLI/headless, in-game language restart or updater flows. Launcher-language changes must not change the ROM, game language, profile or saves or trigger a recompile. Astra Local's language catalog/prototype is available; startup UI implementation and native verification are queued behind #14 and #7.2.",
-      "id": "7.1",
-      "progress": 0,
-      "status": "planned",
-      "title": "Launcher language selector",
-      "version": null
-    },
-    {
-      "detail": "Paused by Adeel. Do not advance Japanese port work, merges, or publication until he resumes it. The Japanese checkpoint bar is tracked separately in #7.2.1; the umbrella number below still covers both regions. European development can proceed independently; the European release still follows the Japanese release. PR #29 (A0) and PR #30 (A4, first regular Japanese overworld encounter) are merged. Exact platform packages, Windows updater/codegen, native Linux and both macOS architectures passed; native Linux gameplay matched both full USA Improved palette groups without changing Japanese text, the prepared ROM, save paths or scene geometry. Windows/macOS JP gameplay not tested. PR #27 restored verified EU field/battle palettes and six EU/JP recruitment records; PR #28 ported verified regional flea-market offers (live purchases pending). These changes shipped in v0.4.6; Japanese parity remains active. PR #32 adds logical selector 6 on main, not in v0.4.6. Native Linux matched the exact USA Improved colors with either BIOS path; exact Windows, Linux, and both macOS architectures passed CI. No new release. PR #33 adds logical selector 3 on main, not in v0.4.6. The existing A4 palette matched live USA Improved colors on Linux in both BIOS modes; all three ports passed CI. PR #35 adds the three remaining verified early battle backgrounds (logical 2/4/5) on main, not in v0.4.6. Native Linux matched the exact USA Improved palette and verified unchanged animation timing, earlier backgrounds and saves; all three ports passed CI. PR #36 adds the verified upstairs Drogen palette on main, not in v0.4.6. Both original JP bedside pages kept their text and matched the USA Improved room colors on Linux; exact Windows, Linux and both Mac architecture checks passed. PR #37 adds the verified downstairs Drogen field and fire palettes on main, not in v0.4.6. Both BIOS modes matched all 224 live target bytes at two lighting phases in Linux gameplay; upstairs, the following map and saves stayed unchanged. Windows, Linux and both Mac architectures passed CI. PR #38 merged to main (3bfaf46; not released) for Drogen exterior base colors only. Eight platform checks and the combined-source Linux package and regional scope fixture passed. Both BIOS paths matched the original Japanese lighting projection and preserved the dialogue on Linux; the interior maps, later areas and saves are unchanged. PR #41 merged to main (`abbe464`; not released) for the default Japanese overworld palette. Six matched native Linux cases passed across both BIOS paths and valid/missing/corrupt data; the overlapping alternate copy, Japanese lighting, timing and saves are unchanged. All eight exact platform and package checks passed. PR #42 merged to main (`a238fbc`; not released) for the shared Japanese secondary field palette reader. Independent guest tests covered 495 active default selections, one sentinel, both BIOS forms, and untouched separate story-event copies; native Linux verified a visible sprite change and unchanged surrounding pixels. All eight exact platform and package gates passed. PR #43 merged to main (`e319832`; not released) for three separately verified Japanese secondary story palette overrides. The native guest checks covered 1,036 story/map flag cases, and the scoped Linux player checks passed with both BIOS modes and valid/missing/corrupt data. Ordinary states and unrelated looks remain unchanged. All eight exact platform and package gates passed. PR #44 merged to main (`7b35310`; not released) for the shared primary Japanese terrain palette reader. The exact original guest cursor passed 550 map/story/zone inputs, both BIOS paths and wrong-context controls. A real matched Drogen shop run verified the intended base colors and unchanged geometry, timing, sprites and saves, with missing/corrupt fallback; four later animated words stay native. All eight exact platform and package gates passed. PR #45 merged to main (`abd5c14`; not released) for the opening Japanese dragon sprite palette. Both BIOS paths and valid/missing/corrupt data were verified on Linux, including all 48 native fade phases and an unchanged later bedroom frame. Matched-frame dragon pixels agree with the exact USA Improved reference; Japanese dialogue and timing retain their original behavior. All eight exact platform and package gates passed. PR #46 merged to main (`5339084`; not released) for 50 later nonanimated Japanese battle backgrounds. Exact guest checks covered all 103 original selectors and both BIOS paths. A controlled native battle confirmed matching improved terrain colors and unchanged Japanese UI, timing and saves; earlier, animated and unproved selectors stay stock or on their existing verified paths. All eight exact platform and package checks passed. PR #47 merged to main (`1d76bc1`; not released) for 45 later Japanese battle backgrounds with paired base colors and animation. Both BIOS paths, all six ambient states, and guarded fallback were verified. Controlled native comparisons preserved original VBlank timing, geometry, earlier scenes, UI and saves; invalid data leaves both base and animation stock. All eight exact platform and package gates passed. PR #48 merged to main (`6a2e66e`; not released) for the verified three Japanese enemy sprite palette startup calls. Independent CPU checks covered 208 formations, 342 weighted outcomes and both BIOS paths; a natural Linux fight matched the exact USA Improved sprite colors without changing terrain, timing, Japanese UI or saves. Unverified callers and invalid data stay stock. All eight exact platform and package gates passed. PR #49 is in platform review for Gobi’s Japanese EbbX, Eco and EcoX unlock levels, corrected to 23, 26 and 30 in both menus and battle; Ebb stays at 10. Original guest checks covered both interpreter and compiled paths without changing Japanese labels, ROM identity or saves. Not ready for merge or released. Wider field/battle families, remaining gameplay, event/text and audio data, and full regional playthroughs are not complete. Sr-3 remains held for temporary-character XP status.",
-      "id": "7.2",
-      "progress": 10,
-      "status": "paused",
-      "title": "Improved 2.2 full regional parity",
-      "version": "v0.4.6 (partial)"
-    },
-    {
-      "detail": "Paused by Adeel. Two of six tracked checkpoints are complete (33%, an unweighted checkpoint count, not a release-readiness estimate): (1) 102 known regular battle backgrounds and (2) the Drogen and opening palette tranche, including initial field and opening-dragon fixes. Open: (3) wider field animations and remaining sprite/art families, (4) remaining gameplay and event checks, (5) production audio parity, and (6) final integrated verification and release. Merged work stays on main. Gobi's unlock fix PR #49 passed its Apple Silicon check and remains open; the independently verified three-recipe field-animation candidate stays unstaged. Do not advance those handoffs while paused. The Japanese release remains on hold; European development can proceed independently; the European release still follows the Japanese release.",
-      "id": "7.2.1",
-      "progress": 33,
-      "status": "paused",
-      "title": "Japanese Improved 2.2 port",
-      "version": null
-    },
-    {
-      "detail": "Independent European completion task. May be worked asynchronously while the Japanese port is paused, with no Japanese development dependency. Build on European field/battle palette and gameplay fixes shipped in v0.4.6. Audit remaining visual, gameplay/event and audio differences against exact USA Improved 2.2, preserving official European localization and saves. The 0% is for this completion task, not the existing port. A separate European stable release still follows the Japanese release and requires verified European parity on main.",
-      "id": "7.2.2",
-      "progress": 0,
-      "status": "planned",
-      "title": "European Improved 2.2 port",
-      "version": null
-    },
-    {
-      "detail": "Remember the last successfully verified ROM and region. On later launches, reuse them without showing the game-version chooser when they are still valid. Prompt if the selection is missing or invalid, or when the player explicitly chooses to change it. Before any language change, explain what will change and offer Confirm or Cancel; Cancel keeps the previous preference. For launcher-text-only changes, state that the ROM, in-game language, saves and compiled game are unchanged. For any existing game-language or region action, show the actual effects, including a restart or rebuild only if required. Reuse the existing game-language behavior: no new game-language architecture; the approved normal interactive startup screen is defined separately in #7.1. Verify repeat launch, invalid input fallback, explicit change, and confirm/cancel on Windows, Linux and macOS. Astra Local (Dots) is preparing the source-only remembered-game prototype. No new launcher UI or native validation yet; language confirmation remains pending. On normal launches, if the remembered profile is already compiled and valid, open the game without showing the installer or progress window. Use setup only for a missing or invalid build or an explicit repair; keep any separate Play or language screen distinct from the installer. Test cold setup, warm launch, and desktop shortcut launch.",
-      "id": "7.3",
-      "progress": 0,
-      "status": "active",
-      "title": "Launcher: remember game selection and confirm language changes",
-      "version": null
-    },
-    {
-      "detail": "EN/FR/DE/JP selector and localized menu on main. Full regional playthroughs remain open. Cross-variant language support and new packs are tracked separately below.",
-      "id": "8",
-      "progress": 60,
-      "status": "active",
-      "title": "Language pipeline",
-      "version": null
-    },
-    {
-      "detail": "Any supported USA, EU or JP ROM can be the initial entry point and build. After that, English, French, German and Japanese are runtime text, font and localized UI/art assets for that same installed game. Extract native assets without compiling their source ROM. Switching language must invoke no code generation or compiler, leave the executable, gameplay profile and saves unchanged, and may restart only if needed. Verify all 12 combinations. Draft PR #26 proves five USA opening lines in FR/DE using a verified optional pack. Native Linux kept the same executable and SRAM, no compiler invocation; bad pack fell back to English. No public selector or complete translation yet. Windows/macOS checks pending.",
-      "id": "8.1",
-      "progress": 10,
-      "status": "active",
-      "title": "Official languages across all variants",
-      "version": null
-    },
-    {
-      "detail": "Create full dialogue, font, HUD and UI packs for up to 14 of the most widely spoken languages. Verify each pack in the actual game on all three variants. Create original project translations for new languages using the extracted text, font, HUD and UI system; The separate USA-only Spanish exception in Task 8.4 requires verified completeness and permission before bundling. Preserve the four official scripts as distinct reference languages. Full original translations wait on the complete script inventory and coverage report from #8.3.",
-      "id": "8.2",
-      "progress": 0,
-      "status": "planned",
-      "title": "Faithful localization packs",
-      "version": null
-    },
-    {
-      "detail": "Create a reproducible script extractor and inventory from locally supplied, verified USA, Europe and Japan ROMs, without modifying inputs. Include main story, optional events, branching/conditional dialogue, menus and system text, battle messages, and item/spell text. Preserve stable text IDs, region/locale/scene, control codes and placeholders, original line/page boundaries, and font/glyph coverage. Verify extraction and round-trip plus report coverage and gaps for each official locale. Publish tooling and metadata-only reports; do not commit raw game text or ROMs. This is the source inventory for #8.2, not the #8.1 runtime or translation work.",
-      "id": "8.3",
-      "progress": 0,
-      "status": "planned",
-      "title": "Extract the complete original game script",
-      "version": null
-    },
-    {
-      "title": "Spanish fan translation for the USA build",
-      "detail": "First verify from the translation author's release notes and coverage evidence that the Spanish patch is complete and targets the supported USA Breath of Fire GBA ROM revision. Cover main and optional dialogue, menus, items, battle and system text, fonts and accents. If incomplete, unverified, or for another platform or ROM, mark blocked and do not download or integrate it. If eligible, download only the patch from its trusted source, record the version and checksum, and confirm redistribution permission before bundling. Check patch order and conflicts with Improved 2.2; retain that mod's fixes, USA gameplay and saves. Add Spanish as an optional USA language without changing the English default or requiring a different ROM. Verify representative gameplay and update the selector, README, credits and release notes as applicable. Do not commit or distribute ROMs.",
-      "progress": 0,
-      "id": "8.4",
-      "status": "planned"
-    },
-    {
-      "detail": "Full playthrough on real Windows: all areas, battles, save/load, endings; fix list fed back as fix tasks. v0.4.4 EU Campaign, Edge and Progression, Camlon Shops and Parity, and CLI Parity and Rollup feedback (Dec 4) inventoried. Edge and Progression PR #22’s scoped tracker reset fix is merged (b2173c1), not yet released. Windows North Hall and burning-house retests remain open for the next published build that includes it. Shop INI and SRAM feedback inventoried. EU Campaign PR #23 merged; 247 European cold-cache entries added. JP cold-cache PR #25 merged; 104 new entries on main. EU flee-exit coverage PR #31 merged on main after all eight platform checks passed; live EU cold-cache confirmation is still pending. Gemini retests each newly shipped fix or feature against its PR or reproduction steps on the public release; record pass/fail/blocked/not yet tested in the single hourly package. Dots/Astra QA: Dec 3 Part 7 triage complete against v0.4.6 and current main. 74 of 77 historical Japanese addresses already declared; the remaining three need a current cold-cache retest. Outstanding updater observations are with Dots for launcher coordination, not a #7.1 scope change. Dots/Astra QA: Dec 4 v0.4.4 Stable Release package triaged; historical PASS with no current actionable regression. Updater test did not cover activation; repeat EU/JP cold-cache checks on the current release before acting. Dots/Astra QA: historical 96d8d45 Development audit complete; merged source and newer integrated CI supersede its findings, no actionable retest or game change from this archive. Tasks #5.2 and #14 stay open. Dots/Astra QA: Camlon Shops and Parity triage complete; all 401 historical regional addresses are already covered on the current release and main, while the old North Hall edge evidence remains under #14. Dots/Astra QA: Shop INI and SRAM historical pass, no actionable defect; reopening and unchanged scratch SRAM were tested, not an in-game save write. Dots/Astra QA: Gear Swap and JP Flee historical v0.4.5 pass; USA armor buy/equip/sell and JP flee-to-overworld covered. All 69 Japanese addresses already declared in v0.4.6 and main. No game changes or fresh replay. Dec 4 QA inventory: 11 archives present. USA, Europe, and Japan first appeared together in the 8:07 p.m. Toronto batch and are available. Codex claimed the oldest verified available package, v0.4.6 · Dec 4 · Stable Release, for published-release evidence triage and duplication checks. Codex completed the Dec 4 Stable Release triage. Published Linux checksum matched, and Gemini reported zero route-scoped ROM misses in all regions. The JP grassland defect is tracked by Muse and Task 7.2, with scene-4 coverage on main from PR #35. Published JP retest is pending. Codex claimed v0.4.6 · Dec 4 · 6:54 batch · USA after verifying its presence. The 6:54 USA package passed its reported Linux Tantar, late-game and endgame battle routes with zero dispatch misses. Exact edge-room retests remain pending. Codex released the 6:54 Europe feedback package on Dec 5 after triage. Two Tantar entries from PR #62 are merged; the separate EU-V046-01 replay is still a priority post-release QA case. The old Europe package is blocked under Dots’ claim. Dec 5 9:37 a.m. Toronto: three v0.4.6 feedback packages (USA, Europe, Japan) inventoried, content not triaged. v0.4.7 is live. Astra A: v0.4.6 · Dec 4 · 6:54 batch · Japan; Astra B: v0.4.6 · Dec 4 · 7:12 batch · USA; Astra C finished v0.4.6 · Dec 4 · 7:12 batch · Europe triage and released the lane. The held menu-coverage proposal requires a matching replay; no source was merged. Astra C next claimed v0.4.6 · Dec 4 · 7:12 batch · Japan for separate triage, not Japanese parity development. Astra A completed triage; [PR #64](https://github.com/Adeelshah001/bof1-Recomp/pull/64) is in platform review for one original script callback. Pinned code generation added 32 bounded entries without changing existing ones. Exact gameplay save is missing, so no current zero-miss claim. Japanese Improved port stays paused. [PR #65](https://github.com/Adeelshah001/bof1-Recomp/pull/65) is in platform review for two original USA event handlers covering nine reported locations. Controlled runtime comparisons and a clean Linux boot passed. Actual Winlan and pre-Obelisk checkpoint replay is unavailable. v0.4.6 · Dec 4 · 7:12 batch · Japan: Triage complete by Astra C. Nanai and Winlan reached real battles without crashes; the pre-Obelisk run reached camp only. Thirteen historical fallback sites belong to four original actor callbacks, with no overlap with PR #64. No player-facing defect was verified and the exact checkpoint is missing; hold any further coverage changes until a matching cold-cache replay. No source change. v0.4.6 · Dec 4 · 8:07 batch · USA: Claimed by Astra C as next-oldest after completing the distinct Japan package. Triage gameplay, equipment and progression evidence; avoid Astra B’s USA dispatch change. v0.4.6 · Dec 4 · 8:07 batch · USA: Astra C completed historical triage. All three runs reached battle and exited normally. The named sample does not show Soul gear equipped; the all-spells sample shows Infinity and an action advancing combat, not a natural unlock or final-boss test. Six Winlan fallback sites are already scoped to PR #65. No extra source change, confirmed gameplay defect, or fresh v0.4.7 replay. v0.4.6 · Dec 4 · 8:07 batch · Europe: Claimed next-oldest Dec 5 after USA triage. Assess distinct Europe route and coverage findings. Link the duplicate shrine report to the existing Dots investigation rather than reopening it here. [PR #64](https://github.com/Adeelshah001/bof1-Recomp/pull/64) is Ready for merge at 9654ddf: all eight cross-platform jobs and exact-head review passed. One original script callback produced 32 bounded entries without changing prior ones. This is coverage only; the exact late-game checkpoint remains unavailable and Japanese Improved parity stays paused. v0.4.6 · Dec 4 · 6:54 batch · Japan: [PR #64](https://github.com/Adeelshah001/bof1-Recomp/pull/64) merged (99ced04). Verified one original callback and bounded cold-cache coverage additions, all platform jobs and exact-head review passed. No player-facing failure in the old runs; exact fresh late-game replay remains unverified. No Japanese Improved parity change. v0.4.6 · Dec 4 · 8:07 batch · Japan: Astra A claimed the next-oldest verified package after PR #64 merged. Review this archive’s dragon-cast route and scoped cold-cache evidence, not Japanese Improved parity. Europe 8:07: Winlan post-Wizard input softlock blocked on exact replay; Astra C released the lane. v0.4.6 · Dec 4 · 8:27 batch · USA: Claimed as oldest verified unassigned after the Europe lane was released. Review USA key-items and late-game battle evidence without duplicating PR #65. v0.4.6 · Dec 4 · 8:27 batch · USA: Astra C completed historical triage. Three v0.4.6 runs exited normally with zero fallback misses. The pre-final-boss save shows a populated Rare list, not key-item use or a remap test. A separate battle shows Kaiser transforming and still active in a later turn, not natural unlock or the final boss. No current-run replay, defect, or source change established. v0.4.6 · Dec 4 · 8:27 batch · Europe: Claimed next-oldest Dec 5. Triage the Europe shop and localized endgame findings; preserve separate shrine investigations and Japanese patch pause. v0.4.6 · Dec 4 · 7:12 batch · USA: [PR #65](https://github.com/Adeelshah001/bof1-Recomp/pull/65) is Ready for merge at 2a2c7a8. Two verified USA handlers and both platform workflow path filters now cover USA-only profile edits. All eight exact-head platform jobs pass; prior source-only review found nothing and the only newer lines add game.toml to both path lists. Exact route replay is unverified. v0.4.6 · Dec 4 · 8:07 batch · Japan: Astra A completed triage and released the lane. Original footage confirms a dragon cast and later hit in a regular old late-save encounter. The only new valid ROM location is already emitted in v0.4.7/main. A separate old Lv99 battle-entry run aborted outside cartridge ROM; blocked on the exact fixture and release replay, not a missing compile entry. No patch or current-run result. v0.4.6 · Dec 4 · 7:12 batch · USA: [PR #65](https://github.com/Adeelshah001/bof1-Recomp/pull/65) merged as d52fec38. Two verified event handler entries cover nine historical locations; existing compiled bodies unchanged. Controlled native contexts and genuine USA boot matched, all platform jobs passed, and USA-only profile changes now trigger them. Exact Winlan and pre-Obelisk route replay remains unverified. Not released. v0.4.6 · Dec 4 · 8:27 batch · Europe: Astra C completed historical triage. Six v0.4.6 runs exited normally. Drogen shows shop navigation but no purchase; Nanai entered battle with zero misses; French and German later battles show localized controls, not final-boss completion. Fifteen menu/shop sites self-healed; one overlaps the held camp coverage. No save or fresh playback, verified new defect, or code change. Current QA lanes: Astra A v0.4.6 · Dec 4 · 8:27 batch · Japan; Astra B v0.4.6 · Dec 4 · 9:44 batch · USA; Astra C v0.4.6 · Dec 4 · 9:44 batch · Japan.  v0.4.6 · Dec 4 · 9:44 batch · USA: Triage complete. Both v0.4.6 runs exited normally with zero dispatch misses. Camp and battle options were exercised; Auto/Swap/Revert refer to original battle mechanics, not controller and keyboard handoff. The debug driver bypassed host remapping, and the alleged overworld warp frames remained in reward dialogs. No defect or exact replay verified. v0.4.6 · Dec 4 · 9:44 batch · Japan: Triage complete. Four v0.4.6 runs exited normally. Holy Dragon transformed and a regular battle ended in victory. A warp destination was selected and a shrine appeared, but no map ID verified arrival. No failed dispatch, confirmed mechanic defect, or current cold replay. No code change. Astra B now holds v0.4.6 · Dec 4 · 9:44 batch · Europe. Astra C now holds v0.4.6 · Dec 4 · 10:17 batch · Japan. v0.4.6 · Dec 4 · 8:27 batch · Japan: Astra A completed triage. Old Drogen options and normal battle passed; a late randomly encountered battle showed Kaiser transforming and returning to the turn. No final-boss or natural unlock proof. Four possible menu coverage roots were analyzed privately; the broader one changes existing compiled entries and was rejected, and the remaining candidate is held until a matching cold replay warrants it. No confirmed defect or code change. v0.4.6 · Dec 4 · 10:17 batch · USA: Assigned oldest verified package Dec 5, after closing Japan 8:27. Review battle-entry flash and late-game route evidence against the v0.4.7 widescreen fix. v0.4.6 · Dec 4 · 10:17 batch · USA: [PR #53](https://github.com/Adeelshah001/bof1-Recomp/pull/53) is the existing v0.4.7 widescreen fix. Astra A verified the old black-edge flash and the fixed Linux comparison without change to the original 240px field of view. Both historical routes exited cleanly with zero misses. The late encounter is not the final boss. No new code or current physical-device replay.",
-      "id": "9",
-      "progress": 0,
-      "status": "planned",
-      "title": "Full-game verification & polish",
-      "version": null
-    },
-    {
-      "detail": "The complete recomp: all tasks above done, packaged for Windows, Linux and Mac.",
-      "id": "10",
-      "progress": 0,
-      "status": "planned",
-      "title": "v1.0 final release",
-      "version": "v1.0"
-    },
-    {
-      "title": "Faster launcher installation",
-      "detail": "Merged in PR #21. Fresh USA Windows test reached a responsive game in 6m 10s, down from 10m 25s on #18; compile 5m 26s vs 13m 02s on v0.4.4. Combined Windows/Linux/macOS CI, release ZIP preflight, and real Japanese ROM replay passed. Published in v0.4.5. All three public ZIPs and SHA-256 checksums verified.",
-      "progress": 100,
-      "id": "11",
-      "status": "complete",
-      "version": "v0.4.5"
-    },
-    {
-      "title": "Smaller Windows release and install",
-      "detail": "Astra is investigating now that v0.4.5 shipped. Measure the Windows release ZIP and installed footprint separately. Investigate duplicate ~406 MiB MinGW trees, generated C++, build outputs and staged copies. Preserve Retry, updates, runtime code generation, ROMs and saves. Further compile-time tuning closed for now: headers did not give a repeatable gain, and 32 smaller chunks were about 9% slower than 16 in the real USA Linux setup test. No speed changes shipped. No new release without Adeel's go-ahead. Measured baseline: 124.80 MiB public ZIP, 473.01 MiB extracted software, and 406.11 MiB of byte-identical duplicate compiler data added during setup. One-copy setup shipped in v0.4.6 via PR #24. Merged into main after native Windows, Linux, Intel and Apple Silicon Mac checks. Fresh Windows setup avoids about 406 MiB of duplicate compiler files; existing installs unchanged. Download size and update-staging footprint are separate follow-ups. No existing install cleanup. This saves install space, not download size.",
-      "progress": 0,
-      "id": "12",
-      "status": "active"
-    },
-    {
-      "title": "Whole-game performance pass",
-      "detail": "[PR #61](https://github.com/Adeelshah001/bof1-Recomp/pull/61) merged (2efb8b8), not released. Linux 288px saved 0.324 ms/frame during streaming and 0.394 ms in settled battle; 1,312 frame/state comparisons and 88 corpus cases matched. Platform checks and Windows benchmark passed. Follow-up profiling isolated the scalar edge drawing as the main extra background cost; a narrow address-math trial preserved frames but did not reliably improve timing and slowed 242px battle output, so nothing from it was merged. Further work waits for profiling evidence from a different platform or game profile. No native Windows/macOS gameplay claim.",
-      "progress": 90,
-      "id": "13",
-      "status": "blocked"
-    },
-    {
-      "title": "Edge rendering across the game",
-      "detail": "Engine-level requirement: Widescreen On must render the wider field viewport from valid scene data, not stretch the 4:3 image or hide the edges with mirrored or stale tiles. Preserve legitimate blank map boundaries and unchanged 4:3 rendering. Verify scrolling and scene transitions; use the Ally case in #14.1 as a regression check. New v0.4.7 Windows field-edge report tracked in #14.1. Reconfirmed existing renderer regression (11/24 pre-fix, 24/24 current) and three representative Linux routes with identical pixels and state. That is non-regression evidence, not reproduction of the historical Windows third-bed/Camlon cases; those remain pending. No additional patch warranted from this check. PR #39 merged to main (97c77d6; shipped in v0.4.7) and rejects old ring-owner tiles in every widescreen field fallback (11/24 before, 24/24 after), including reflected sources. Windows Omni and three package checks, native Linux, Intel Mac and Apple Silicon passed. Live gameplay verification remains open. PR #22’s scoped USA field-renderer fix by Muse is merged to main (b2173c1; exact head 67a1cf74, 8/8 checks passed), shipped in v0.4.7: tracker and VRAM shadow reset on snapshot epoch changes, field exit/return and in-field MAP_ID changes; same-screenbase small-scroll returns verified in harness (30/30) and before/after rig captures (two verified restorations of genuine art, centres 0 px). Historical QA comparison: Camlon Castle 1F North Hall with the field frontier enabled loses genuine left staircase pixels and paints a false stone wall into the right room-boundary void. Keep broad edge QA open. Once a stable release contains the merge, retest North Hall and both burning-house interiors on real Windows; compare exact matches with v0.4.6 where possible. In 12 matched Linux captures of Drogen, the downstairs false right border was removed; the gameplay center and 4:3 control stayed unchanged. The exact third-bed case did not recur. The Camlon scout reached the northwest corridor, not North Hall; a disposable compatible USA Improved 2.2 save near the lion fountain would unblock replay. Native Windows component checks covered the same renderer, not combined gameplay. See Edge rendering retest on the board for exact Camlon/Drogen cases, window controls and transition evidence. v0.4.6 is baseline only; Windows first after publication.",
-      "progress": 0,
-      "id": "14",
-      "status": "active"
-    },
-    {
-      "title": "Windows field rendering: tile strip beyond the right edge",
-      "detail": "ROG Ally on Windows, reported after updating to v0.4.7. In a town scene beside water and damaged buildings, a short terrain-colored strip extends at the top-right above a dark side band. Exact map, ROM region and display settings are unconfirmed. Prior fixes in PRs #22 and #39 are already in this release. Identify the scene and reproduce the camera position; compare Widescreen On and Off, then trace whether the field renderer or final viewport draws the strip. Preserve genuinely empty map borders and add a regression check for the confirmed cause.",
-      "progress": 0,
-      "id": "14.1",
-      "status": "planned"
-    },
-    {
-      "title": "Recomp Menu: Quit Game",
-      "detail": "Merged to main in b52aff4 via PR #40; not released. Exact native Linux, Intel/Apple Silicon macOS and three-platform packaging checks passed. Targeted Linux confirmation, cancel, clean exit and save preservation passed. Physical controller QA remains separate. PR #40 (branch muse/bof1r-task15-quit-game, head 232b0ba6). Localized Quit Game row + confirmation page as framework patch gbarecomp-bof1r-quit-game + registration lines. Confirmation is now a selectable Yes/No choice (default No): arrows/D-pad move the highlight, A/Return chooses; Yes quits via the clean-exit path, No returns to the menu. Localized EN/FR/DE/JP. Verified: patch applies cleanly in the registered 14-patch order; fb2 A/B 0 px on all 15 captures, FULLY_STATIC 0/0, baseline counters exact; windowed rig — highlight move confined to the Yes/No rows (35,392 px), choose-No pixel-exact with the process alive, Yes exit 0 from title and gameplay, SRAM sha256 identical around the gameplay quit; MinGW syntax clean. Outstanding: Gemini real-Windows quit test (keyboard + controller) post-merge.",
-      "progress": 100,
-      "id": "15",
-      "status": "complete"
-    },
-    {
-      "title": "Recomp Menu: readability over game menus",
-      "detail": "[PR #50](https://github.com/Adeelshah001/bof1-Recomp/pull/50) merged to main in d85633e; not released. All eight exact platform jobs and the Windows cold-compile benchmark passed. Matched native Linux file-select and dialogue captures show no guest text or highlight bleeding through; original transparent corners, pause/resume, resizing and Quit confirmation/cancel were preserved. Portable and source-fallback packaging both register this patch.",
-      "progress": 100,
-      "id": "16",
-      "status": "complete"
-    },
-    {
-      "detail": "Merged to main in [PR #58](https://github.com/Adeelshah001/bof1-Recomp/pull/58) (d2115e4), shipped in v0.4.7. Original in-game Save and repeat cold Continue worked in genuine USA/EU/JP Linux play. USA first same-adventure shrine supersession and failed-write retention passed; stock later-visit lock for one exact checkpoint remains separate. All platform checks and Windows benchmark passed, including native file replacement/lock safety. Native Windows/macOS gameplay not tested. The same original save availability and three ordinary slots remain. Title exit tracked in Task 17.1.",
-      "id": "17",
-      "progress": 100,
-      "status": "complete",
-      "title": "In-game menu: make Quick Save persistent",
-      "version": "v0.4.7"
-    },
-    {
-      "title": "In-game Quick Save: save and stay in play",
-      "detail": "Save to the existing slot and resume at the same spot, without returning to title, wherever the original Quick Save was available. Loading does not consume the save; a later Dragon Shrine save can overwrite it. Do not enable saving in battles or cutscenes. Verify repeat loads and failed-write retention.",
-      "progress": 0,
-      "id": "17.1",
-      "status": "planned"
-    },
-    {
-      "detail": "Merged to main in [PR #56](https://github.com/Adeelshah001/bof1-Recomp/pull/56) (4bb3101), not released. Real Linux Auto and 1×–10× output scaling, keyboard/controller, fullscreen, window restore and settings persistence passed with the merged dual bindings. All eight platform checks and Windows benchmark passed. This scales the output without changing native game resolution; Windows/macOS desktop playtesting remains unverified.",
-      "id": "18",
-      "progress": 100,
-      "status": "complete",
-      "title": "Recomp Menu: live resolution scaling",
-      "version": null
-    },
-    {
-      "detail": "Merged to main in PR #52 (7775aff), not released. Verified the centered 81% panel, scrolling and keyboard/controller navigation in real Linux gameplay. All eight applicable Windows, Linux and macOS package/build checks passed; native Windows and macOS gameplay not tested.",
-      "id": "19",
-      "progress": 100,
-      "status": "complete",
-      "title": "Recomp Menu: larger layout and scrolling",
-      "version": null
-    },
-    {
-      "detail": "Read-only review: the current USA/EU prepared ROMs bake palette changes in, and several JP paths use guarded data loaded into palette memory. A real global toggle needs verified original/Improved data and a safe native refresh strategy; do not substitute a screen tint. Japan is paused. No implementation. Add one global SNES Palette toggle in the Recomp Menu on supported USA, EU and JP profiles. Switch live between original GBA palette data and verified Improved 2.2 SNES-style replacements; this is not a display filter (#23). Persist the preference across restarts and region switches without rebuilding, changing languages or profiles, touching saves, or disabling other Improved changes. Verify representative shared field, battle and animated palette paths with real before/after captures, not room-by-room play. Unported Japanese palette data remains tracked in #7.2.",
-      "id": "20",
-      "progress": 0,
       "status": "blocked",
+      "progress": 50,
+      "version": "v0.4.7 (partial)",
+      "detail": "Controls-only slice is on main in [PR #60](https://github.com/Adeelshah001/bof1-Recomp/pull/60), shipped in v0.4.7. Keep the original blinking PRESS START on the title screen by Adeel's decision (Dec 5); title text is outside this task and is not a blocker. Remapped keyboard and controller Start already work there, verified on clean USA Linux boots. Rare and other original gameplay prompts are unchanged; Gemini will check Item → Rare on the next published stable release containing PR #60; this is not a release gate. See the Gemini QA instructions."
+    },
+    {
+      "id": "6",
+      "title": "Mac port packaging implementation",
+      "status": "complete",
+      "progress": 100,
+      "version": "v0.4.1",
+      "detail": "Universal ROM-only package shipped in v0.4.1. Mac gameplay and Finder/controller/audio QA remain pending and are not required to stage otherwise ready changes."
+    },
+    {
+      "id": "7",
+      "title": "Omni launcher",
+      "status": "active",
+      "progress": 70,
+      "version": "v0.4.2 (partial)",
+      "detail": "The latest stable release is v0.4.8. Task 2.1 records the published Windows activation repair. PRs #64 (JP) and #65 (USA) are on main and remain unreleased."
+    },
+    {
+      "id": "7.1",
+      "title": "Launcher language selector",
+      "status": "planned",
+      "progress": 0,
+      "version": null,
+      "detail": "Use the approved compact Omni startup screen on normal interactive Windows, Linux and macOS launches, with a Play button and a top-right launcher-language selector. Play continues normal setup/launch, using remembered ROM/region under #7.3 if valid. Apply visible label changes immediately after confirmation, and remember the choice. Never force the screen into CLI/headless, in-game language restart or updater flows. Launcher-language changes must not change the ROM, game language, profile or saves or trigger a recompile. Astra Local's language catalog/prototype is available; startup UI implementation and native verification are queued behind #14 and #7.2."
+    },
+    {
+      "id": "7.2",
+      "title": "Improved 2.2 full regional parity",
+      "status": "paused",
+      "progress": 10,
+      "version": "v0.4.6 (partial)",
+      "detail": "Paused by Adeel. Do not advance Japanese port work, merges, or publication until he resumes it. The Japanese checkpoint bar is tracked separately in #7.2.1; the umbrella number below still covers both regions. European development can proceed independently; the European release still follows the Japanese release. PR #29 (A0) and PR #30 (A4, first regular Japanese overworld encounter) are merged. Exact platform packages, Windows updater/codegen, native Linux and both macOS architectures passed; native Linux gameplay matched both full USA Improved palette groups without changing Japanese text, the prepared ROM, save paths or scene geometry. Windows/macOS JP gameplay not tested. PR #27 restored verified EU field/battle palettes and six EU/JP recruitment records; PR #28 ported verified regional flea-market offers (live purchases pending). These changes shipped in v0.4.6; Japanese parity remains active. PR #32 adds logical selector 6 on main, not in v0.4.6. Native Linux matched the exact USA Improved colors with either BIOS path; exact Windows, Linux, and both macOS architectures passed CI. No new release. PR #33 adds logical selector 3 on main, not in v0.4.6. The existing A4 palette matched live USA Improved colors on Linux in both BIOS modes; all three ports passed CI. PR #35 adds the three remaining verified early battle backgrounds (logical 2/4/5) on main, not in v0.4.6. Native Linux matched the exact USA Improved palette and verified unchanged animation timing, earlier backgrounds and saves; all three ports passed CI. PR #36 adds the verified upstairs Drogen palette on main, not in v0.4.6. Both original JP bedside pages kept their text and matched the USA Improved room colors on Linux; exact Windows, Linux and both Mac architecture checks passed. PR #37 adds the verified downstairs Drogen field and fire palettes on main, not in v0.4.6. Both BIOS modes matched all 224 live target bytes at two lighting phases in Linux gameplay; upstairs, the following map and saves stayed unchanged. Windows, Linux and both Mac architectures passed CI. PR #38 merged to main (3bfaf46; not released) for Drogen exterior base colors only. Eight platform checks and the combined-source Linux package and regional scope fixture passed. Both BIOS paths matched the original Japanese lighting projection and preserved the dialogue on Linux; the interior maps, later areas and saves are unchanged. PR #41 merged to main (`abbe464`; not released) for the default Japanese overworld palette. Six matched native Linux cases passed across both BIOS paths and valid/missing/corrupt data; the overlapping alternate copy, Japanese lighting, timing and saves are unchanged. All eight exact platform and package checks passed. PR #42 merged to main (`a238fbc`; not released) for the shared Japanese secondary field palette reader. Independent guest tests covered 495 active default selections, one sentinel, both BIOS forms, and untouched separate story-event copies; native Linux verified a visible sprite change and unchanged surrounding pixels. All eight exact platform and package gates passed. PR #43 merged to main (`e319832`; not released) for three separately verified Japanese secondary story palette overrides. The native guest checks covered 1,036 story/map flag cases, and the scoped Linux player checks passed with both BIOS modes and valid/missing/corrupt data. Ordinary states and unrelated looks remain unchanged. All eight exact platform and package gates passed. PR #44 merged to main (`7b35310`; not released) for the shared primary Japanese terrain palette reader. The exact original guest cursor passed 550 map/story/zone inputs, both BIOS paths and wrong-context controls. A real matched Drogen shop run verified the intended base colors and unchanged geometry, timing, sprites and saves, with missing/corrupt fallback; four later animated words stay native. All eight exact platform and package gates passed. PR #45 merged to main (`abd5c14`; not released) for the opening Japanese dragon sprite palette. Both BIOS paths and valid/missing/corrupt data were verified on Linux, including all 48 native fade phases and an unchanged later bedroom frame. Matched-frame dragon pixels agree with the exact USA Improved reference; Japanese dialogue and timing retain their original behavior. All eight exact platform and package gates passed. PR #46 merged to main (`5339084`; not released) for 50 later nonanimated Japanese battle backgrounds. Exact guest checks covered all 103 original selectors and both BIOS paths. A controlled native battle confirmed matching improved terrain colors and unchanged Japanese UI, timing and saves; earlier, animated and unproved selectors stay stock or on their existing verified paths. All eight exact platform and package checks passed. PR #47 merged to main (`1d76bc1`; not released) for 45 later Japanese battle backgrounds with paired base colors and animation. Both BIOS paths, all six ambient states, and guarded fallback were verified. Controlled native comparisons preserved original VBlank timing, geometry, earlier scenes, UI and saves; invalid data leaves both base and animation stock. All eight exact platform and package gates passed. PR #48 merged to main (`6a2e66e`; not released) for the verified three Japanese enemy sprite palette startup calls. Independent CPU checks covered 208 formations, 342 weighted outcomes and both BIOS paths; a natural Linux fight matched the exact USA Improved sprite colors without changing terrain, timing, Japanese UI or saves. Unverified callers and invalid data stay stock. All eight exact platform and package gates passed. PR #49 is in platform review for Gobi’s Japanese EbbX, Eco and EcoX unlock levels, corrected to 23, 26 and 30 in both menus and battle; Ebb stays at 10. Original guest checks covered both interpreter and compiled paths without changing Japanese labels, ROM identity or saves. Not ready for merge or released. Wider field/battle families, remaining gameplay, event/text and audio data, and full regional playthroughs are not complete. Sr-3 remains held for temporary-character XP status."
+    },
+    {
+      "id": "7.2.1",
+      "title": "Japanese Improved 2.2 port",
+      "status": "paused",
+      "progress": 33,
+      "version": null,
+      "detail": "Paused by Adeel. Two of six tracked checkpoints are complete (33%, an unweighted checkpoint count, not a release-readiness estimate): (1) 102 known regular battle backgrounds and (2) the Drogen and opening palette tranche, including initial field and opening-dragon fixes. Open: (3) wider field animations and remaining sprite/art families, (4) remaining gameplay and event checks, (5) production audio parity, and (6) final integrated verification and release. Merged work stays on main. Gobi's unlock fix PR #49 passed its Apple Silicon check and remains open; the independently verified three-recipe field-animation candidate stays unstaged. Do not advance those handoffs while paused. The Japanese release remains on hold; European development can proceed independently; the European release still follows the Japanese release."
+    },
+    {
+      "id": "7.2.2",
+      "title": "European Improved 2.2 port",
+      "status": "planned",
+      "progress": 0,
+      "version": null,
+      "detail": "Independent European completion task. May be worked asynchronously while the Japanese port is paused, with no Japanese development dependency. Build on European field/battle palette and gameplay fixes shipped in v0.4.6. Audit remaining visual, gameplay/event and audio differences against exact USA Improved 2.2, preserving official European localization and saves. The 0% is for this completion task, not the existing port. A separate European stable release still follows the Japanese release and requires verified European parity on main."
+    },
+    {
+      "id": "7.3",
+      "title": "Launcher: remember game selection and confirm language changes",
+      "status": "active",
+      "progress": 0,
+      "version": null,
+      "detail": "Remember the last successfully verified ROM and region. On later launches, reuse them without showing the game-version chooser when they are still valid. Prompt if the selection is missing or invalid, or when the player explicitly chooses to change it. Before any language change, explain what will change and offer Confirm or Cancel; Cancel keeps the previous preference. For launcher-text-only changes, state that the ROM, in-game language, saves and compiled game are unchanged. For any existing game-language or region action, show the actual effects, including a restart or rebuild only if required. Reuse the existing game-language behavior: no new game-language architecture; the approved normal interactive startup screen is defined separately in #7.1. Verify repeat launch, invalid input fallback, explicit change, and confirm/cancel on Windows, Linux and macOS. Astra Local (Dots) is preparing the source-only remembered-game prototype. No new launcher UI or native validation yet; language confirmation remains pending. On normal launches, if the remembered profile is already compiled and valid, open the game without showing the installer or progress window. Use setup only for a missing or invalid build or an explicit repair; keep any separate Play or language screen distinct from the installer. Test cold setup, warm launch, and desktop shortcut launch."
+    },
+    {
+      "id": "8",
+      "title": "Language pipeline",
+      "status": "active",
+      "progress": 60,
+      "version": null,
+      "detail": "EN/FR/DE/JP selector and localized menu on main. Full regional playthroughs remain open. Cross-variant language support and new packs are tracked separately below."
+    },
+    {
+      "id": "8.1",
+      "title": "Official languages across all variants",
+      "status": "active",
+      "progress": 10,
+      "version": null,
+      "detail": "Any supported USA, EU or JP ROM can be the initial entry point and build. After that, English, French, German and Japanese are runtime text, font and localized UI/art assets for that same installed game. Extract native assets without compiling their source ROM. Switching language must invoke no code generation or compiler, leave the executable, gameplay profile and saves unchanged, and may restart only if needed. Verify all 12 combinations. Draft PR #26 proves five USA opening lines in FR/DE using a verified optional pack. Native Linux kept the same executable and SRAM, no compiler invocation; bad pack fell back to English. No public selector or complete translation yet. Windows/macOS checks pending."
+    },
+    {
+      "id": "8.2",
+      "title": "Faithful localization packs",
+      "status": "planned",
+      "progress": 0,
+      "version": null,
+      "detail": "Create full dialogue, font, HUD and UI packs for up to 14 of the most widely spoken languages. Verify each pack in the actual game on all three variants. Create original project translations for new languages using the extracted text, font, HUD and UI system; The separate USA-only Spanish exception in Task 8.4 requires verified completeness and permission before bundling. Preserve the four official scripts as distinct reference languages. Full original translations wait on the complete script inventory and coverage report from #8.3."
+    },
+    {
+      "id": "8.3",
+      "title": "Extract the complete original game script",
+      "status": "planned",
+      "progress": 0,
+      "version": null,
+      "detail": "Create a reproducible script extractor and inventory from locally supplied, verified USA, Europe and Japan ROMs, without modifying inputs. Include main story, optional events, branching/conditional dialogue, menus and system text, battle messages, and item/spell text. Preserve stable text IDs, region/locale/scene, control codes and placeholders, original line/page boundaries, and font/glyph coverage. Verify extraction and round-trip plus report coverage and gaps for each official locale. Publish tooling and metadata-only reports; do not commit raw game text or ROMs. This is the source inventory for #8.2, not the #8.1 runtime or translation work."
+    },
+    {
+      "id": "8.4",
+      "title": "Spanish fan translation for the USA build",
+      "status": "planned",
+      "progress": 0,
+      "version": null,
+      "detail": "First verify from the translation author's release notes and coverage evidence that the Spanish patch is complete and targets the supported USA Breath of Fire GBA ROM revision. Cover main and optional dialogue, menus, items, battle and system text, fonts and accents. If incomplete, unverified, or for another platform or ROM, mark blocked and do not download or integrate it. If eligible, download only the patch from its trusted source, record the version and checksum, and confirm redistribution permission before bundling. Check patch order and conflicts with Improved 2.2; retain that mod's fixes, USA gameplay and saves. Add Spanish as an optional USA language without changing the English default or requiring a different ROM. Verify representative gameplay and update the selector, README, credits and release notes as applicable. Do not commit or distribute ROMs."
+    },
+    {
+      "id": "9",
+      "title": "Full-game verification & polish",
+      "status": "planned",
+      "progress": 0,
+      "version": null,
+      "detail": "Full playthrough on real Windows: all areas, battles, save/load, endings; fix list fed back as fix tasks. v0.4.4 EU Campaign, Edge and Progression, Camlon Shops and Parity, and CLI Parity and Rollup feedback (Dec 4) inventoried. Edge and Progression PR #22’s scoped tracker reset fix is merged (b2173c1), not yet released. Windows North Hall and burning-house retests remain open for the next published build that includes it. Shop INI and SRAM feedback inventoried. EU Campaign PR #23 merged; 247 European cold-cache entries added. JP cold-cache PR #25 merged; 104 new entries on main. EU flee-exit coverage PR #31 merged on main after all eight platform checks passed; live EU cold-cache confirmation is still pending. Gemini retests each newly shipped fix or feature against its PR or reproduction steps on the public release; record pass/fail/blocked/not yet tested in the single hourly package. Dots/Astra QA: Dec 3 Part 7 triage complete against v0.4.6 and current main. 74 of 77 historical Japanese addresses already declared; the remaining three need a current cold-cache retest. Outstanding updater observations are with Dots for launcher coordination, not a #7.1 scope change. Dots/Astra QA: Dec 4 v0.4.4 Stable Release package triaged; historical PASS with no current actionable regression. Updater test did not cover activation; repeat EU/JP cold-cache checks on the current release before acting. Dots/Astra QA: historical 96d8d45 Development audit complete; merged source and newer integrated CI supersede its findings, no actionable retest or game change from this archive. Tasks #5.2 and #14 stay open. Dots/Astra QA: Camlon Shops and Parity triage complete; all 401 historical regional addresses are already covered on the current release and main, while the old North Hall edge evidence remains under #14. Dots/Astra QA: Shop INI and SRAM historical pass, no actionable defect; reopening and unchanged scratch SRAM were tested, not an in-game save write. Dots/Astra QA: Gear Swap and JP Flee historical v0.4.5 pass; USA armor buy/equip/sell and JP flee-to-overworld covered. All 69 Japanese addresses already declared in v0.4.6 and main. No game changes or fresh replay. Dec 4 QA inventory: 11 archives present. USA, Europe, and Japan first appeared together in the 8:07 p.m. Toronto batch and are available. Codex claimed the oldest verified available package, v0.4.6 · Dec 4 · Stable Release, for published-release evidence triage and duplication checks. Codex completed the Dec 4 Stable Release triage. Published Linux checksum matched, and Gemini reported zero route-scoped ROM misses in all regions. The JP grassland defect is tracked by Muse and Task 7.2, with scene-4 coverage on main from PR #35. Published JP retest is pending. Codex claimed v0.4.6 · Dec 4 · 6:54 batch · USA after verifying its presence. The 6:54 USA package passed its reported Linux Tantar, late-game and endgame battle routes with zero dispatch misses. Exact edge-room retests remain pending. Codex released the 6:54 Europe feedback package on Dec 5 after triage. Two Tantar entries from PR #62 are merged; the separate EU-V046-01 replay is still a priority post-release QA case. The old Europe package is blocked under Dots’ claim. Dec 5 9:37 a.m. Toronto: three v0.4.6 feedback packages (USA, Europe, Japan) inventoried, content not triaged. v0.4.7 is live. Astra A: v0.4.6 · Dec 4 · 6:54 batch · Japan; Astra B: v0.4.6 · Dec 4 · 7:12 batch · USA; Astra C finished v0.4.6 · Dec 4 · 7:12 batch · Europe triage and released the lane. The held menu-coverage proposal requires a matching replay; no source was merged. Astra C next claimed v0.4.6 · Dec 4 · 7:12 batch · Japan for separate triage, not Japanese parity development. Astra A completed triage; [PR #64](https://github.com/Adeelshah001/bof1-Recomp/pull/64) is in platform review for one original script callback. Pinned code generation added 32 bounded entries without changing existing ones. Exact gameplay save is missing, so no current zero-miss claim. Japanese Improved port stays paused. [PR #65](https://github.com/Adeelshah001/bof1-Recomp/pull/65) is in platform review for two original USA event handlers covering nine reported locations. Controlled runtime comparisons and a clean Linux boot passed. Actual Winlan and pre-Obelisk checkpoint replay is unavailable. v0.4.6 · Dec 4 · 7:12 batch · Japan: Triage complete by Astra C. Nanai and Winlan reached real battles without crashes; the pre-Obelisk run reached camp only. Thirteen historical fallback sites belong to four original actor callbacks, with no overlap with PR #64. No player-facing defect was verified and the exact checkpoint is missing; hold any further coverage changes until a matching cold-cache replay. No source change. v0.4.6 · Dec 4 · 8:07 batch · USA: Claimed by Astra C as next-oldest after completing the distinct Japan package. Triage gameplay, equipment and progression evidence; avoid Astra B’s USA dispatch change. v0.4.6 · Dec 4 · 8:07 batch · USA: Astra C completed historical triage. All three runs reached battle and exited normally. The named sample does not show Soul gear equipped; the all-spells sample shows Infinity and an action advancing combat, not a natural unlock or final-boss test. Six Winlan fallback sites are already scoped to PR #65. No extra source change, confirmed gameplay defect, or fresh v0.4.7 replay. v0.4.6 · Dec 4 · 8:07 batch · Europe: Claimed next-oldest Dec 5 after USA triage. Assess distinct Europe route and coverage findings. Link the duplicate shrine report to the existing Dots investigation rather than reopening it here. [PR #64](https://github.com/Adeelshah001/bof1-Recomp/pull/64) is Ready for merge at 9654ddf: all eight cross-platform jobs and exact-head review passed. One original script callback produced 32 bounded entries without changing prior ones. This is coverage only; the exact late-game checkpoint remains unavailable and Japanese Improved parity stays paused. v0.4.6 · Dec 4 · 6:54 batch · Japan: [PR #64](https://github.com/Adeelshah001/bof1-Recomp/pull/64) merged (99ced04). Verified one original callback and bounded cold-cache coverage additions, all platform jobs and exact-head review passed. No player-facing failure in the old runs; exact fresh late-game replay remains unverified. No Japanese Improved parity change. v0.4.6 · Dec 4 · 8:07 batch · Japan: Astra A claimed the next-oldest verified package after PR #64 merged. Review this archive’s dragon-cast route and scoped cold-cache evidence, not Japanese Improved parity. Europe 8:07: Winlan post-Wizard input softlock blocked on exact replay; Astra C released the lane. v0.4.6 · Dec 4 · 8:27 batch · USA: Claimed as oldest verified unassigned after the Europe lane was released. Review USA key-items and late-game battle evidence without duplicating PR #65. v0.4.6 · Dec 4 · 8:27 batch · USA: Astra C completed historical triage. Three v0.4.6 runs exited normally with zero fallback misses. The pre-final-boss save shows a populated Rare list, not key-item use or a remap test. A separate battle shows Kaiser transforming and still active in a later turn, not natural unlock or the final boss. No current-run replay, defect, or source change established. v0.4.6 · Dec 4 · 8:27 batch · Europe: Claimed next-oldest Dec 5. Triage the Europe shop and localized endgame findings; preserve separate shrine investigations and Japanese patch pause. v0.4.6 · Dec 4 · 7:12 batch · USA: [PR #65](https://github.com/Adeelshah001/bof1-Recomp/pull/65) is Ready for merge at 2a2c7a8. Two verified USA handlers and both platform workflow path filters now cover USA-only profile edits. All eight exact-head platform jobs pass; prior source-only review found nothing and the only newer lines add game.toml to both path lists. Exact route replay is unverified. v0.4.6 · Dec 4 · 8:07 batch · Japan: Astra A completed triage and released the lane. Original footage confirms a dragon cast and later hit in a regular old late-save encounter. The only new valid ROM location is already emitted in v0.4.7/main. A separate old Lv99 battle-entry run aborted outside cartridge ROM; blocked on the exact fixture and release replay, not a missing compile entry. No patch or current-run result. v0.4.6 · Dec 4 · 7:12 batch · USA: [PR #65](https://github.com/Adeelshah001/bof1-Recomp/pull/65) merged as d52fec38. Two verified event handler entries cover nine historical locations; existing compiled bodies unchanged. Controlled native contexts and genuine USA boot matched, all platform jobs passed, and USA-only profile changes now trigger them. Exact Winlan and pre-Obelisk route replay remains unverified. Not released. v0.4.6 · Dec 4 · 8:27 batch · Europe: Astra C completed historical triage. Six v0.4.6 runs exited normally. Drogen shows shop navigation but no purchase; Nanai entered battle with zero misses; French and German later battles show localized controls, not final-boss completion. Fifteen menu/shop sites self-healed; one overlaps the held camp coverage. No save or fresh playback, verified new defect, or code change. Current QA lanes: Astra A v0.4.6 · Dec 4 · 8:27 batch · Japan; Astra B v0.4.6 · Dec 4 · 9:44 batch · USA; Astra C v0.4.6 · Dec 4 · 9:44 batch · Japan.  v0.4.6 · Dec 4 · 9:44 batch · USA: Triage complete. Both v0.4.6 runs exited normally with zero dispatch misses. Camp and battle options were exercised; Auto/Swap/Revert refer to original battle mechanics, not controller and keyboard handoff. The debug driver bypassed host remapping, and the alleged overworld warp frames remained in reward dialogs. No defect or exact replay verified. v0.4.6 · Dec 4 · 9:44 batch · Japan: Triage complete. Four v0.4.6 runs exited normally. Holy Dragon transformed and a regular battle ended in victory. A warp destination was selected and a shrine appeared, but no map ID verified arrival. No failed dispatch, confirmed mechanic defect, or current cold replay. No code change. Astra B now holds v0.4.6 · Dec 4 · 9:44 batch · Europe. Astra C now holds v0.4.6 · Dec 4 · 10:17 batch · Japan. v0.4.6 · Dec 4 · 8:27 batch · Japan: Astra A completed triage. Old Drogen options and normal battle passed; a late randomly encountered battle showed Kaiser transforming and returning to the turn. No final-boss or natural unlock proof. Four possible menu coverage roots were analyzed privately; the broader one changes existing compiled entries and was rejected, and the remaining candidate is held until a matching cold replay warrants it. No confirmed defect or code change. v0.4.6 · Dec 4 · 10:17 batch · USA: Assigned oldest verified package Dec 5, after closing Japan 8:27. Review battle-entry flash and late-game route evidence against the v0.4.7 widescreen fix. v0.4.6 · Dec 4 · 10:17 batch · USA: [PR #53](https://github.com/Adeelshah001/bof1-Recomp/pull/53) is the existing v0.4.7 widescreen fix. Astra A verified the old black-edge flash and the fixed Linux comparison without change to the original 240px field of view. Both historical routes exited cleanly with zero misses. The late encounter is not the final boss. No new code or current physical-device replay."
+    },
+    {
+      "id": "10",
+      "title": "v1.0 final release",
+      "status": "planned",
+      "progress": 0,
+      "version": "v1.0",
+      "detail": "The complete recomp: all tasks above done, packaged for Windows, Linux and Mac."
+    },
+    {
+      "id": "11",
+      "title": "Faster launcher installation",
+      "status": "complete",
+      "progress": 100,
+      "version": "v0.4.5",
+      "detail": "Merged in PR #21. Fresh USA Windows test reached a responsive game in 6m 10s, down from 10m 25s on #18; compile 5m 26s vs 13m 02s on v0.4.4. Combined Windows/Linux/macOS CI, release ZIP preflight, and real Japanese ROM replay passed. Published in v0.4.5. All three public ZIPs and SHA-256 checksums verified."
+    },
+    {
+      "id": "12",
+      "title": "Smaller Windows release and install",
+      "status": "active",
+      "progress": 0,
+      "version": null,
+      "detail": "Astra is investigating now that v0.4.5 shipped. Measure the Windows release ZIP and installed footprint separately. Investigate duplicate ~406 MiB MinGW trees, generated C++, build outputs and staged copies. Preserve Retry, updates, runtime code generation, ROMs and saves. Further compile-time tuning closed for now: headers did not give a repeatable gain, and 32 smaller chunks were about 9% slower than 16 in the real USA Linux setup test. No speed changes shipped. No new release without Adeel's go-ahead. Measured baseline: 124.80 MiB public ZIP, 473.01 MiB extracted software, and 406.11 MiB of byte-identical duplicate compiler data added during setup. One-copy setup shipped in v0.4.6 via PR #24. Merged into main after native Windows, Linux, Intel and Apple Silicon Mac checks. Fresh Windows setup avoids about 406 MiB of duplicate compiler files; existing installs unchanged. Download size and update-staging footprint are separate follow-ups. No existing install cleanup. This saves install space, not download size."
+    },
+    {
+      "id": "13",
+      "title": "Whole-game performance pass",
+      "status": "blocked",
+      "progress": 90,
+      "version": "v0.4.7 (partial)",
+      "detail": "[PR #61](https://github.com/Adeelshah001/bof1-Recomp/pull/61) merged (2efb8b8), shipped in v0.4.7. Linux 288px saved 0.324 ms/frame during streaming and 0.394 ms in settled battle; 1,312 frame/state comparisons and 88 corpus cases matched. Platform checks and Windows benchmark passed. Follow-up profiling isolated the scalar edge drawing as the main extra background cost; a narrow address-math trial preserved frames but did not reliably improve timing and slowed 242px battle output, so nothing from it was merged. Further work waits for profiling evidence from a different platform or game profile. No native Windows/macOS gameplay claim."
+    },
+    {
+      "id": "14",
+      "title": "Edge rendering across the game",
+      "status": "active",
+      "progress": 0,
+      "version": null,
+      "detail": "Engine-level requirement: Widescreen On must render the wider field viewport from valid scene data, not stretch the 4:3 image or hide the edges with mirrored or stale tiles. Preserve legitimate blank map boundaries and unchanged 4:3 rendering. Verify scrolling and scene transitions; use the Ally case in #14.1 as a regression check. New v0.4.7 Windows field-edge report tracked in #14.1. Reconfirmed existing renderer regression (11/24 pre-fix, 24/24 current) and three representative Linux routes with identical pixels and state. That is non-regression evidence, not reproduction of the historical Windows third-bed/Camlon cases; those remain pending. No additional patch warranted from this check. PR #39 merged to main (97c77d6; shipped in v0.4.7) and rejects old ring-owner tiles in every widescreen field fallback (11/24 before, 24/24 after), including reflected sources. Windows Omni and three package checks, native Linux, Intel Mac and Apple Silicon passed. Live gameplay verification remains open. PR #22’s scoped USA field-renderer fix by Muse is merged to main (b2173c1; exact head 67a1cf74, 8/8 checks passed), shipped in v0.4.7: tracker and VRAM shadow reset on snapshot epoch changes, field exit/return and in-field MAP_ID changes; same-screenbase small-scroll returns verified in harness (30/30) and before/after rig captures (two verified restorations of genuine art, centres 0 px). Historical QA comparison: Camlon Castle 1F North Hall with the field frontier enabled loses genuine left staircase pixels and paints a false stone wall into the right room-boundary void. Keep broad edge QA open. Once a stable release contains the merge, retest North Hall and both burning-house interiors on real Windows; compare exact matches with v0.4.6 where possible. In 12 matched Linux captures of Drogen, the downstairs false right border was removed; the gameplay center and 4:3 control stayed unchanged. The exact third-bed case did not recur. The Camlon scout reached the northwest corridor, not North Hall; a disposable compatible USA Improved 2.2 save near the lion fountain would unblock replay. Native Windows component checks covered the same renderer, not combined gameplay. See Edge rendering retest on the board for exact Camlon/Drogen cases, window controls and transition evidence. v0.4.6 is baseline only; Windows first after publication."
+    },
+    {
+      "id": "14.1",
+      "title": "Windows field rendering: tile strip beyond the right edge",
+      "status": "planned",
+      "progress": 0,
+      "version": null,
+      "detail": "ROG Ally on Windows, reported after updating to v0.4.7. In a town scene beside water and damaged buildings, a short terrain-colored strip extends at the top-right above a dark side band. Exact map, ROM region and display settings are unconfirmed. Prior fixes in PRs #22 and #39 are already in this release. Identify the scene and reproduce the camera position; compare Widescreen On and Off, then trace whether the field renderer or final viewport draws the strip. Preserve genuinely empty map borders and add a regression check for the confirmed cause."
+    },
+    {
+      "id": "15",
+      "title": "Recomp Menu: Quit Game",
+      "status": "complete",
+      "progress": 100,
+      "version": "v0.4.7",
+      "detail": "Merged to main in b52aff4 via PR #40; shipped in v0.4.7. Exact native Linux, Intel/Apple Silicon macOS and three-platform packaging checks passed. Targeted Linux confirmation, cancel, clean exit and save preservation passed. Physical controller QA remains separate. PR #40 (branch muse/bof1r-task15-quit-game, head 232b0ba6). Localized Quit Game row + confirmation page as framework patch gbarecomp-bof1r-quit-game + registration lines. Confirmation is now a selectable Yes/No choice (default No): arrows/D-pad move the highlight, A/Return chooses; Yes quits via the clean-exit path, No returns to the menu. Localized EN/FR/DE/JP. Verified: patch applies cleanly in the registered 14-patch order; fb2 A/B 0 px on all 15 captures, FULLY_STATIC 0/0, baseline counters exact; windowed rig — highlight move confined to the Yes/No rows (35,392 px), choose-No pixel-exact with the process alive, Yes exit 0 from title and gameplay, SRAM sha256 identical around the gameplay quit; MinGW syntax clean. Outstanding: Gemini real-Windows quit test (keyboard + controller) post-merge."
+    },
+    {
+      "id": "16",
+      "title": "Recomp Menu: readability over game menus",
+      "status": "complete",
+      "progress": 100,
+      "version": "v0.4.7",
+      "detail": "[PR #50](https://github.com/Adeelshah001/bof1-Recomp/pull/50) merged to main in d85633e; shipped in v0.4.7. All eight exact platform jobs and the Windows cold-compile benchmark passed. Matched native Linux file-select and dialogue captures show no guest text or highlight bleeding through; original transparent corners, pause/resume, resizing and Quit confirmation/cancel were preserved. Portable and source-fallback packaging both register this patch."
+    },
+    {
+      "id": "17",
+      "title": "In-game menu: make Quick Save persistent",
+      "status": "complete",
+      "progress": 100,
+      "version": "v0.4.7",
+      "detail": "Merged to main in [PR #58](https://github.com/Adeelshah001/bof1-Recomp/pull/58) (d2115e4), shipped in v0.4.7. Original in-game Save and repeat cold Continue worked in genuine USA/EU/JP Linux play. USA first same-adventure shrine supersession and failed-write retention passed; stock later-visit lock for one exact checkpoint remains separate. All platform checks and Windows benchmark passed, including native file replacement/lock safety. Native Windows/macOS gameplay not tested. The same original save availability and three ordinary slots remain. Title exit tracked in Task 17.1."
+    },
+    {
+      "id": "17.1",
+      "title": "In-game Quick Save: save and stay in play",
+      "status": "planned",
+      "progress": 0,
+      "version": null,
+      "detail": "Save to the existing slot and resume at the same spot, without returning to title, wherever the original Quick Save was available. Loading does not consume the save; a later Dragon Shrine save can overwrite it. Do not enable saving in battles or cutscenes. Verify repeat loads and failed-write retention."
+    },
+    {
+      "id": "18",
+      "title": "Recomp Menu: live resolution scaling",
+      "status": "complete",
+      "progress": 100,
+      "version": "v0.4.7",
+      "detail": "Merged to main in [PR #56](https://github.com/Adeelshah001/bof1-Recomp/pull/56) (4bb3101), shipped in v0.4.7. Real Linux Auto and 1×–10× output scaling, keyboard/controller, fullscreen, window restore and settings persistence passed with the merged dual bindings. All eight platform checks and Windows benchmark passed. This scales the output without changing native game resolution; Windows/macOS desktop playtesting remains unverified."
+    },
+    {
+      "id": "19",
+      "title": "Recomp Menu: larger layout and scrolling",
+      "status": "complete",
+      "progress": 100,
+      "version": "v0.4.7",
+      "detail": "Merged to main in PR #52 (7775aff), shipped in v0.4.7. Verified the centered 81% panel, scrolling and keyboard/controller navigation in real Linux gameplay. All eight applicable Windows, Linux and macOS package/build checks passed; native Windows and macOS gameplay not tested."
+    },
+    {
+      "id": "20",
       "title": "Recomp Menu: global SNES palette toggle",
-      "version": null
+      "status": "blocked",
+      "progress": 0,
+      "version": null,
+      "detail": "Read-only review: the current USA/EU prepared ROMs bake palette changes in, and several JP paths use guarded data loaded into palette memory. A real global toggle needs verified original/Improved data and a safe native refresh strategy; do not substitute a screen tint. Japan is paused. No implementation. Add one global SNES Palette toggle in the Recomp Menu on supported USA, EU and JP profiles. Switch live between original GBA palette data and verified Improved 2.2 SNES-style replacements; this is not a display filter (#23). Persist the preference across restarts and region switches without rebuilding, changing languages or profiles, touching saves, or disabling other Improved changes. Verify representative shared field, battle and animated palette paths with real before/after captures, not room-by-room play. Unported Japanese palette data remains tracked in #7.2."
     },
     {
-      "detail": "Merged to main in [PR #54](https://github.com/Adeelshah001/bof1-Recomp/pull/54) (77dfe2f), shipped in v0.4.7. Fullscreen toggles live and restores the previous window size and position in the native Linux SDL offscreen test; both keyboard and controller paths passed. All eight platform checks and Windows benchmark passed. Native desktop-window-manager, Windows and macOS gameplay not tested. Relaunch persistence tracked in Task 21.1.",
       "id": "21",
-      "progress": 100,
-      "status": "complete",
       "title": "Recomp Menu: fullscreen toggle",
-      "version": "v0.4.7"
+      "status": "complete",
+      "progress": 100,
+      "version": "v0.4.7",
+      "detail": "Merged to main in [PR #54](https://github.com/Adeelshah001/bof1-Recomp/pull/54) (77dfe2f), shipped in v0.4.7. Fullscreen toggles live and restores the previous window size and position in the native Linux SDL offscreen test; both keyboard and controller paths passed. All eight platform checks and Windows benchmark passed. Native desktop-window-manager, Windows and macOS gameplay not tested. Relaunch persistence tracked in Task 21.1."
     },
     {
-      "title": "Fullscreen: remember the player's selection",
-      "detail": "Persist fullscreen On and Off and restore the last choice when reopening through the launcher. Restore the previous window size and position when returning to windowed. Test both settings after quitting and reopening; the preference is independent of ROM or save slot.",
-      "progress": 0,
       "id": "21.1",
-      "status": "planned"
+      "title": "Fullscreen: remember the player's selection",
+      "status": "planned",
+      "progress": 0,
+      "version": null,
+      "detail": "Persist fullscreen On and Off and restore the last choice when reopening through the launcher. Restore the previous window size and position when returning to windowed. Test both settings after quitting and reopening; the preference is independent of ROM or save slot."
     },
     {
-      "detail": "[PR #63](https://github.com/Adeelshah001/bof1-Recomp/pull/63) merged to main (f9e1034), shipped in v0.4.7. The Recomp Menu cycles Off/1× → 2× → 4× with keyboard or controller. Linux verified about 60/119/238 guest fps in the tested scene, pause/resume, normal audio recovery, and the legacy shortcut. Default audio remains audible and unchanged; optional direct audio still has the existing backlog. All platform jobs and the Windows benchmark passed; native Windows/macOS gameplay was not tested.",
       "id": "22",
-      "progress": 100,
-      "status": "complete",
       "title": "Recomp Menu: Fast Forward cycle",
-      "version": "v0.4.7"
+      "status": "complete",
+      "progress": 100,
+      "version": "v0.4.7",
+      "detail": "[PR #63](https://github.com/Adeelshah001/bof1-Recomp/pull/63) merged to main (f9e1034), shipped in v0.4.7. The Recomp Menu cycles Off/1× → 2× → 4× with keyboard or controller. Linux verified about 60/119/238 guest fps in the tested scene, pause/resume, normal audio recovery, and the legacy shortcut. Default audio remains audible and unchanged; optional direct audio still has the existing backlog. All platform jobs and the Windows benchmark passed; native Windows/macOS gameplay was not tested."
     },
     {
-      "detail": "Merged to main in [PR #59](https://github.com/Adeelshah001/bof1-Recomp/pull/59) (e9437d9), not released. Off, Scanlines and Bilinear passed real Linux gameplay and persistence. They affect only game pixels, not palette, saves or menu text. Scanlines need 2× or higher. All platform checks and Windows benchmark passed with persistent-save safeguards unchanged; native Windows/macOS gameplay not tested.",
       "id": "23",
-      "progress": 100,
-      "status": "complete",
       "title": "Recomp Menu: display filter",
-      "version": null
-    },
-    {
-      "detail": "The current Windows release reportedly shows a missing EXE icon. Find where the icon resource is lost, make the intended logo appear on BOF1R.exe and shortcuts, and check a freshly extracted published-style ZIP in Windows Explorer before and after setup.",
-      "id": "24",
-      "progress": 0,
-      "status": "planned",
-      "title": "Windows release: restore the executable icon",
-      "version": null
-    },
-    {
-      "detail": "After successful first setup, offer to create a desktop shortcut to launch BOF1R. Make it opt-in, avoid duplicate shortcuts, use the proper icon and working directory, and make the shortcut start the compiled game without opening the installer. Verify paths with spaces and a redirected Windows Desktop. Declining does not affect the install.",
-      "id": "25",
-      "progress": 0,
-      "status": "planned",
-      "title": "Windows launcher: optional desktop shortcut after first install",
-      "version": null
-    },
-    {
-      "detail": "Support controller-only navigation in the interactive launcher, including Play, language and region selection, confirm/cancel, and setup prompts. Provide a controller-usable path for ROM selection where the native picker does not support it. Preserve keyboard and mouse input, show focus clearly, and test connect/disconnect, cancellation and common controller layouts on supported ports.",
-      "id": "26",
-      "progress": 0,
-      "status": "planned",
-      "title": "Launcher: controller navigation",
-      "version": null
-    },
-    {
-      "detail": "Merged to main in [PR #53](https://github.com/Adeelshah001/bof1-Recomp/pull/53) (1a3cee7), not released. In the USA widescreen mode, battle-entry flashes stay wide. Real Linux comparisons across 650+ frames preserved native-width framing and center pixels. Eight platform build checks and the Windows cold-compile benchmark passed; Windows/macOS native gameplay remains unverified.",
-      "id": "27",
-      "progress": 100,
       "status": "complete",
-      "title": "Widescreen: keep battle-entry transitions wide",
-      "version": null
+      "progress": 100,
+      "version": "v0.4.7",
+      "detail": "Merged to main in [PR #59](https://github.com/Adeelshah001/bof1-Recomp/pull/59) (e9437d9), shipped in v0.4.7. Off, Scanlines and Bilinear passed real Linux gameplay and persistence. They affect only game pixels, not palette, saves or menu text. Scanlines need 2× or higher. All platform checks and Windows benchmark passed with persistent-save safeguards unchanged; native Windows/macOS gameplay not tested."
     },
     {
-      "title": "In-game menu: remove the purple opening flash",
-      "detail": "Trace the brief purple frame when opening the original in-game menu. Fix the source without removing intended fades. Compare repeat menu opens with Widescreen On and Off. Separate from the battle-entry Widescreen fix.",
+      "id": "24",
+      "title": "Windows release: restore the executable icon",
+      "status": "planned",
       "progress": 0,
-      "id": "28",
-      "status": "planned"
+      "version": null,
+      "detail": "The current Windows release reportedly shows a missing EXE icon. Find where the icon resource is lost, make the intended logo appear on BOF1R.exe and shortcuts, and check a freshly extracted published-style ZIP in Windows Explorer before and after setup."
     },
     {
-      "title": "Gemini feedback package cleanup",
-      "detail": "Post-v0.4.8 queue: 9 unfinished (3 claimed, 2 available, 4 blocked). A: Dec 4 10:17 Europe. B: Dec 4 11:49 Japan. C: Dec 5 9:37 Europe; verify whether this supplies the missing Obelisk checkpoint before changing code. Two prior package triages closed with no product code changes.",
-      "progress": 18,
+      "id": "25",
+      "title": "Windows launcher: optional desktop shortcut after first install",
+      "status": "planned",
+      "progress": 0,
+      "version": null,
+      "detail": "After successful first setup, offer to create a desktop shortcut to launch BOF1R. Make it opt-in, avoid duplicate shortcuts, use the proper icon and working directory, and make the shortcut start the compiled game without opening the installer. Verify paths with spaces and a redirected Windows Desktop. Declining does not affect the install."
+    },
+    {
+      "id": "26",
+      "title": "Launcher: controller navigation",
+      "status": "planned",
+      "progress": 0,
+      "version": null,
+      "detail": "Support controller-only navigation in the interactive launcher, including Play, language and region selection, confirm/cancel, and setup prompts. Provide a controller-usable path for ROM selection where the native picker does not support it. Preserve keyboard and mouse input, show focus clearly, and test connect/disconnect, cancellation and common controller layouts on supported ports."
+    },
+    {
+      "id": "27",
+      "title": "Widescreen: keep battle-entry transitions wide",
+      "status": "complete",
+      "progress": 100,
+      "version": "v0.4.7",
+      "detail": "Merged to main in [PR #53](https://github.com/Adeelshah001/bof1-Recomp/pull/53) (1a3cee7), shipped in v0.4.7. In the USA widescreen mode, battle-entry flashes stay wide. Real Linux comparisons across 650+ frames preserved native-width framing and center pixels. Eight platform build checks and the Windows cold-compile benchmark passed; Windows/macOS native gameplay remains unverified."
+    },
+    {
+      "id": "28",
+      "title": "In-game menu: remove the purple opening flash",
+      "status": "planned",
+      "progress": 0,
+      "version": null,
+      "detail": "Trace the brief purple frame when opening the original in-game menu. Fix the source without removing intended fades. Compare repeat menu opens with Widescreen On and Off. Separate from the battle-entry Widescreen fix."
+    },
+    {
       "id": "29",
-      "status": "active"
+      "title": "Gemini feedback package cleanup",
+      "status": "active",
+      "progress": 18,
+      "version": null,
+      "detail": "12 unfinished package records: 3 historical claims (frozen), 5 available, 4 blocked. All older package rows and completed handoffs are retained. Recovery located the original EU shrine save. Routine triage is paused."
+    },
+    {
+      "id": "30",
+      "title": "Correct the small katakana in Check Update",
+      "status": "planned",
+      "progress": 0,
+      "version": null,
+      "detail": "GLYPH-01. Validate the caption against the regional font."
+    },
+    {
+      "id": "31",
+      "title": "Validate POSIX launcher arguments",
+      "status": "planned",
+      "progress": 0,
+      "version": null,
+      "detail": "CLI-V044-01. Reproduce equals syntax and unknown options."
+    },
+    {
+      "id": "32",
+      "title": "Show the available release in the terminal",
+      "status": "planned",
+      "progress": 0,
+      "version": null,
+      "detail": "UPD-V045-01. Verify manual and cached update notices."
+    },
+    {
+      "id": "33",
+      "title": "Replay the Obelisk shrine exit",
+      "status": "planned",
+      "progress": 0,
+      "version": null,
+      "detail": "EU-V046-01. Compare the recovered save with the no-dialogue control on stock and the candidate."
+    },
+    {
+      "id": "34",
+      "title": "Replay the post-Wizard freeze",
+      "status": "planned",
+      "progress": 0,
+      "version": null,
+      "detail": "Winlan. Compare the archived checkpoint on stock and the candidate."
+    },
+    {
+      "id": "35",
+      "title": "Replay the early Lv99 battle entry",
+      "status": "planned",
+      "progress": 0,
+      "version": null,
+      "detail": "JP Lv99. Check the original encounter after cold and warm launches. Japanese parity remains paused."
+    },
+    {
+      "id": "36",
+      "title": "Supply the pinned build dependency",
+      "status": "planned",
+      "progress": 0,
+      "version": null,
+      "detail": "No-Git setup. Verify both configuration stages on a clean install."
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T15:47:11.663Z"
+  "updatedAt": "2026-12-05T16:02:54Z"
 }
