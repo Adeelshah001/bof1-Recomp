@@ -146,6 +146,14 @@
       "version": null
     },
     {
+      "detail": "Queued until the verified Japanese Improved 2.2 release is live (#7.2.1). Start from existing European field/battle palette and gameplay fixes already shipped in v0.4.6, not from scratch. Audit the remaining visual, gameplay/event and audio differences against the exact USA Improved 2.2 reference. Port and verify the applicable changes without replacing official European localization, including French and German, or affecting saves. Baseline European checkpoint progress when work starts; the 0% shown here is for this queued completion task, not the existing port. After European parity is verified and merged, publish a separate stable release.",
+      "id": "7.2.2",
+      "progress": 0,
+      "status": "blocked",
+      "title": "European Improved 2.2 port",
+      "version": null
+    },
+    {
       "detail": "Remember the last successfully verified ROM and region. On later launches, reuse them without showing the game-version chooser when they are still valid. Prompt if the selection is missing or invalid, or when the player explicitly chooses to change it. Before any language change, explain what will change and offer Confirm or Cancel; Cancel keeps the previous preference. For launcher-text-only changes, state that the ROM, in-game language, saves and compiled game are unchanged. For any existing game-language or region action, show the actual effects, including a restart or rebuild only if required. Reuse the existing game-language behavior: no new game-language architecture; the approved normal interactive startup screen is defined separately in #7.1. Verify repeat launch, invalid input fallback, explicit change, and confirm/cancel on Windows, Linux and macOS. Astra Local (Dots) is preparing the source-only remembered-game prototype. No new launcher UI or native validation yet; language confirmation remains pending. On normal launches, if the remembered profile is already compiled and valid, open the game without showing the installer or progress window. Use setup only for a missing or invalid build or an explicit repair; keep any separate Play or language screen distinct from the installer. Test cold setup, warm launch, and desktop shortcut launch.",
       "id": "7.3",
       "progress": 0,
@@ -334,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T02:42:55.690Z"
+  "updatedAt": "2026-12-05T02:43:55.457Z"
 }
