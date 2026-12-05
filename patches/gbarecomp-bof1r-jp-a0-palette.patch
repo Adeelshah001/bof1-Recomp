@@ -19,7 +19,7 @@
      // dispatch. Observing only; nothing is installed when the ROM has no MP2K.
 --- /dev/null
 +++ b/src/runtime/bof1r_jp_grassland_palette.h
-@@ -0,0 +1,609 @@
+@@ -0,0 +1,648 @@
 +#pragma once
 +
 +#include "../gba/gba_bus.h"
@@ -112,6 +112,8 @@
 +constexpr std::size_t animated_base_bytes = 0x5400u, animated_cycle_bytes = 0xF48u;
 +using AnimatedPalette = std::array<std::uint8_t, animated_base_bytes + animated_cycle_bytes>;
 +inline const AnimatedPalette* live_animated = nullptr;
++using EnemyPalette = std::array<std::uint8_t, 0x2800>;
++inline const EnemyPalette* live_enemy = nullptr;
 +constexpr std::uint32_t secondary_base = 0x0819F160u;
 +constexpr std::uint32_t secondary_first = 0x0200u, secondary_end = 0x6960u;
 +using SecondaryPalette = std::array<std::uint8_t, secondary_end - secondary_first>;
@@ -343,6 +345,36 @@
 +    return false;
 +}
 +
++// Only the three original battle-start enemy loads own this operation. The
++// original RAM-to-RAM mirror and later/summoned actors keep native behavior.
++inline bool read_enemy(const EnemyPalette& data, const ArmCpuState& cpu, std::uint32_t address,
++                       const std::uint8_t* iwram, const std::uint8_t* rom, std::size_t size, std::uint32_t& out) {
++    constexpr std::uint32_t enemies = 0x2B2FBCu, tiles = 0x1503B8u, first = 0x4120u;
++    const auto pc = cpu.R[15], sp = cpu.R[13];
++    if (address - (secondary_base + first) >= data.size() || !copy_pc(pc) || !rom || !iwram ||
++        size < enemies + 128u * 31u || sp < 0x03000000u || sp > 0x03007FA4u || (sp & 3u)) return false;
++    const auto* stack = iwram + (sp - 0x03000000u);
++    const auto rec = pc == 0x080A0032u ? cpu.R[6] : word(stack + 12u);
++    if (rec < 0x03004F10u || rec > 0x03004F20u || ((rec - 0x03004F10u) & 7u)) return false;
++    const auto* actor = iwram + (rec - 0x03000000u);
++    const auto species = actor[1], slot = actor[4];
++    // In all original three-enemy formations the third enemy is the first
++    // species again. Native slot sharing is 8 / 10 / 8; custom slots stay native.
++    if (!actor[0] || species >= 128 || slot != (rec == 0x03004F18u ? 10u : 8u) ||
++        (rec == 0x03004F20u && species != iwram[0x4F11u])) return false;
++    const auto half = [](const std::uint8_t* p) { return std::uint32_t(p[0]) | std::uint32_t(p[1]) << 8u; };
++    const auto row = half(rom + enemies + 31u * species + 22u);
++    if (!row || row > 279u) return false;
++    const auto rel = half(rom + tiles + 8u * row + 2u) * 32u;
++    if (rel < first || rel + 32u > first + data.size()) return false;
++    const Copy copy{secondary_base + rel, static_cast<std::uint8_t>(16 * slot), 32u};
++    const auto caller = 0x08072527u + (rec - 0x03004F10u);
++    if (!matches_transfer(copy, cpu, address, iwram, 0x02020EC0u, {0x0806D085u, caller, 12u}))
++        return false;
++    out = word(data.data() + (address - secondary_base - first));
++    return true;
++}
++
 +inline int read(std::uint32_t address, std::uint32_t, std::uint32_t* out) {
 +    if (!live || !out || address < 0x0819F160u || address >= secondary_base + secondary_end ||
 +        !copy_pc(g_cpu.R[15])) return 0;
@@ -359,6 +391,8 @@
 +                                         bus->rom_ptr(), bus->rom_size(), *out))
 +        return 1;
 +    if (live_event && read_secondary_event(*live_event, g_cpu, address, iwram, *out)) return 1;
++    if (live_enemy && read_enemy(*live_enemy, g_cpu, address, iwram,
++                                 bus->rom_ptr(), bus->rom_size(), *out)) return 1;
 +    if (address < 0x081A0160u) return 0;
 +    if (live_battle && read_battle(*live_battle, g_cpu, address, iwram,
 +                                   bus->rom_ptr(), bus->rom_size(), *out)) return 1;
@@ -577,7 +611,10 @@
 +            if (!g_runtime_bus_read_override)
 +                paired = load<AnimatedPalette>(folder / "omni-jp-battle-animated-v1.palette",
 +                    "3ae356f8801b1e4b065e702606508416d866afef");
-+            if (!any && !field && !secondary && !primary && !dragon && !battle && !paired) return;
++            enemy = load<EnemyPalette>(folder / "omni-jp-battle-enemy-v1.palette",
++                "deb67b1220649e4684c505b5eaabb57ee31baa66");
++            if (!any && !field && !secondary && !primary && !dragon && !battle && !paired && !enemy) return;
++            if (enemy) live_enemy = &*enemy;
 +            if (paired) live_animated = &*paired;
 +            if (battle) live_battle = &*battle;
 +            if (dragon) {
@@ -593,7 +630,7 @@
 +            }
 +            live = &data;
 +            if (field) live_fields = &fields;
-+            if (any || field || secondary || primary || battle || paired) gba::g_rom_read32_override = &read;
++            if (any || field || secondary || primary || battle || paired || enemy) gba::g_rom_read32_override = &read;
 +            if (animated || paired) g_runtime_bus_read_override = &read_cycle;
 +        } catch (const std::filesystem::filesystem_error&) {
 +            // Unavailable optional data must not block launch.
@@ -609,6 +646,7 @@
 +            live_primary = nullptr;
 +            live_battle = nullptr;
 +            live_animated = nullptr;
++            live_enemy = nullptr;
 +            live_dragon = nullptr;
 +            if (gba::g_rom_read16_override == &read_dragon16) gba::g_rom_read16_override = nullptr;
 +            live_secondary = nullptr;
@@ -626,6 +664,7 @@
 +    std::optional<DragonPalette> dragon{};
 +    std::optional<BattlePalette> battle{};
 +    std::optional<AnimatedPalette> paired{};
++    std::optional<EnemyPalette> enemy{};
 +};
 +
 +}  // namespace bof1r::jp_grassland

@@ -608,7 +608,44 @@ void verify_animated_battle_cycle() {
     }
 }
 
+void verify_enemy_startup() {
+    constexpr unsigned table=0x2B2FBC, tile=0x1503B8, first=0x4120, species=3, row=7;
+    std::vector<std::uint8_t> rom(table + 128 * 31);
+    EnemyPalette colors{};
+    auto half=[](auto& data,unsigned off,unsigned v){data[off]=std::uint8_t(v);data[off+1]=std::uint8_t(v>>8);};
+    half(rom,table+31*species+22,row);half(rom,tile+8*row+2,first/32);
+    for(unsigned i=0;i<32;++i)colors[i]=std::uint8_t(19+i);
+    for(bool hle : {false,true}) for(unsigned index : {0u,1u,2u}) {
+        ArmCpuState cpu{};std::array<std::uint8_t,0x8000> iw{};
+        auto wr=[&](unsigned off,unsigned v){half(iw,0x7000+off,v);half(iw,0x7002+off,v>>16);};
+        const auto rec=0x4F10u+8u*index, slot=(index==1u?10u:8u); // repeated species can share slot 8
+        const auto src=secondary_base+first,dst=0x02020EC0u+16u*slot,caller=0x08072527u+8u*index;
+        iw[0x4F11]=species;iw[rec]=1;iw[rec+1]=species;iw[rec+4]=slot;
+        cpu.cpsr=hle?0x3Fu:0x1Fu;cpu.R[15]=hle?0x080A0032u:0x2DCu;cpu.R[13]=0x03007000u;
+        cpu.R[0]=src;cpu.R[1]=dst;cpu.R[2]=8;cpu.R[6]=0x03000000u+rec;cpu.R[14]=0x0806D085u;
+        wr(12,cpu.R[6]);wr(36,8u);wr(40,0x0806D085u);wr(hle?12u:56u,caller);
+        auto check=[&](unsigned addr,bool yes){std::uint32_t out=0xDEADBEEF;
+            assert(read_enemy(colors,cpu,addr,iw.data(),rom.data(),rom.size(),out)==yes);
+            assert(out==(yes?word(colors.data()+(addr-src)):0xDEADBEEFu));};
+        for(unsigned i=0;i<32;i+=4)check(src+i,true);
+        check(src+1,false);check(src+32,false);
+        iw[rec]=0;check(src,false);iw[rec]=1;
+        iw[rec+1]=128;check(src,false);iw[rec+1]=species;
+        for(unsigned wrongslot : {9u,12u,slot==8u?10u:8u}) {
+            iw[rec+4]=static_cast<std::uint8_t>(wrongslot);cpu.R[1]=0x02020EC0u+16u*wrongslot;check(src,false);
+        }
+        iw[rec+4]=slot;cpu.R[1]=dst;
+        if(index==2u){iw[0x4F11]=species+1;check(src,false);iw[0x4F11]=species;}
+        for(unsigned wrong : {0x0805268Du,0x08073D43u,0x08073D4Bu,0x08073D53u,
+                               0x08072527u+8u*((index+1)%3)}) {wr(hle?12u:56u,wrong);check(src,false);}
+        wr(hle?12u:56u,caller);cpu.R[14]=0x0806D091u;wr(40,0x0806D091u);check(src,false);
+        cpu.R[14]=0x0806D085u;wr(40,0x0806D085u);half(rom,table+31*species+22,0);check(src,false);
+        half(rom,table+31*species+22,row);check(src,true);
+    }
+}
+
 int main() {
+    verify_enemy_startup();
     verify_animated_battle_cycle();
     verify_static_battle();
     verify_dragon();
