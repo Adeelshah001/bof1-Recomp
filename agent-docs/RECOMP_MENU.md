@@ -9,18 +9,22 @@ Milestone #5 is separate from the original GBA menus and the launcher.
   latches it for this session. Widescreen is saved to the existing Video setting.
 - The guest pauses while the overlay is open. The two settings do not expose
   save states or affect the game's original menu data.
-- **Controls** shows the last device you deliberately used. Press **Enter**
-  or controller **A** on a GBA button, then press a new key, controller button
-  or stick direction. Keyboard bindings save in **[player1]** and controller
-  bindings in **[pad1]** of **keybinds.ini**. **Reset defaults** resets only
-  the current device. Small stick drift, held-axis updates and button releases
-  don't switch devices; keyboard works without a controller, including
-  after unplugging one. **Esc** cancels a pending bind without changing it;
-  **F1** and the menu trigger still close the menu without changing it.
-  Menu navigation uses the stock controls so a remap cannot lock you out.
-  The left stick still drives the D-pad if those directions keep their
-  default bindings, and the host menu and Assist triggers keep priority.
-  **F10** stays reserved for widescreen.
+- **Controls** follows the last device you deliberately used. Use **Left/Right**
+  to choose binding slot 1 or 2, then **Enter** or controller **A** and the
+  new key, button, or stick direction. Either slot can drive the guest action.
+  **Delete** or the controller's top face button (**Y** in the menu's
+  positional labels) clears only the selected slot.
+- **Share binding** asks before assigning one physical input to two different
+  GBA actions. It names the affected actions and starts on **No**. **Yes**
+  keeps the existing assignment too; a small **+** marks a shared binding.
+  **Esc** or the menu trigger can cancel without changing the binding.
+- **Reset defaults** resets both slots only for the current device. Existing
+  **keybinds.ini** entries in **[player1]** and **[pad1]** still load as slot 1;
+  slot 2 uses the corresponding **_alt** entry. The stock D-pad bindings keep
+  their inherited left-stick alternatives. Editing or clearing one slot
+  leaves the other alone. Menu navigation stays on the stock controls. Small stick drift,
+  releases, and updates from a held axis do not switch devices. **F10** and
+  the host menu and Assist triggers keep their host roles.
 
 The desktop host decodes the original frame, cursor, and font directly from
 the already validated, Improved-patched USA ROM. Stock Options and file
