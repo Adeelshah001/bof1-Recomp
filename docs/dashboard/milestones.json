@@ -82,9 +82,9 @@
       "version": "v0.4.5"
     },
     {
-      "detail": "Working on the keyboard capture and deliberate input handoff root cause. Adeel reports the remap menu seems to listen only to the controller; cause unconfirmed. Make keyboard navigation and key capture work with no controller connected. When a connected controller is idle, switch to keyboard on real key input; ignore stick drift and switch back only on deliberate controller input. Verify keyboard-only rebinding, cancel preserving the previous binding, saved bindings persisting after relaunch, and controller disconnect/reconnect while the remap menu is open. Check for regressions in gameplay controls.",
+      "detail": "[Draft PR #51](https://github.com/Adeelshah001/bof1-Recomp/pull/51) at 29011a78. Native Linux checks passed for keyboard and simulated pad rebinding, cancel, drift/held-axis rejection, hot-unplug/reconnect, and persistence after restart. Preserve this verified candidate. Reconcile the shared patch registries after #50 lands, then verify exact platform checks. No Windows hardware claim or merge yet.",
       "id": "5.2",
-      "progress": 0,
+      "progress": 90,
       "status": "active",
       "title": "Keyboard remapping and input handoff",
       "version": null
@@ -247,7 +247,7 @@
     },
     {
       "title": "Recomp Menu: readability over game menus",
-      "detail": "[PR #50](https://github.com/Adeelshah001/bof1-Recomp/pull/50) is in platform review, not ready for merge. Matched live Linux captures confirm no guest text or highlight bleed through the panel body, with original corners and style retained. Focused SDL coverage and pause, resizing, and Quit confirmation/cancel passed. Exact platform CI pending.",
+      "detail": "[PR #50](https://github.com/Adeelshah001/bof1-Recomp/pull/50) is in platform review, not ready for merge. Matched live Linux captures confirm no guest text or highlight bleed through the panel body, with original corners and style retained. Focused SDL coverage and pause, resizing, and Quit confirmation/cancel passed. The updated head bf3a0dcb registers the same patch in the Windows source fallback; exact CI pending.",
       "progress": 90,
       "id": "16",
       "status": "active"
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T03:39:51.303Z"
+  "updatedAt": "2026-12-05T03:43:27.477Z"
 }
