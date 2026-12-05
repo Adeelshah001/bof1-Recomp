@@ -285,7 +285,7 @@
       "version": null
     },
     {
-      "detail": "[PR #54](https://github.com/Adeelshah001/bof1-Recomp/pull/54) at 2872d37 is in platform review. The verified Linux SDL build toggles fullscreen and restores exact prior window size and position. The new package is byte-identical to that test build. Reconcile shared registries after #27, and keep #5.3 separate. Native desktop-window-manager, Windows and macOS gameplay are unverified.",
+      "detail": "[PR #54](https://github.com/Adeelshah001/bof1-Recomp/pull/54) at 7ef1144 preserves the merged battle-entry fix in both registries. The combined Linux package retains the proven fullscreen and widescreen runtime files; focused tests passed. Exact updated-head platform CI pending. Native desktop-window-manager, Windows and macOS gameplay remain unverified.",
       "id": "21",
       "progress": 90,
       "status": "active",
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T04:49:19.051Z"
+  "updatedAt": "2026-12-05T04:51:55.404Z"
 }
