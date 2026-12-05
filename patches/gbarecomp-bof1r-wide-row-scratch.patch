@@ -1,0 +1,33 @@
+diff --git a/src/gba/gba_ppu.cpp b/src/gba/gba_ppu.cpp
+--- a/src/gba/gba_ppu.cpp
++++ b/src/gba/gba_ppu.cpp
+@@ -1552,10 +1552,10 @@
+ #if !defined(GBARECOMP_SCANLINE_HLE)
+-        uint8_t rgb[3] = {0, 0, 0};
+-#endif
+-        uint16_t color = 0;
+-        int key = 0x7FFFFFFF;
+-        uint8_t layer = 5;
+-        bool target1 = false;
+-        bool target2 = false;
+-        bool valid = false;
++        uint8_t rgb[3];
++#endif
++        uint16_t color;
++        int key;
++        uint8_t layer;
++        bool target1;
++        bool target2;
++        bool valid;
+     };
+@@ -1675,2 +1675,10 @@
+     PixelCandidate second[GbaPpu::kMaxRenderWidth];
++    // Overlay and window passes need the whole visible row, not the unused
++    // backing capacity. Preserve the empty candidate for every visible column.
++    PixelCandidate empty{};
++    empty.key = 0x7FFFFFFF;
++    empty.layer = 5;
++    const auto scratch_width = Ordered ? GbaPpu::kMaxRenderWidth : out_w;
++    std::fill_n(top, scratch_width, empty);
++    std::fill_n(second, scratch_width, empty);
+     const uint16_t backdrop_color = load_u16_le(&pal[0]);
