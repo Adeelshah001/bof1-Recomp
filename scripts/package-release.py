@@ -23,6 +23,7 @@ PATCHES = (
     "live-widescreen-toggle", "bof1r-fixes", "bof1r-wide-perf", "bof1r-recomp-menu", "bof1r-improved-xp",
     "bof1r-omni-language", "bof1r-audio-snapshot", "bof1r-input-remap", "bof1r-quit-game", "bof1r-overlay-include-root", "bof1r-jp-a0-palette",
     "bof1r-keyboard-remap",
+    "bof1r-battle-entry-backdrop",
 )
 PATCHES += ("bof1r-menu-presentation",)
 WIN_TOOLS = (

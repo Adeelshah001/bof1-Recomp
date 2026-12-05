@@ -41,6 +41,7 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "battle_entry.h"
 #include "battle_looks_data.h"
 #include "gba_bus.h"
 #include "gba_ppu.h"
@@ -186,6 +187,7 @@ struct Latch {
     int look = -1;            // identified battle look, -1 = mirror
 };
 inline Latch latch;
+inline EntryTransition entry;
 
 // Identify the latched battle. Runs at latch-on and retries for a
 // few frames after (the scene record and ground settle during the
@@ -306,27 +308,42 @@ inline void install_battle_view(std::uint32_t, std::uint32_t) {
     }
     latch.active = false;
     latch.look = -1;
+    entry = {};
+    gba::g_ws_battle_entry_backdrop = 0;
 }
 
 // Per-frame policy, called first from update_field_view. Returns true
 // while the battle latch owns the margin globals for this frame.
 inline bool update_battle_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
+    gba::g_ws_battle_entry_backdrop = 0;
     if (!enabled() || !frame) {
+        entry = {};
         if (latch.active) unlatch();
         return false;
     }
     gba::GbaBus* bus = gbarecomp::active_bus();
     if (!bus) {
+        entry = {};
         if (latch.active) unlatch();
         return false;
     }
     // A restored state replaces VRAM wholesale; drop and re-prove.
     if (latch.active && frame->state_epoch != latch.epoch) unlatch();
-    if (frame->view_width <= 240) {  // native view: nothing to extend
+    const bool wide = frame->view_width > 240;
+    const bool io_ok = io_signature(*frame);
+    const auto* iwram = bus->iwram_ptr();
+    // Exact USA guest byte, raised by the common battle entry before both
+    // the random encounter and scripted fades; cleared when battle ends.
+    const bool guest_in_battle = iwram && iwram[0x485F] == 1;
+    const bool entry_pending = !entry.arena_seen || entry.epoch != frame->state_epoch;
+    const bool arena_ready = io_ok && (latch.active ||
+        ((wide || (guest_in_battle && entry_pending)) && ground_signature(bus, *frame)));
+    gba::g_ws_battle_entry_backdrop =
+        entry.observe(frame->state_epoch, guest_in_battle, arena_ready, wide);
+    if (!wide) {  // native view: only observe the handoff
         if (latch.active) unlatch();
         return false;
     }
-    const bool io_ok = io_signature(*frame);
     if (latch.active) {
         if (io_ok) {
             refresh(bus, *frame);
@@ -349,8 +366,7 @@ inline bool update_battle_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
         unlatch();
         return false;
     }
-    if (!io_ok) return false;
-    if (!ground_signature(bus, *frame)) return false;
+    if (!arena_ready) return false;
     latch_on(bus, *frame);
     return true;
 }
