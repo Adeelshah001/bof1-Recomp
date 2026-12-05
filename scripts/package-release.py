@@ -18,22 +18,6 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 FRAMEWORK = "c1a5fda36fb41c2fcba6c901692006ac69d50555"
 ARM_CORE = "63dd32dd210a8bf18bbd11933393a7b87f9b3bf6"
 TOML = "30172438cee64926dc41fdd9c11fb3ba5b2ba9de"
-PATCHES = (
-    "stage2-overlay-76936bd", "hidden-title-startup", "wide-blank-margins",
-    "live-widescreen-toggle", "bof1r-fixes", "bof1r-wide-perf", "bof1r-recomp-menu", "bof1r-improved-xp",
-    "bof1r-omni-language", "bof1r-audio-snapshot", "bof1r-input-remap", "bof1r-quit-game", "bof1r-overlay-include-root", "bof1r-jp-a0-palette",
-    "bof1r-keyboard-remap",
-    "bof1r-battle-entry-backdrop",
-)
-PATCHES += ("bof1r-menu-presentation",)
-PATCHES += ("bof1r-menu-fullscreen",)
-PATCHES += ("bof1r-controls-alt",)
-PATCHES += ("bof1r-menu-resolution",)
-PATCHES += ("bof1r-persistent-quick-save",)
-PATCHES += ("bof1r-display-filter",)
-PATCHES += ("bof1r-controls-labels",)
-PATCHES += ("bof1r-wide-row-scratch",)
-PATCHES += ("bof1r-fast-forward-cycle",)
 WIN_TOOLS = (
     ("mstan/gbarecomp/v0.4.1/gbarecomp-cli-windows-x86_64.zip",
      "35e0d204026c5d3b13af77e5c02a869b9367f7865e9822c8f8233c6a45a23d9e"),
@@ -247,8 +231,8 @@ def prepare_sources(prep, cache, platform):
     # Runtime, headers, CMake targets and their inputs are source-only Git blobs.
     export(framework, FRAMEWORK, destination)
     export(arm, ARM_CORE, destination / "external/arm-recomp-core")
-    for patch in PATCHES:
-        run("git", "apply", "--ignore-whitespace", ROOT / f"patches/gbarecomp-{patch}.patch", cwd=destination)
+    for patch in (ROOT / "patches/order.txt").read_text().splitlines():
+        run("git", "apply", "--ignore-whitespace", ROOT / "patches" / patch, cwd=destination)
     if platform != "windows":
         toml = cache / "tomlplusplus"
         git_cache(toml, "marzer/tomlplusplus", TOML)

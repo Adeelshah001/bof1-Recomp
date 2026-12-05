@@ -1,0 +1,24 @@
+name: Recovery integrity
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  records-and-patches:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check generated records and the exact integration candidate
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: |
+          git show -s --format='candidate %H parents %P'
+          python3 scripts/task-records.py
+          python3 scripts/check-recovery-negative.py
+          python3 scripts/check-recovery.py "$BASE"

@@ -201,6 +201,22 @@ def main():
     prep = install / "preparation"
     framework = prep / "gbarecomp"
     run(sys.executable, str(ROOT / "scripts/check-controller-config.py"), str(framework))
+    # Compile against the packaged, fully patched headers. Visual and audio
+    # comparisons use a privately supplied USA ROM outside public CI.
+    runtime = framework / "src/runtime"
+    cxx = os.environ.get("CXX", "c++")
+    includes = ["-I", str(runtime), "-I", str(args.sdl_prefix / "include/SDL2")]
+    for fixture_name, source in (
+        ("field-provenance", ROOT / "tests/fixtures/field-view-stale-provenance.cpp"),
+        ("controller-captions", ROOT / "tests/fixtures/controls-labels/check.cpp"),
+    ):
+        probe = work / fixture_name
+        run(cxx, "-std=c++20", *includes, "-I", str(ROOT / "src"),
+            "-I", str(framework / "src/gba"), "-I", str(framework / "src/armv4t"), str(source), "-o", str(probe))
+        run(str(probe))
+    for fixture_name in ("recomp_menu_blend_test", "recomp_menu_audio_test"):
+        run(cxx, "-std=c++20", *includes, "-c", str(ROOT / "agent-docs/tools" / (fixture_name + ".cpp")),
+            "-o", str(work / (fixture_name + ".o")))
     compiler_build = work / "recompiler"
     jobs = str(min(4, os.cpu_count() or 1))
     run("cmake", "-S", str(framework), "-B", str(compiler_build), "-G", "Ninja",
