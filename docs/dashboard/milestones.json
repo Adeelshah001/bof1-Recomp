@@ -253,7 +253,7 @@
       "status": "complete"
     },
     {
-      "detail": "Adeel clarified the original in-game menu's Quick Save should become a reusable Save Game, not a new Recomp Menu action or normal slot picker. Keep exactly the original Quick Save availability and restore semantics; no mid-battle/cutscene saving. Preserve the existing quick-save record on loading so it can be reloaded repeatedly, including after a full quit/relaunch. A later explicit Save Game may replace it. Preserve the three permanent native slots, per-profile isolation, original locale text where practical, and compatibility with preexisting quick saves. Trace and fix the shared consumption path safely; verify pause restrictions, repeated restores and ordinary saves using disposable fixtures. No real player saves.",
+      "detail": "Adeel clarified the original in-game menu's Quick Save should become a reusable Save Game, not a new Recomp Menu action or normal slot picker. Keep exactly the original Quick Save availability and restore semantics; no mid-battle/cutscene saving. Preserve the existing quick-save record on loading so it can be reloaded repeatedly, including after a full quit/relaunch. Load returns to the original saved location and never consumes the record. A later explicit Save Game replaces the resume point. A successful ordinary Dragon Shrine save supersedes the preceding resume point for that same adventure; a failed or cancelled ordinary save leaves it intact, and unrelated saves are never overwritten. Preserve the three permanent native slots, per-profile isolation, original locale text where practical, and compatibility with preexisting quick saves. Trace and fix the shared consumption path safely; verify pause restrictions, repeated restores and ordinary saves using disposable fixtures. No real player saves.",
       "id": "17",
       "progress": 25,
       "status": "active",
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T04:07:11.527Z"
+  "updatedAt": "2026-12-05T04:07:50.288Z"
 }
