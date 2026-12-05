@@ -1159,6 +1159,11 @@ addr = 0x08068D84
 mode = "thumb"
 note = "native Save modal."
 
+[[extra_func]]
+addr = 0x080407CC
+mode = "thumb"
+note = "Japanese ROM callback table 0x080FCA68: emit the function and its interior resume sites for cold-cache play."
+
 [[mod_function_hook]]
 addr = 0x08044348
 mode = "thumb"
