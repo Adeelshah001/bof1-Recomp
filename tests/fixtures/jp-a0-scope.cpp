@@ -1,6 +1,7 @@
 #include "bof1r_jp_grassland_palette.h"
 
 #include <cassert>
+#include <vector>
 
 using namespace bof1r::jp_grassland;
 
@@ -277,7 +278,87 @@ void verify_downstairs_cycle() {
     }
 }
 
+void verify_secondary() {
+    static_assert(SecondaryPalette{}.size() == 0x6760);
+    constexpr unsigned table = 0x21c11c, stream = 0x21c4fc, end = 0x21ca60;
+    std::vector<std::uint8_t> rom(end);
+    auto record = [&](unsigned idx, unsigned tag, unsigned relative) {
+        rom[stream + idx] = tag;
+        rom[stream + idx + 1] = relative;
+        rom[stream + idx + 2] = relative >> 8;
+    };
+    record(33, 0x83, 0x4ee0); // 96 bytes from 0x081a4040, then 32 from 0x081a2560.
+    record(36, 1, 0x3400);
+    record(21, 1, 0x3400);    // Same source as the second part, different destination.
+    record(0x121, 0, 0x3400); // Invalid zero-length recipe. No output permitted.
+    std::array<std::uint8_t, 0x8000> ram{};
+    SecondaryPalette colors;
+    for (unsigned i = 0; i != colors.size(); ++i) colors[i] = 3u * i + 19u;
+    auto setmap = [&](unsigned map) { ram[0x24a4] = map; ram[0x24a5] = map >> 8; };
+    auto stack = [&](unsigned i, unsigned v) {
+        for (unsigned b = 0; b < 4; ++b) ram[0x7000 + i + b] = v >> (8 * b);
+    };
+    for (unsigned map : {4u, 260u, 495u}) rom[table + map * 2] = 0x21;
+    rom[table + 2 * 2] = 0x15; // Shared source, different row.
+    rom[table + 3 * 2] = 0x21; rom[table + 3 * 2 + 1] = 1;
+    rom[table + 86 * 2] = 0xff; rom[table + 86 * 2 + 1] = 0xff;
+    ArmCpuState cpu{};
+    const auto* iwram = ram.data();
+    const auto* bytes = rom.data();
+    std::size_t size = end;
+    auto check = [&](unsigned addr, int offset = -1) {
+        std::uint32_t out = 0xdeadbeefu, expected = out;
+        if (offset >= 0) {
+            expected = 0;
+            for (unsigned i=0; i<4; ++i) expected |= std::uint32_t(colors[offset+i]) << (8*i);
+        }
+        assert(read_secondary(colors,cpu,addr,iwram,bytes,size,out) == (offset >= 0));
+        assert(out == expected);
+    };
+    for (bool hle : {false,true}) for (unsigned part : {0u,1u}) {
+        const unsigned src = part ? 0x081a2560 : 0x081a4040;
+        const unsigned begin = part ? 96 : 0, n = part ? 32 : 96, dst = 0x02020f40 + begin;
+        cpu.cpsr = hle ? 0x3f : 0x1f; cpu.R[15] = hle ? 0x080a0032 : 0x000002dc;
+        cpu.R[13] = 0x03007000; cpu.R[14] = 0x08028d7f;
+        const unsigned caller = hle ? 44 : 88;
+        stack(caller,0x080291af); stack(40,0x08028d7f); stack(36,n/4); cpu.R[2] = n/4;
+        for (unsigned map : {4u,260u,495u}) {
+            setmap(map);
+            for (unsigned off=0; off<n; off+=4) {
+                const unsigned block = hle ? 0u : off & ~31u;
+                cpu.R[0] = src + block; cpu.R[1] = dst + block;
+                check(src+off,src+off-0x0819f360u);
+            }
+        }
+        cpu.R[0] = src; cpu.R[1] = dst;
+        for (unsigned other : {2u,3u,86u,496u,65535u}) { setmap(other); check(src); }
+        setmap(495);
+        size = end-1; check(src); size=end;
+        bytes=nullptr; check(src); bytes=rom.data();
+        iwram=nullptr; check(src); iwram=ram.data();
+        // The original C loader does not consult a previous battle's scene byte.
+        ram[0x24ab] = 5; check(src,src-0x0819f360u); ram[0x24ab]=0;
+        record(36, 0x01, 0x6960); check(src); // A bad tail rejects even a matched prefix.
+        record(36, 0x02, 0x3400); check(src); // 96+64 does not fit this shadow.
+        record(36, 0x01, 0x3401); check(src); // Unaligned bank.
+        record(36, 0x01, 0x3400);
+        check(src-4); check(src+1); check(src+n);
+        cpu.R[1] += 0x200; check(src); cpu.R[1] = dst; // Mirror copy.
+        cpu.R[0] += 32; check(src); cpu.R[0] = src;
+        stack(36,n/4+8); cpu.R[2] = n/4+8; check(src);
+        stack(36,(n/4)|0x01000000u); cpu.R[2] = (n/4)|0x01000000u; check(src);
+        stack(36,n/4); cpu.R[2]=n/4;
+        for (unsigned other : {0x08028773u,0x080285abu}) { stack(caller,other); check(src); }
+        stack(caller,0x080291af);
+        stack(40,0x08028da3); cpu.R[14] = 0x08028da3; check(src);
+        stack(40,0x08028d7f); cpu.R[14] = 0x08028d7f;
+        cpu.R[13] = 0x03007ffc; check(src); cpu.R[13] = 0x03007002; check(src);
+        cpu.R[13] = 0x03007000; cpu.R[15] = 0x08026070; check(src);
+    }
+}
+
 int main() {
+    verify_secondary();
     verify_downstairs_cycle();
     static_assert(field_groups.size() == 4 && downstairs_map == 5);
     static_assert([] {

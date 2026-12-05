@@ -19,7 +19,7 @@
      // dispatch. Observing only; nothing is installed when the ROM has no MP2K.
 --- /dev/null
 +++ b/src/runtime/bof1r_jp_grassland_palette.h
-@@ -0,0 +1,300 @@
+@@ -0,0 +1,347 @@
 +#pragma once
 +
 +#include "../gba/gba_bus.h"
@@ -101,6 +101,13 @@
 +using Fields = std::array<std::optional<FieldPalette>, field_groups.size()>;
 +inline const Fields* live_fields = nullptr;
 +
++constexpr std::uint32_t secondary_base = 0x0819F160u;
++constexpr std::uint32_t secondary_first = 0x0200u, secondary_end = 0x6960u;
++using SecondaryPalette = std::array<std::uint8_t, secondary_end - secondary_first>;
++inline const SecondaryPalette* live_secondary = nullptr;
++constexpr std::size_t secondary_table = 0x21C11Cu, secondary_stream = 0x21C4FCu;
++constexpr std::size_t secondary_stream_end = 0x21CA60u;
++
 +inline std::uint32_t word(const std::uint8_t* p) {
 +    return std::uint32_t(p[0]) | std::uint32_t(p[1]) << 8 |
 +           std::uint32_t(p[2]) << 16 | std::uint32_t(p[3]) << 24;
@@ -165,13 +172,48 @@
 +    return false;
 +}
 +
++// Only the original secondary loader owns these copies. A matching address
++// or map alone is insufficient: other recipes and event readers share data.
++inline bool read_secondary(const SecondaryPalette& palette, const ArmCpuState& cpu,
++                           std::uint32_t address, const std::uint8_t* iwram,
++                           const std::uint8_t* rom, std::size_t rom_size, std::uint32_t& out) {
++    if (!iwram || !rom || rom_size < secondary_stream_end ||
++        address - (secondary_base + secondary_first) >= palette.size()) return false;
++    const auto map = std::uint32_t(iwram[0x24A4]) | std::uint32_t(iwram[0x24A5]) << 8u;
++    if (map >= (secondary_stream - secondary_table) / 2u) return false;
++    const auto* row = rom + secondary_table + map * 2u;
++    const auto offset = std::size_t(row[0]) | std::size_t(row[1]) << 8u;
++    if (offset % 3u || offset >= secondary_stream_end - secondary_stream) return false;
++    std::uint32_t dest = 0;
++    bool selected = false;
++    for (auto at = secondary_stream + offset; at + 3u <= secondary_stream_end; at += 3u) {
++        const auto tag = rom[at];
++        const auto bytes = (tag & 0x7Fu) * 32u;
++        const auto rel = std::uint32_t(rom[at + 1]) | std::uint32_t(rom[at + 2]) << 8u;
++        if (!bytes || dest + bytes > 128 || rel < secondary_first || rel + bytes > secondary_end ||
++            (rel & 31u)) return false;
++        const Copy copy{secondary_base + rel, static_cast<std::uint8_t>(dest),
++                        static_cast<std::uint8_t>(bytes)};
++        selected |= matches_copy(copy, cpu, address, iwram, 0x02020F40u, 0x080291AFu);
++        dest += bytes;
++        if (!(tag & 0x80u)) {
++            if (selected) out = word(palette.data() + (address - secondary_base - secondary_first));
++            return selected;
++        }
++    }
++    return false;
++}
++
 +inline int read(std::uint32_t address, std::uint32_t, std::uint32_t* out) {
-+    if (!live || !out || address < 0x0819F160u || address >= 0x081A5520u ||
++    if (!live || !out || address < 0x0819F160u || address >= secondary_base + secondary_end ||
 +        !copy_pc(g_cpu.R[15])) return 0;
 +    const auto* bus = gbarecomp::active_bus();
 +    if (!bus) return 0;
 +    const auto* iwram = bus->iwram_ptr();
 +    if (live_fields && address < 0x081A2660u && read_field(*live_fields, g_cpu, address, iwram, *out))
++        return 1;
++    if (live_secondary && read_secondary(*live_secondary, g_cpu, address, iwram,
++                                         bus->rom_ptr(), bus->rom_size(), *out))
 +        return 1;
 +    if (address < 0x081A0160u) return 0;
 +    for (std::size_t i = 0; i < groups.size(); ++i) {
@@ -294,7 +336,10 @@
 +                field |= fields[i].has_value();
 +                animated |= needs_cycle && fields[i].has_value();
 +            }
-+            if (!any && !field) return;
++            secondary = load<SecondaryPalette>(folder / "omni-jp-field-secondary-v1.palette",
++                "a11d9750d3713936074e83101601f253514bba35");
++            if (!any && !field && !secondary) return;
++            if (secondary) live_secondary = &*secondary;
 +            live = &data;
 +            if (field) live_fields = &fields;
 +            gba::g_rom_read32_override = &read;
@@ -310,6 +355,7 @@
 +        if (live == &data) {
 +            live = nullptr;
 +            live_fields = nullptr;
++            live_secondary = nullptr;
 +            if (gba::g_rom_read32_override == &read) gba::g_rom_read32_override = nullptr;
 +            if (g_runtime_bus_read_override == &read_cycle) g_runtime_bus_read_override = nullptr;
 +        }
@@ -317,6 +363,7 @@
 +
 +    Palettes data{};
 +    Fields fields{};
++    std::optional<SecondaryPalette> secondary{};
 +};
 +
 +}  // namespace bof1r::jp_grassland
