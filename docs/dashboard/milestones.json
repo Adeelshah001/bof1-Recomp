@@ -301,7 +301,7 @@
       "version": null
     },
     {
-      "detail": "[PR #59](https://github.com/Adeelshah001/bof1-Recomp/pull/59) passed all platform checks at dcf2d4c6. Off, Scanlines, and Bilinear behavior was verified in the real Linux game. Not yet Ready for merge: its shared registry lines need integration after the persistent Save PR. No other source overlap and the exact vendor patches compose.",
+      "detail": "[PR #59](https://github.com/Adeelshah001/bof1-Recomp/pull/59) at 78a1a80 now includes the merged Save change while preserving its four-file display-filter scope. Both registries agree; the exact combined Linux package matches the previously tested runtime for Off, Scanlines and Bilinear. Exact updated-head platform CI pending. Native Windows/macOS gameplay not tested.",
       "id": "23",
       "progress": 90,
       "status": "active",
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T06:50:56.580Z"
+  "updatedAt": "2026-12-05T06:53:30.608Z"
 }
