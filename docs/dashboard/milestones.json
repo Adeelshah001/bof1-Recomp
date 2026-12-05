@@ -98,7 +98,7 @@
       "version": null
     },
     {
-      "detail": "[PR #60](https://github.com/Adeelshah001/bof1-Recomp/pull/60) at bb471d15 is in platform review for the Controls-only slice: mapped PlayStation, Switch, Xbox and keyboard labels in both binding slots and the clear hint. Real Linux SDL and asset-free glyph fit checks passed; current Save and Filter output are preserved. Original gameplay/Rare/title prompts remain unchanged; a verified populated Rare checkpoint is still missing. This is not full #5.4.",
+      "detail": "[PR #60](https://github.com/Adeelshah001/bof1-Recomp/pull/60) at bb471d15 passed platform builds but is held: when SDL uses physical face-button names, Switch labels for shoulders, triggers, Plus and Minus incorrectly become generic. Astra B is separating family from face-button mode and will verify both modes before a fresh review. Controls captions only; original gameplay/Rare/title prompts remain unchanged and a legitimate populated Rare checkpoint is still missing.",
       "id": "5.4",
       "progress": 25,
       "status": "active",
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T07:46:24.647Z"
+  "updatedAt": "2026-12-05T08:42:02.980Z"
 }
