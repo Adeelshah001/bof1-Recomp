@@ -10,6 +10,7 @@ on:
       - 'profiles/**'
       - 'scripts/**'
       - 'tests/fixtures/jp-a0-scope.cpp'
+      - 'tests/fixtures/battle-entry-handoff.cpp'
       - 'src/**'
       - 'start_bof1r_recomp.ps1'
   workflow_dispatch:
@@ -35,6 +36,11 @@ jobs:
       - name: Exercise the ROM-free setup retry cache
         if: matrix.platform == 'linux'
         run: python3 scripts/check-cache-codegen.py
+      - name: Exercise widescreen battle-entry handoff without game assets
+        if: matrix.platform == 'linux'
+        run: |
+          g++ -std=c++20 -Wall -Wextra -Werror tests/fixtures/battle-entry-handoff.cpp -o "$RUNNER_TEMP/battle-entry-handoff"
+          "$RUNNER_TEMP/battle-entry-handoff"
       - name: Verify regional patch projection and legacy identities without game assets
         if: matrix.platform == 'linux'
         run: python3 scripts/check-regional-improved.py

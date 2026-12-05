@@ -1,0 +1,132 @@
+--- a/src/runtime/bof1r_recomp_menu.h
++++ b/src/runtime/bof1r_recomp_menu.h
+@@ -12,2 +12,4 @@
+     static constexpr int width = 160, height = 136, visible_rows = 5;
++    static constexpr int fullscreen_row = 6;
++    static constexpr std::array<int, 7> main_order{0, fullscreen_row, 1, 2, 3, 4, 5};
+     struct Art {
+@@ -23,3 +25,3 @@
+         Label menu, wide, faster, language, preview, game_language, save, restart, update, on, off,
+-            controls, reset, press, none, quit, confirm_quit, yes, no, keyboard, controller, press_key;
++            controls, reset, press, none, quit, confirm_quit, yes, no, keyboard, controller, press_key, fullscreen;
+         std::array<Label, 4> languages;
+@@ -30,3 +32,3 @@
+          U"On", U"Off", U"Controls", U"Reset defaults", U"Press a button", U"None",
+-         U"Quit Game", U"Confirm to quit", U"Yes", U"No", U"Keyboard", U"Controller", U"Press a key",
++         U"Quit Game", U"Confirm to quit", U"Yes", U"No", U"Keyboard", U"Controller", U"Press a key", U"Fullscreen",
+          {U"English", U"French", U"German", U"Japanese"}},
+@@ -35,3 +37,3 @@
+          U"Oui", U"Non", U"Commandes", U"R\u00e9initialiser", U"Appuyez sur bouton", U"Aucun",
+-         U"Quitter le jeu", U"Valider quitter", U"Oui", U"Non", U"Clavier", U"Manette", U"Appuyez sur touche",
++         U"Quitter le jeu", U"Valider quitter", U"Oui", U"Non", U"Clavier", U"Manette", U"Appuyez sur touche", U"Plein \u00e9cran",
+          {U"Anglais", U"Fran\u00e7ais", U"Allemand", U"Japonais"}},
+@@ -40,3 +42,3 @@
+          U"An", U"Aus", U"Steuerung", U"Zur\u00fccksetzen", U"Taste dr\u00fccken", U"Kein",
+-         U"Spiel beenden", U"Zum Beenden OK", U"Ja", U"Nein", U"Tastatur", U"Controller", U"Taste dr\u00fccken",
++         U"Spiel beenden", U"Zum Beenden OK", U"Ja", U"Nein", U"Tastatur", U"Controller", U"Taste dr\u00fccken", U"Vollbild",
+          {U"Englisch", U"Franz\u00f6sisch", U"Deutsch", U"Japanisch"}},
+@@ -46,3 +48,3 @@
+          U"\u30b2\u30fc\u30e0\u3092\u304a\u308f\u308b", U"\u3051\u3063\u3066\u3044\u3067\u304a\u308f\u308b",
+-         U"\u306f\u3044", U"\u3044\u3044\u3048", U"\u30ad\u30fc\u30dc\u30fc\u30c9", U"\u30b3\u30f3\u30c8\u30ed\u30fc\u30e9", U"\u30ad\u30fc\u3092\u304a\u3057\u3066",
++         U"\u306f\u3044", U"\u3044\u3044\u3048", U"\u30ad\u30fc\u30dc\u30fc\u30c9", U"\u30b3\u30f3\u30c8\u30ed\u30fc\u30e9", U"\u30ad\u30fc\u3092\u304a\u3057\u3066", U"\u305c\u3093\u304c\u3081\u3093",
+          {U"\u3048\u3044\u3054", U"\u30d5\u30e9\u30f3\u30b9\u3054", U"\u30c9\u30a4\u30c4\u3054", U"\u306b\u307b\u3093\u3054"}},
+@@ -170,3 +172,20 @@
+
+-    void render(SDL_Renderer* renderer, int x, int y, int w, int h, bool wide) {
++    bool option_present(int id) const {
++#if defined(__ANDROID__) || defined(GBARECOMP_WEB_HOST)
++        if (id == fullscreen_row) return false;
++#endif
++        return (id != 2 || can_switch) && (id != 3 || can_check_updates);
++    }
++
++    void move_option(bool up) {
++        const int count = static_cast<int>(main_order.size());
++        int index = static_cast<int>(std::find(main_order.begin(), main_order.end(), row) - main_order.begin());
++        do {
++            index = (index + (up ? count - 1 : 1)) % count;
++            row = main_order[index];
++        } while (!option_present(row) || (row == 0 && region != 0));
++    }
++
++    void render(SDL_Renderer* renderer, int x, int y, int w, int h, bool wide,
++                bool fullscreen_is_on) {
+         if (!rom || w <= 0 || h <= 0) return;
+@@ -182,3 +201,3 @@
+         const auto& art = assets[region];
+-        // Row 4 occupies bit 2, so reserve three bits for row.
++        // The action IDs use the lowest three bits.
+         const std::int64_t state = row | (int(wide) << 3) | (int(fast) << 4) |
+@@ -189,3 +208,4 @@
+                                   (std::int64_t{quit_page} << 32) |
+-                                  (std::int64_t{quit_row} << 33);
++                                  (std::int64_t{quit_row} << 33) |
++                                  (std::int64_t{fullscreen_is_on} << 34);
+         if (drawn_state != state || (controls_page && drawn_binds != bind_show)) {
+@@ -217,6 +237,6 @@
+             // Keep original action IDs. Only enabled options take up display rows.
+-            std::array<int, 6> slots{};
++            std::array<int, main_order.size()> slots{};
+             int count = 0, selected = 0;
+-            for (int id = 0; id < static_cast<int>(slots.size()); ++id) {
+-                if ((id == 2 && !can_switch) || (id == 3 && !can_check_updates)) {
++            for (const int id : main_order) {
++                if (!option_present(id)) {
+                     slots[id] = -1;
+@@ -310,6 +330,6 @@
+                 const std::array names{region == 0 ? labels.wide : labels.preview,
+-                    labels.faster, labels.language, labels.update, labels.controls, labels.quit};
++                    labels.faster, labels.language, labels.update, labels.controls, labels.quit, labels.fullscreen};
+                 const std::array values{region == 0 ? (wide ? labels.on : labels.off) : Label{},
+                     fast ? labels.on : labels.off, labels.languages[language - 1],
+-                    Label{}, Label{}, Label{}};
++                    Label{}, Label{}, Label{}, fullscreen_is_on ? labels.on : labels.off};
+                 for (std::size_t id = 0; id < slots.size(); ++id) {
+@@ -385,3 +405,3 @@
+             labels.reset, labels.press, labels.none, labels.quit, labels.confirm_quit,
+-            labels.yes, labels.no, labels.keyboard, labels.controller, labels.press_key, labels.languages[0],
++            labels.yes, labels.no, labels.keyboard, labels.controller, labels.press_key, labels.fullscreen, labels.languages[0],
+             labels.languages[1], labels.languages[2], labels.languages[3]};
+@@ -395,3 +415,4 @@
+         }
+-        if (labels.faster.size() + std::max(labels.on.size(), labels.off.size()) > 17 ||
++        const auto toggle_size = std::max(labels.on.size(), labels.off.size());
++        if (labels.faster.size() + toggle_size > 17 || labels.fullscreen.size() + toggle_size > 17 ||
+             labels.language.size() + labels.languages[locale].size() > 17) return false;
+--- a/src/runtime/host_window.cpp
++++ b/src/runtime/host_window.cpp
+@@ -1604,3 +1604,4 @@
+         const auto& g = b->last_layout;
+-        b->bof_menu.render(b->renderer, g.x, g.y, g.width, g.height, b->expanded_view);
++        b->bof_menu.render(b->renderer, g.x, g.y, g.width, g.height,
++                           b->expanded_view, b->fullscreen != 0);
+         SDL_RenderSetLogicalSize(b->renderer, logical_w, logical_h);
+@@ -3709,13 +3710,3 @@
+                         const bool up = key == SDL_SCANCODE_UP || pad == SDL_CONTROLLER_BUTTON_DPAD_UP;
+-                        const int first = menu.region == 0 ? 0 : 1;
+-                        // Rows 0,1 always exist, 2 needs can_switch, 3 needs
+-                        // can_check_updates, and 4 (Controls) and 5 (Quit
+-                        // Game) always exist; step until a present row lands.
+-                        const int count = 6 - first;
+-                        int r = menu.row;
+-                        do {
+-                            r = first + (r - first + (up ? count - 1 : 1)) % count;
+-                        } while ((r == 2 && !menu.can_switch) ||
+-                                 (r == 3 && !menu.can_check_updates));
+-                        menu.row = r;
++                        menu.move_option(up);
+                         play_bof1r_menu_cue(b, 0);
+@@ -3727,2 +3718,13 @@
+                         const bool right = key == SDL_SCANCODE_RIGHT || pad == SDL_CONTROLLER_BUTTON_DPAD_RIGHT;
++                        if (menu.row == Bof1rRecompMenu::fullscreen_row) {
++                            if (accept || left || right) {
++                                const bool current = (b->fullscreen != 0) != ev.toggle_fullscreen;
++                                const bool next = accept ? !current : right;
++                                if (current != next) {
++                                    ev.toggle_fullscreen = !ev.toggle_fullscreen;
++                                    play_bof1r_menu_cue(b, 1);
++                                }
++                            }
++                            continue;
++                        }
+                         if (menu.row == 5) {

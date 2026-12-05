@@ -421,7 +421,9 @@ foreach ($patchName in 'gbarecomp-stage2-overlay-76936bd.patch', 'gbarecomp-hidd
     'gbarecomp-wide-blank-margins.patch', 'gbarecomp-live-widescreen-toggle.patch', 'gbarecomp-bof1r-fixes.patch',
     'gbarecomp-bof1r-wide-perf.patch', 'gbarecomp-bof1r-recomp-menu.patch', 'gbarecomp-bof1r-improved-xp.patch', 'gbarecomp-bof1r-omni-language.patch', 'gbarecomp-bof1r-audio-snapshot.patch', 'gbarecomp-bof1r-input-remap.patch', 'gbarecomp-bof1r-quit-game.patch', 'gbarecomp-bof1r-overlay-include-root.patch', 'gbarecomp-bof1r-jp-a0-palette.patch',
     'gbarecomp-bof1r-keyboard-remap.patch',
+    'gbarecomp-bof1r-battle-entry-backdrop.patch',
     'gbarecomp-bof1r-menu-presentation.patch',
+    'gbarecomp-bof1r-menu-fullscreen.patch',
     'gbarecomp-bof1r-controls-alt.patch') {
     $frameworkPatch = Join-Path $root "patches/$patchName"
     # Probe with the error level downgraded just for this call: "not applied

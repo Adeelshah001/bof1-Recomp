@@ -1,29 +1,29 @@
 diff --git a/src/runtime/bof1r_recomp_menu.h b/src/runtime/bof1r_recomp_menu.h
 --- a/src/runtime/bof1r_recomp_menu.h
 +++ b/src/runtime/bof1r_recomp_menu.h
-@@ -23,3 +23,4 @@
+@@ -25,3 +25,4 @@
          Label menu, wide, faster, language, preview, game_language, save, restart, update, on, off,
--            controls, reset, press, none, quit, confirm_quit, yes, no, keyboard, controller, press_key;
-+            controls, reset, press, none, quit, confirm_quit, yes, no, keyboard, controller, press_key,
+-            controls, reset, press, none, quit, confirm_quit, yes, no, keyboard, controller, press_key, fullscreen;
++            controls, reset, press, none, quit, confirm_quit, yes, no, keyboard, controller, press_key, fullscreen,
 +            share_binding, clear_key, clear_pad;
          std::array<Label, 4> languages;
-@@ -31,2 +32,3 @@
-          U"Quit Game", U"Confirm to quit", U"Yes", U"No", U"Keyboard", U"Controller", U"Press a key",
+@@ -33,2 +34,3 @@
+          U"Quit Game", U"Confirm to quit", U"Yes", U"No", U"Keyboard", U"Controller", U"Press a key", U"Fullscreen",
 +         U"Share binding", U"DEL clears", U"Y clears",
           {U"English", U"French", U"German", U"Japanese"}},
-@@ -36,2 +38,3 @@
-          U"Quitter le jeu", U"Valider quitter", U"Oui", U"Non", U"Clavier", U"Manette", U"Appuyez sur touche",
+@@ -38,2 +40,3 @@
+          U"Quitter le jeu", U"Valider quitter", U"Oui", U"Non", U"Clavier", U"Manette", U"Appuyez sur touche", U"Plein \u00e9cran",
 +         U"Partager touche", U"SUPPR efface", U"Y efface",
           {U"Anglais", U"Fran\u00e7ais", U"Allemand", U"Japonais"}},
-@@ -41,2 +44,3 @@
-          U"Spiel beenden", U"Zum Beenden OK", U"Ja", U"Nein", U"Tastatur", U"Controller", U"Taste dr\u00fccken",
+@@ -43,2 +46,3 @@
+          U"Spiel beenden", U"Zum Beenden OK", U"Ja", U"Nein", U"Tastatur", U"Controller", U"Taste dr\u00fccken", U"Vollbild",
 +         U"Doppelt belegen", U"ENTF leert", U"Y leert",
           {U"Englisch", U"Franz\u00f6sisch", U"Deutsch", U"Japanisch"}},
-@@ -47,2 +51,3 @@
-          U"\u306f\u3044", U"\u3044\u3044\u3048", U"\u30ad\u30fc\u30dc\u30fc\u30c9", U"\u30b3\u30f3\u30c8\u30ed\u30fc\u30e9", U"\u30ad\u30fc\u3092\u304a\u3057\u3066",
+@@ -49,2 +53,3 @@
+          U"\u306f\u3044", U"\u3044\u3044\u3048", U"\u30ad\u30fc\u30dc\u30fc\u30c9", U"\u30b3\u30f3\u30c8\u30ed\u30fc\u30e9", U"\u30ad\u30fc\u3092\u304a\u3057\u3066", U"\u305c\u3093\u304c\u3081\u3093",
 +         U"いっしょにわりあて", U"DEL けす", U"Y けす",
           {U"\u3048\u3044\u3054", U"\u30d5\u30e9\u30f3\u30b9\u3054", U"\u30c9\u30a4\u30c4\u3054", U"\u306b\u307b\u3093\u3054"}},
-@@ -99,3 +104,7 @@
+@@ -101,3 +106,7 @@
      int controls_row = 0, controls_scroll = 0, capture_bit = -1;
 -    bool controls_keyboard = true;
 +    bool controls_keyboard = true, controls_alt = false;
@@ -32,16 +32,16 @@ diff --git a/src/runtime/bof1r_recomp_menu.h b/src/runtime/bof1r_recomp_menu.h
 +    unsigned alias_mask = 0, visible_aliases = 0;
 +
      std::array<int, 10> bind_show{}, drawn_binds{};
-@@ -189,3 +198,7 @@
-                                   (std::int64_t{quit_page} << 32) |
--                                  (std::int64_t{quit_row} << 33);
-+                                  (std::int64_t{quit_row} << 33) |
+@@ -209,3 +218,7 @@
+                                   (std::int64_t{quit_row} << 33) |
+-                                  (std::int64_t{fullscreen_is_on} << 34);
++                                  (std::int64_t{fullscreen_is_on} << 34) |
 +                                  (std::int64_t{controls_page && controls_alt} << 36) |
 +                                  (std::int64_t{alias_mask != 0 && alias_yes} << 37) |
 +                                  (std::int64_t{alias_mask} << 38) |
 +                                  (std::int64_t{controls_page ? visible_aliases : 0} << 48);
          if (drawn_state != state || (controls_page && drawn_binds != bind_show)) {
-@@ -233,4 +246,5 @@
+@@ -253,4 +266,5 @@
              for (int ix = 8; ix < width - 8; ix += 8) {
 -                tile(ix, highlight, art.cursor, art.objpal);
 -                tile(ix, highlight + 8, art.cursor + 4, art.objpal);
@@ -49,7 +49,7 @@ diff --git a/src/runtime/bof1r_recomp_menu.h b/src/runtime/bof1r_recomp_menu.h
 +                tile(ix, cursor_y, art.cursor, art.objpal);
 +                tile(ix, cursor_y + 8, art.cursor + 4, art.objpal);
              }
-@@ -277,4 +291,17 @@
+@@ -297,4 +311,17 @@
              } else if (controls_page) {
 -                centered(8, capture_bit >= 0 ? (controls_keyboard ? labels.press_key : labels.press) :
 -                         (controls_keyboard ? labels.keyboard : labels.controller));
@@ -69,12 +69,12 @@ diff --git a/src/runtime/bof1r_recomp_menu.h b/src/runtime/bof1r_recomp_menu.h
 +                    right(104, controls_keyboard ? labels.clear_key : labels.clear_pad);
 +                }
                  // GBA button labels in bit order 0..9, then the reset row.
-@@ -285,3 +312,3 @@
+@@ -305,3 +332,3 @@
                      const int entry = controls_scroll + i;
 -                    if (entry > 10) break;
 +                    if (entry > 10 || alias_mask) break;
                      const int y = 24 + i * 16;
-@@ -289,2 +316,9 @@
+@@ -309,2 +336,9 @@
                          text_ascii(8, y, button_labels[entry]);
 +                        if (visible_aliases & (1u << entry)) {
 +                            // A small plus marks actions sharing the displayed input.
@@ -84,12 +84,12 @@ diff --git a/src/runtime/bof1r_recomp_menu.h b/src/runtime/bof1r_recomp_menu.h
 +                            }
 +                        }
                          if (controls_keyboard) {
-@@ -295,2 +329,4 @@
+@@ -315,2 +349,4 @@
                              right_ascii(y, name);
 +                        } else if (bind_show[entry] > 0 && bind_show[entry] <= SDL_CONTROLLER_BUTTON_MAX) {
 +                            right_ascii(y, "BUTTON " + std::to_string(bind_show[entry]));
                          } else {
-@@ -301,2 +337,15 @@
+@@ -321,2 +357,15 @@
                      }
 +                }
 +                if (alias_mask) {
@@ -105,16 +105,16 @@ diff --git a/src/runtime/bof1r_recomp_menu.h b/src/runtime/bof1r_recomp_menu.h
 +                    text(8, 80, labels.yes);
 +                    text(8, 96, labels.no);
                  }
-@@ -322,3 +371,3 @@
+@@ -342,3 +391,3 @@
              }
 -            if (!language_page && !quit_page) {
 +            if (!language_page && !quit_page && !alias_mask) {
                  auto arrow = [&](int y, bool up) {
-@@ -385,3 +434,4 @@
+@@ -405,3 +454,4 @@
              labels.reset, labels.press, labels.none, labels.quit, labels.confirm_quit,
--            labels.yes, labels.no, labels.keyboard, labels.controller, labels.press_key, labels.languages[0],
-+            labels.yes, labels.no, labels.keyboard, labels.controller, labels.press_key, labels.share_binding,
-+            labels.clear_key, labels.clear_pad, labels.languages[0],
+-            labels.yes, labels.no, labels.keyboard, labels.controller, labels.press_key, labels.fullscreen, labels.languages[0],
++            labels.yes, labels.no, labels.keyboard, labels.controller, labels.press_key, labels.fullscreen,
++            labels.share_binding, labels.clear_key, labels.clear_pad, labels.languages[0],
              labels.languages[1], labels.languages[2], labels.languages[3]};
 diff --git a/src/runtime/host_window.cpp b/src/runtime/host_window.cpp
 --- a/src/runtime/host_window.cpp
@@ -304,7 +304,7 @@ diff --git a/src/runtime/host_window.cpp b/src/runtime/host_window.cpp
      return true;
  }
 
-@@ -3057,9 +3118,10 @@
+@@ -3058,9 +3119,10 @@
      ini_scan_section((base + "keybinds.ini").c_str(), "player1",
                       [b](const char* key, const char* val) {
          for (const auto& bk : kBindKeys) {
@@ -318,7 +318,7 @@ diff --git a/src/runtime/host_window.cpp b/src/runtime/host_window.cpp
              return;
          }
      });
-@@ -3069,9 +3131,10 @@
+@@ -3070,9 +3132,10 @@
      ini_scan_section((base + "keybinds.ini").c_str(), "pad1",
                       [b](const char* key, const char* val) {
          for (const auto& bk : kBindKeys) {
@@ -331,7 +331,7 @@ diff --git a/src/runtime/host_window.cpp b/src/runtime/host_window.cpp
              return;
          }
      });
-@@ -3498,15 +3561,11 @@
+@@ -3499,15 +3562,11 @@
  void HostWindow::bof1r_set_pad_bind(int bit, int binding) {
      if (!open_ || !impl_ || bit < 0 || bit > 9) return;
      if (!pad_bind_valid(binding)) return;
@@ -349,7 +349,7 @@ diff --git a/src/runtime/host_window.cpp b/src/runtime/host_window.cpp
  }
 
  void play_bof1r_menu_cue(Backend* b, int index) {
-@@ -3552,7 +3611,10 @@
+@@ -3553,7 +3612,10 @@
          if (pad_pressed || active_controller_axis) b->controller_seen_input = true;
          if (menu.rom) {
              if (e.type == SDL_WINDOWEVENT && e.window.windowID == SDL_GetWindowID(b->window)) {
@@ -361,7 +361,7 @@ diff --git a/src/runtime/host_window.cpp b/src/runtime/host_window.cpp
                  else if (e.window.event == SDL_WINDOWEVENT_FOCUS_GAINED) {
                      menu.focused = true;
                      seed_controller_axes(b);
-@@ -3576,6 +3638,7 @@
+@@ -3577,6 +3639,7 @@
                          menu.controls_page = false;
                          menu.quit_page = false;
                          menu.capture_bit = -1;
@@ -369,7 +369,7 @@ diff --git a/src/runtime/host_window.cpp b/src/runtime/host_window.cpp
                          bof_menu_engaged = true;
                      }
                  }
-@@ -3589,6 +3652,7 @@
+@@ -3590,6 +3653,7 @@
                      menu.controls_page = false;
                      menu.quit_page = false;
                      menu.capture_bit = -1;
@@ -377,7 +377,7 @@ diff --git a/src/runtime/host_window.cpp b/src/runtime/host_window.cpp
                      bof_menu_engaged = true;
                  }
                  continue;
-@@ -3596,26 +3660,39 @@
+@@ -3597,26 +3661,39 @@
              // F1, Escape and the menu trigger remain available during capture.
              if (bof_menu_engaged && menu.open && menu.focused && menu.capture_bit >= 0 &&
                  (keyboard || controller || e.type == SDL_CONTROLLERAXISMOTION)) {
@@ -429,7 +429,7 @@ diff --git a/src/runtime/host_window.cpp b/src/runtime/host_window.cpp
                  }
                  continue;
              }
-@@ -3627,9 +3704,35 @@
+@@ -3628,9 +3705,35 @@
                      if (menu.controls_page) {
                          const bool accept = key == SDL_SCANCODE_RETURN || key == SDL_SCANCODE_SPACE ||
                                              pad == SDL_CONTROLLER_BUTTON_A;
@@ -468,7 +468,7 @@ diff --git a/src/runtime/host_window.cpp b/src/runtime/host_window.cpp
                                   pad == SDL_CONTROLLER_BUTTON_DPAD_UP ||
                                   pad == SDL_CONTROLLER_BUTTON_DPAD_DOWN) {
                              const bool up = key == SDL_SCANCODE_UP ||
-@@ -3643,13 +3746,8 @@
+@@ -3644,13 +3747,8 @@
                          }
                          else if (accept) {
                              if (menu.controls_row == 10) {
@@ -483,7 +483,7 @@ diff --git a/src/runtime/host_window.cpp b/src/runtime/host_window.cpp
                              } else {
                                  menu.capture_bit = menu.controls_row;
                                  play_bof1r_menu_cue(b, 0);
-@@ -3738,6 +3836,8 @@
+@@ -3740,6 +3838,8 @@
                                  menu.controls_page = true;
                                  menu.controls_row = 0;
                                  menu.controls_scroll = 0;
@@ -492,7 +492,7 @@ diff --git a/src/runtime/host_window.cpp b/src/runtime/host_window.cpp
                                  menu.capture_bit = -1;
                                  play_bof1r_menu_cue(b, 0);
                              }
-@@ -4001,8 +4101,13 @@
+@@ -4003,8 +4103,13 @@
 
      if (b->bof_menu.controls_page) {
          auto& menu = b->bof_menu;
@@ -508,7 +508,7 @@ diff --git a/src/runtime/host_window.cpp b/src/runtime/host_window.cpp
      }
 
      // Gesture timers (long press) run on the host clock between drains so the
-@@ -4033,8 +4138,9 @@
+@@ -4035,8 +4140,9 @@
      const Uint8* ks = SDL_GetKeyboardState(nullptr);
      uint16_t keys = 0x03FFu;  // all released
      for (int bit = 0; bit < 10; ++bit) {
@@ -520,7 +520,7 @@ diff --git a/src/runtime/host_window.cpp b/src/runtime/host_window.cpp
              keys &= static_cast<uint16_t>(~(1u << bit));
      }
 
-@@ -4043,31 +4149,14 @@
+@@ -4045,31 +4151,14 @@
      // additive so either can be used at any time, including while testing
      // motion. Host Assist triggers win over guest axis bindings.
      if (b->controller && SDL_GameControllerGetAttached(b->controller)) {

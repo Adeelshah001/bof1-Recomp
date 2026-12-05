@@ -90,7 +90,7 @@
       "version": null
     },
     {
-      "detail": "The private dual-binding candidate passed 61 real Linux SDL checks. Astra B is integrating it with the merged scrolling layout and rechecking the alias confirmation dialog and shared patch registries. Native Windows/macOS unverified. Two bindings per action, deliberate button/key aliases, slot-specific clearing, preserved settings; #5.4 prompts stay separate.",
+      "detail": "[PR #55](https://github.com/Adeelshah001/bof1-Recomp/pull/55) at c0ce57fc is in platform review. The merged-layout Linux build passed all 61 input, alias confirmation, reconnect and persistence checks. The PR adds two slots per action without changing #5.4 prompts. Recheck shared registry order against #27 and #21 before merge. Windows/macOS native gameplay is unverified.",
       "id": "5.3",
       "progress": 90,
       "status": "active",
@@ -285,10 +285,10 @@
       "version": null
     },
     {
-      "detail": "[PR #54](https://github.com/Adeelshah001/bof1-Recomp/pull/54) at 2872d37 is in platform review. The verified Linux SDL build toggles fullscreen and restores exact prior window size and position. The new package is byte-identical to that test build. Reconcile shared registries after #27, and keep #5.3 separate. Native desktop-window-manager, Windows and macOS gameplay are unverified.",
+      "detail": "Merged to main in [PR #54](https://github.com/Adeelshah001/bof1-Recomp/pull/54) (77dfe2f), not released. Fullscreen toggles live and restores the previous window size and position in the native Linux SDL offscreen test; both keyboard and controller paths passed. All eight platform checks and Windows benchmark passed. Native desktop-window-manager, Windows and macOS gameplay not tested.",
       "id": "21",
-      "progress": 90,
-      "status": "active",
+      "progress": 100,
+      "status": "complete",
       "title": "Recomp Menu: fullscreen toggle",
       "version": null
     },
@@ -333,14 +333,14 @@
       "version": null
     },
     {
-      "detail": "[PR #53](https://github.com/Adeelshah001/bof1-Recomp/pull/53) at 90748cf passed all Windows, Linux and macOS packaging/build checks and the Windows cold-compile benchmark. Linux gameplay preserved original framing and center pixels across 650+ matched frames. Final integration review follows the #52 merge; native Windows/macOS gameplay is unverified.",
+      "detail": "Merged to main in [PR #53](https://github.com/Adeelshah001/bof1-Recomp/pull/53) (1a3cee7), not released. In the USA widescreen mode, battle-entry flashes stay wide. Real Linux comparisons across 650+ frames preserved native-width framing and center pixels. Eight platform build checks and the Windows cold-compile benchmark passed; Windows/macOS native gameplay remains unverified.",
       "id": "27",
-      "progress": 90,
-      "status": "active",
+      "progress": 100,
+      "status": "complete",
       "title": "Widescreen: keep battle-entry transitions wide",
       "version": null
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T04:47:26.828Z"
+  "updatedAt": "2026-12-05T05:02:50.692Z"
 }
