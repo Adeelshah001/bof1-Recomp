@@ -918,6 +918,16 @@ mode = "thumb"
 note = "EU cold-cache self-heal miss (Gemini v0.4.5 Level-up Controls and EU/JP QA, 2026-12-04; battle flee-exit)."
 
 [[extra_func]]
+addr = 0x080828A8
+mode = "thumb"
+note = "EU cold-cache self-heal miss at Tantar routine entry (Gemini v0.4.6 QA, 2026-12-04)."
+
+[[extra_func]]
+addr = 0x080828C6
+mode = "thumb"
+note = "EU cold-cache self-heal miss at Tantar return continuation (Gemini v0.4.6 QA, 2026-12-04)."
+
+[[extra_func]]
 addr = 0x0808291C
 mode = "thumb"
 note = "EU cold-cache self-heal miss (Gemini v0.4.4 EU campaign QA, 2026-12-04)."
