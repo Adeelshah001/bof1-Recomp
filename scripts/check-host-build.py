@@ -200,6 +200,9 @@ def main():
     install = stage_package(work, args.cache.resolve(), port)
     prep = install / "preparation"
     framework = prep / "gbarecomp"
+    # Task 22 branch validation while the shared patch registration awaits PR #40.
+    patch = ROOT / "patches/gbarecomp-bof1r-fast-forward-cycle.patch"
+    subprocess.run(("git", "apply", "--ignore-whitespace", str(patch)), cwd=framework, check=True)
     run(sys.executable, str(ROOT / "scripts/check-controller-config.py"), str(framework))
     compiler_build = work / "recompiler"
     jobs = str(min(4, os.cpu_count() or 1))
