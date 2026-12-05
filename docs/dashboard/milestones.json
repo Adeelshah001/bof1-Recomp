@@ -98,7 +98,7 @@
       "version": null
     },
     {
-      "detail": "[PR #60](https://github.com/Adeelshah001/bof1-Recomp/pull/60) at 97ac2de1 is in updated platform review. Switch type now stays identified in both SDL face-label modes. Native Linux verified both remap slots, clear hint, both Nintendo device types, live mode changes, and unchanged guest input/alias behavior. This is the Controls-only slice; original gameplay/Rare/title prompts remain separate and a verified populated Rare checkpoint is missing.",
+      "detail": "[PR #60](https://github.com/Adeelshah001/bof1-Recomp/pull/60) is Ready for merge at 97ac2de1 for the Controls-only slice. The Switch regression is fixed and independently reviewed; focused Linux checks include both SDL modes, live changes, both slots and guest input preservation. Eight platform checks and Windows benchmark passed. Original gameplay and title prompts stay unchanged.",
       "id": "5.4",
       "progress": 25,
       "status": "active",
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T08:45:53.571Z"
+  "updatedAt": "2026-12-05T09:41:59.325Z"
 }
