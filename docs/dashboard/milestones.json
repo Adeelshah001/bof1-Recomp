@@ -253,11 +253,11 @@
       "status": "complete"
     },
     {
-      "detail": "Scope decision required. Disposable native USA Slot 1 saves reopened at exact Drogen and overworld locations across four cold Linux Continue runs. The original slot serializer is known across all profiles, but safe saving during battles, dialogue/cutscenes, or transitions is not established. The current host can retry a failed dirty write after resuming, so staging and confirmed atomic replacement are necessary. Recommend a field-only first slice with explicit slot choice and overwrite confirmation; await Adeel before restricting the originally requested menu-anywhere scope. No code or user-save changes. Begin root-cause/source feasibility for persistent regular Save Game. Protect existing per-profile SRAM and distinguish the original save-slot format from disposable quick states. No user saves touched; verify on disposable copies only after architecture and controls are confirmed. Add a normal Save Game action wherever the player can open the in-game menu. Use a persistent save slot that remains available after loading and after quitting or restarting; do not consume the save on load or use the temporary Quick Save path. Preserve existing saves on cancel or write failure. Verify save-anywhere entry points, repeated loads of the same slot, and cross-platform reopen checks. Feasibility: reuse the guest's permanent Dragon Shrine SRAM writer and standard slot loader, not Quick Save, suspend, or emulator snapshots. Start with stable field frames where the in-game menu is available; exact-location reload away from shrines is unverified. Verify USA/EU/JP old-save compatibility and slot/region isolation, including the EU language marker. Cancellation, invalid reads, unwritable or locked targets, and interrupted writes must leave the previous save readable without reporting success.",
+      "detail": "Adeel clarified the original in-game menu's Quick Save should become a reusable Save Game, not a new Recomp Menu action or normal slot picker. Keep exactly the original Quick Save availability and restore semantics; no mid-battle/cutscene saving. Preserve the existing quick-save record on loading so it can be reloaded repeatedly, including after a full quit/relaunch. A later explicit Save Game may replace it. Preserve the three permanent native slots, per-profile isolation, original locale text where practical, and compatibility with preexisting quick saves. Trace and fix the shared consumption path safely; verify pause restrictions, repeated restores and ordinary saves using disposable fixtures. No real player saves.",
       "id": "17",
       "progress": 25,
-      "status": "blocked",
-      "title": "In-game menu: persistent Save Game",
+      "status": "active",
+      "title": "In-game menu: make Quick Save persistent",
       "version": null
     },
     {
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T04:06:52.935Z"
+  "updatedAt": "2026-12-05T04:07:11.527Z"
 }
