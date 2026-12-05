@@ -90,10 +90,10 @@
       "version": null
     },
     {
-      "detail": "[PR #55](https://github.com/Adeelshah001/bof1-Recomp/pull/55) is Ready for merge at 0ec9161. All eight applicable platform checks and the Windows benchmark passed. The combined Linux build passed 61 input checks and preserved alternate bindings through fullscreen; both registries preserve the merged widescreen and fullscreen changes. No native Windows/macOS gameplay claim.",
+      "detail": "Merged to main in [PR #55](https://github.com/Adeelshah001/bof1-Recomp/pull/55) (3fded07), not released. Two keyboard/controller slots per action, intentional shared buttons with confirmation, and existing settings preserved. The Linux build passed 61 input checks plus alternate bindings across fullscreen; both registries and eight platform checks plus Windows benchmark passed. Native Windows/macOS gameplay is unverified. Controller-brand prompts remain separate under #5.4.",
       "id": "5.3",
-      "progress": 90,
-      "status": "active",
+      "progress": 100,
+      "status": "complete",
       "title": "Controls: secondary bindings and button aliases",
       "version": null
     },
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T05:17:33.738Z"
+  "updatedAt": "2026-12-05T05:17:54.940Z"
 }
