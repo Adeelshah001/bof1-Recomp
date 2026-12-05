@@ -2,7 +2,7 @@
 > **AI 利用について:** 本プロジェクトの開発には AI を活用しています。
 
 <p align="center">
-  <img src="breath_of_fire_recomp_logo.png" alt="Breath of Fire Recomp" width="700">
+  <img src="logo-ja.png" alt="Breath of Fire Recomp" width="700">
 </p>
 <p align="center"><a href="README.md">English</a> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a> · <strong>日本語</strong></p>
 <p align="center">ゲームボーイアドバンス版『ブレス オブ ファイア 竜の戦士』を Windows・Linux・macOS 向けに再コンパイルする非公式プロジェクトです。</p>
