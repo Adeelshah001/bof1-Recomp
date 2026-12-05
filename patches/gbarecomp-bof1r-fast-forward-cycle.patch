@@ -1,0 +1,150 @@
+diff --git a/src/runtime/bof1r_recomp_menu.h b/src/runtime/bof1r_recomp_menu.h
+--- a/src/runtime/bof1r_recomp_menu.h
++++ b/src/runtime/bof1r_recomp_menu.h
+@@ -83,8 +83,15 @@
+     const std::uint8_t* rom = nullptr; // Owned by run_game for the window lifetime.
+     SDL_Texture* panel = nullptr;
+     SDL_Texture* foreground = nullptr;
+-    bool open = false, l2 = false, fast = false, focused = true, blocked_rewind = false,
++    bool open = false, l2 = false, focused = true, blocked_rewind = false,
+          blocked_fast_forward = false;
++    int fast_forward_multiplier = 1;
++
++    static constexpr Label fast_forward_2x = U"2X", fast_forward_4x = U"4X";
++    static constexpr int next_fast_forward_multiplier(int multiplier, bool backwards) {
++        if (backwards) return multiplier == 1 ? 4 : multiplier / 2;
++        return multiplier == 4 ? 1 : multiplier * 2;
++    }
+     std::uint16_t blocked_keys = 0;
+     int row = 0;
+     bool controls_page = false;
+@@ -143,7 +150,8 @@
+         for (int i = 0; i < 10; ++i) bind_check += (pad_bind_show[i] + 1) * (i + 1);
+         bind_check = ((bind_check >> 8) ^ bind_check) & 0xFF;
+         // Row 4 occupies bit 2, so reserve three bits for row.
+-        const std::int64_t state = row | (int(wide) << 3) | (int(fast) << 4) |
++        const std::int64_t state = row | (int(wide) << 3) |
++                                  (std::int64_t{fast_forward_multiplier} << 34) |
+                                   (language << 5) | (pending_language << 8) | (int(language_page) << 11) |
+                                   (int(controls_page) << 12) | (controls_row << 13) |
+                                   (controls_scroll << 17) | ((capture_bit + 1) << 20) |
+@@ -248,7 +256,8 @@
+                     text(8, 24, labels.preview);
+                 }
+                 text(8, 40, labels.faster);
+-                right(40, fast ? labels.on : labels.off);
++                right(40, fast_forward_multiplier == 1 ? labels.off :
++                          fast_forward_multiplier == 2 ? fast_forward_2x : fast_forward_4x);
+                 if (can_switch) {
+                     text(8, 56, labels.language);
+                     right(56, labels.languages[language - 1]);
+@@ -293,9 +302,20 @@
+ };
+ 
+ 
+ // Catch clipped translations and unsupported ROM glyphs on every host build.
+ static_assert([] {
+     using Menu = Bof1rRecompMenu;
++    for (bool backwards : {false, true}) {
++        int speed = Menu::next_fast_forward_multiplier(1, backwards);
++        if (speed != (backwards ? 4 : 2)) return false;
++        speed = Menu::next_fast_forward_multiplier(speed, backwards);
++        if (speed != (backwards ? 2 : 4)) return false;
++        if (Menu::next_fast_forward_multiplier(speed, backwards) != 1) return false;
++    }
++    for (auto label : {Menu::fast_forward_2x, Menu::fast_forward_4x})
++        for (int region = 0; region < 3; ++region)
++            for (auto c : label)
++                if (Menu::glyph_index(c, region) < 0) return false;
+     for (int locale = 0; locale < 4; ++locale) {
+         const auto& labels = Menu::copy[locale];
+         const auto strings = std::array{labels.menu, labels.wide, labels.faster,
+@@ -311,7 +331,9 @@
+                 if (locale == 0 && Menu::glyph_index(c, 0) < 0) return false;
+             }
+         }
+-        if (labels.faster.size() + std::max(labels.on.size(), labels.off.size()) > 17 ||
++        const auto speed_width = std::max({labels.off.size(), Menu::fast_forward_2x.size(),
++                                           Menu::fast_forward_4x.size()});
++        if (labels.faster.size() + speed_width > 17 ||
+             labels.language.size() + labels.languages[locale].size() > 17) return false;
+     }
+     return true;
+diff --git a/src/runtime/host_window.cpp b/src/runtime/host_window.cpp
+--- a/src/runtime/host_window.cpp
++++ b/src/runtime/host_window.cpp
+@@ -3416,9 +3416,9 @@
+ bool HostWindow::bof1r_menu_open() const {
+     return open_ && impl_ && static_cast<const Backend*>(impl_)->bof_menu.open;
+ }
+-bool HostWindow::bof1r_menu_fast_forward() const {
+-    return open_ && impl_ && static_cast<const Backend*>(impl_)->bof_menu.fast;
+-}
++int HostWindow::bof1r_menu_fast_forward_multiplier() const {
++    return open_ && impl_ ? static_cast<const Backend*>(impl_)->bof_menu.fast_forward_multiplier : 1;
++}
+ int HostWindow::bof1r_pad_bind(int bit) const {
+     if (!open_ || !impl_ || bit < 0 || bit > 9) return 0;
+     return static_cast<const Backend*>(impl_)->pad_bind[bit];
+@@ -3649,13 +3649,17 @@
+                             continue;
+                         }
+                         if (accept || left || right) {
+-                            const bool current = menu.row ? menu.fast : b->expanded_view != ev.toggle_widescreen;
+-                            const bool next = accept ? !current : right;
+-                            if (current != next) {
+-                                if (!menu.row) ev.toggle_widescreen = !ev.toggle_widescreen;
+-                                else menu.fast = next;
+-                                play_bof1r_menu_cue(b, 1);
+-                            }
++                            if (menu.row == 1) {
++                                menu.fast_forward_multiplier = Bof1rRecompMenu::next_fast_forward_multiplier(
++                                    menu.fast_forward_multiplier, left);
++                                play_bof1r_menu_cue(b, 1);
++                            } else {
++                                const bool current = b->expanded_view != ev.toggle_widescreen;
++                                if (current != (accept ? !current : right)) {
++                                    ev.toggle_widescreen = !ev.toggle_widescreen;
++                                    play_bof1r_menu_cue(b, 1);
++                                }
++                            }
+                         }
+                     }
+                 }
+@@ -4131,7 +4135,7 @@
+ void HostWindow::configure_bof1r_menu(const std::uint8_t*, std::size_t, int, bool, bool, const char*) {}
+ void HostWindow::set_bof1r_language(int) {}
+ bool HostWindow::bof1r_menu_open() const { return false; }
+-bool HostWindow::bof1r_menu_fast_forward() const { return false; }
++int HostWindow::bof1r_menu_fast_forward_multiplier() const { return 1; }
+ int HostWindow::bof1r_pad_bind(int /*bit*/) const { return 0; }
+ void HostWindow::bof1r_set_pad_bind(int /*bit*/, int /*binding*/) {}
+ void HostWindow::bof1r_reset_pad_binds() {}
+diff --git a/src/runtime/host_window.h b/src/runtime/host_window.h
+--- a/src/runtime/host_window.h
++++ b/src/runtime/host_window.h
+@@ -258,7 +258,7 @@
+     void configure_bof1r_menu(const std::uint8_t* rom, std::size_t size, int region, bool can_switch, bool can_check, const char* version);
+     void set_bof1r_language(int language);
+     bool bof1r_menu_open() const;
+-    bool bof1r_menu_fast_forward() const;
++    int bof1r_menu_fast_forward_multiplier() const;
+     // Guest gamepad remapping (keybinds.ini [pad1], assist encoding;
+     // bit = GBA KEYINPUT bit 0..9). bof1r_pad_bind returns 0 when
+     // unavailable or unbound; set/reset persist via save_pad_binds.
+diff --git a/src/runtime/runtime.cpp b/src/runtime/runtime.cpp
+--- a/src/runtime/runtime.cpp
++++ b/src/runtime/runtime.cpp
+@@ -4158,8 +4158,10 @@
+         fast_forward_multiplier = std::clamp(
+             win.fast_forward_multiplier(), 2, 10);
+ #endif
+-        fast_forward_active = win.bof1r_menu_fast_forward() ||
+-                              (assist_tools_enabled() && (ev.fast_forward || fast_forward_latched));
++        const int menu_multiplier = win.bof1r_menu_fast_forward_multiplier();
++        fast_forward_multiplier = assist_tools_enabled() && (ev.fast_forward || fast_forward_latched)
++            ? std::max(menu_multiplier, fast_forward_multiplier) : menu_multiplier;
++        fast_forward_active = fast_forward_multiplier > 1;
+         if (widescreen_toggle_enabled && ev.toggle_widescreen)
+             widescreen_toggle_pending = !widescreen_toggle_pending;
+         // System hotkeys (config.ini [KeyMap], rebindable in the launcher).
