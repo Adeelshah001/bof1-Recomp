@@ -253,7 +253,7 @@
       "status": "complete"
     },
     {
-      "detail": "The distinct regional original Save prerequisite [PR #57](https://github.com/Adeelshah001/bof1-Recomp/pull/57) is Ready for merge at bc6138d. All eight platform checks passed, and genuine EU/JP Linux Yes/No and reciprocal stock emulator saves passed. The private combined persistent-save build created and cold-loaded actual saves with playable movement and unchanged SRAM in both regions. #17 itself is not ready for merge; its separate runtime patch awaits staging after #57. Later-visit USA shrine lock reproduced independently on the same naturally authored save in both retail and Improved mGBA; not changed here.",
+      "detail": "The separate EU/JP original Save-menu prerequisite merged to main in [PR #57](https://github.com/Adeelshah001/bof1-Recomp/pull/57) (b4a3371), not released. Stock Save now reaches the original Yes/No and writes valid native files in real Linux builds; all eight platform checks passed. A private combined build also preserved authentic saves after restart in all three regions. #17 retention is still separate and is being staged; the independently reproduced later-visit USA shrine lock is not covered.",
       "id": "17",
       "progress": 80,
       "status": "active",
@@ -261,10 +261,10 @@
       "version": null
     },
     {
-      "detail": "[PR #56](https://github.com/Adeelshah001/bof1-Recomp/pull/56) is Ready for merge at 8affd788. All eight platform build checks and Windows benchmark passed. Real Linux Auto and 1×–10× output scaling, keyboard/controller, fullscreen, prior window restore and settings persistence passed with the merged dual bindings. No Windows/macOS desktop testing claimed.",
+      "detail": "Merged to main in [PR #56](https://github.com/Adeelshah001/bof1-Recomp/pull/56) (4bb3101), not released. Real Linux Auto and 1×–10× output scaling, keyboard/controller, fullscreen, window restore and settings persistence passed with the merged dual bindings. All eight platform checks and Windows benchmark passed. This scales the output without changing native game resolution; Windows/macOS desktop playtesting remains unverified.",
       "id": "18",
-      "progress": 90,
-      "status": "active",
+      "progress": 100,
+      "status": "complete",
       "title": "Recomp Menu: live resolution scaling",
       "version": null
     },
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T05:34:02.697Z"
+  "updatedAt": "2026-12-05T05:50:37.128Z"
 }
