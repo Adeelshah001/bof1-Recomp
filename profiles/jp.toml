@@ -1121,3 +1121,40 @@ addr = 0x0809E4B6
 mode = "thumb"
 note = "JP cold-cache self-heal miss (Gemini v0.4.4 CLI Parity and Rollup QA, 2026-12-04)."
 
+# Native Quick Save dispatches via region ROM callback tables and BX.
+# Runtime-indexed tables are not reachable from direct BL discovery.
+
+[[extra_func]]
+addr = 0x08066740
+mode = "thumb"
+note = "native Save modal input."
+
+[[extra_func]]
+addr = 0x080668F4
+mode = "thumb"
+note = "native Save modal confirmation."
+
+[[extra_func]]
+addr = 0x080669D8
+mode = "thumb"
+note = "native Quick Save serializer callback."
+
+[[extra_func]]
+addr = 0x08066AB0
+mode = "thumb"
+note = "post-write confirmation input."
+
+[[extra_func]]
+addr = 0x08068BD4
+mode = "thumb"
+note = "native field-menu input."
+
+[[extra_func]]
+addr = 0x08068D78
+mode = "thumb"
+note = "post-Save dialog completion."
+
+[[extra_func]]
+addr = 0x08068D84
+mode = "thumb"
+note = "native Save modal."
