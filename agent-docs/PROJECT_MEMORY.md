@@ -93,6 +93,8 @@ Breath of Fire (GBA) "Improved" — Windows recompilation.
   it from the USA ROM (objdump) or the generated C.
 
 ## Current state (what is in the build)
+- **Task #22 Fast Forward cycle — manual Codex checkpoint (2026-12-04, `d3c97938`).** The [feature branch](https://github.com/Adeelshah001/bof1-Recomp/tree/codex/task-22-fast-forward-cycle) carries an isolated framework patch. Accept or Right advances through localized Off, 2X and 4X. Left reverses the cycle. The selection lasts for the session. Holding Turbo uses the greater of the configured and selected rates. Releasing Turbo restores the menu rate. The implementation keeps the existing input gate, frame pacing and audio draining paths.
+  Both patch orders with [Quit Game PR #40](https://github.com/Adeelshah001/bof1-Recomp/pull/40) at `232b0ba6` produced identical affected sources. The candidate compiled and passed the ROM-free fixture on Linux x86-64, Intel macOS, and Apple Silicon. [Native CI](https://github.com/Adeelshah001/bof1-Recomp/actions/runs/47456250081) ran at `9bc927dc` with a separate commit that applies the candidate inside the unpacked fixture. After #40 lands, append the patch in `scripts/package-release.py` and `start_bof1r_recomp.ps1`, remove the fixture-only application, and re-run package and native checks. For live QA, compare capped guest frames per second in the same scene at each rate. Check the held binding, audio buffer health, keyboard/controller input, and Quit Game confirmation. Windows runtime and live gameplay coverage are pending.
 - Live dashboard MIGRATED to GitHub (2026-12-03): the milestones/builds
   dashboard now lives at https://adeelshah001.github.io/bof1-Recomp/dashboard/
   as a static page in `docs/dashboard/` (index.html + milestones.json),
