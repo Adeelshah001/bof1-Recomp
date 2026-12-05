@@ -114,7 +114,7 @@
       "version": "v0.4.1"
     },
     {
-      "detail": "v0.4.6 is the latest stable release, published from exact commit 7f4692d. All three public Windows, Linux and macOS ZIPs were independently downloaded and matched the published checksums. Windows packaging, updater and codegen passed; real JP gameplay verification remains Linux-only. Full gameplay QA follows. Dots claimed the released Europe QA handoff: Tantar coverage PR #62 is on main; the separate EU-V046-01 Dragon Shrine crash is traced to the original dialogue dispatcher. Gemini owns priority replay on the latest published release with its original checkpoint; the engineering fix is unverified.",
+      "detail": "v0.4.7 is the latest stable release, published from exact commit d3ee43f0. Windows, Linux and macOS ZIPs were independently downloaded and matched the outer and inner published checksums. Gameplay QA follows; EU-V046-01 remains open. Dots claimed the released Europe QA handoff: Tantar coverage PR #62 is on main; the separate EU-V046-01 Dragon Shrine crash is traced to the original dialogue dispatcher. Gemini owns priority replay on the latest published release with its original checkpoint; the engineering fix is unverified.",
       "id": "7",
       "progress": 70,
       "status": "active",
@@ -293,12 +293,12 @@
       "version": null
     },
     {
-      "detail": "[PR #63](https://github.com/Adeelshah001/bof1-Recomp/pull/63) merged to main (f9e1034), not released. The Recomp Menu cycles Off/1× → 2× → 4× with keyboard or controller. Linux verified about 60/119/238 guest fps in the tested scene, pause/resume, normal audio recovery, and the legacy shortcut. Default audio remains audible and unchanged; optional direct audio still has the existing backlog. All platform jobs and the Windows benchmark passed; native Windows/macOS gameplay was not tested.",
+      "detail": "[PR #63](https://github.com/Adeelshah001/bof1-Recomp/pull/63) merged to main (f9e1034), shipped in v0.4.7. The Recomp Menu cycles Off/1× → 2× → 4× with keyboard or controller. Linux verified about 60/119/238 guest fps in the tested scene, pause/resume, normal audio recovery, and the legacy shortcut. Default audio remains audible and unchanged; optional direct audio still has the existing backlog. All platform jobs and the Windows benchmark passed; native Windows/macOS gameplay was not tested.",
       "id": "22",
       "progress": 100,
       "status": "complete",
       "title": "Recomp Menu: Fast Forward cycle",
-      "version": null
+      "version": "v0.4.7"
     },
     {
       "detail": "Merged to main in [PR #59](https://github.com/Adeelshah001/bof1-Recomp/pull/59) (e9437d9), not released. Off, Scanlines and Bilinear passed real Linux gameplay and persistence. They affect only game pixels, not palette, saves or menu text. Scanlines need 2× or higher. All platform checks and Windows benchmark passed with persistent-save safeguards unchanged; native Windows/macOS gameplay not tested.",
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T14:38:35.599Z"
+  "updatedAt": "2026-12-05T14:39:28.238Z"
 }
