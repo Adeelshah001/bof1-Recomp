@@ -6,6 +6,7 @@ on:
       - '.github/workflows/omni-review.yml'
       - 'BOF1R.cpp'
       - 'CMakeLists.txt'
+      - 'game.toml'
       - 'patches/**'
       - 'profiles/**'
       - 'scripts/**'

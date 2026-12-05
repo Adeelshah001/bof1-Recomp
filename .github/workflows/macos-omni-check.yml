@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/macos-omni-check.yml'
       - 'CMakeLists.txt'
+      - 'game.toml'
       - 'patches/**'
       - 'profiles/**'
       - 'scripts/**'
