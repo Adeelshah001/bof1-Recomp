@@ -98,7 +98,7 @@
       "version": null
     },
     {
-      "detail": "Private first slice only: the Recomp Controls screen uses real mapped key/button labels and controller layout names; tested on Linux across PlayStation, Switch and Xbox virtual identities. Native gameplay prompts and title art are unchanged. Narrow presentation-only Rare prompt feasibility remains under review. Astra B owns a private scoped prompt prototype using the verified mapping and last deliberate device. Keep localized game text/layout and action semantics intact; verify actual prompt surfaces and use safe fallback for unclassified cases. Integration follows #5.2 and #5.3. Show the actual mapped keyboard key or controller label wherever the game displays a button prompt. Use correct labels, symbols, and positions for PlayStation Cross/Circle/Square/Triangle, Switch A/B/X/Y, and Xbox A/B/X/Y, including the Nintendo-versus-Xbox layout. Follow the last deliberately used input, ignore drift, and check remaps, hot-plug, unknown pads and keyboard fallback.",
+      "detail": "[PR #60](https://github.com/Adeelshah001/bof1-Recomp/pull/60) at bb471d15 is in platform review for the Controls-only slice: mapped PlayStation, Switch, Xbox and keyboard labels in both binding slots and the clear hint. Real Linux SDL and asset-free glyph fit checks passed; current Save and Filter output are preserved. Original gameplay/Rare/title prompts remain unchanged; a verified populated Rare checkpoint is still missing. This is not full #5.4.",
       "id": "5.4",
       "progress": 25,
       "status": "active",
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T07:44:33.595Z"
+  "updatedAt": "2026-12-05T07:46:24.647Z"
 }
