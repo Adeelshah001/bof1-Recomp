@@ -293,7 +293,7 @@
       "version": null
     },
     {
-      "detail": "Integration review: the old 5c897bc5 Codex checkpoint applies to current Quit/readability sources, but its menu hunk and cached speed bits must be reanchored after the stacked layout/fullscreen/input changes. Preserve stable Fast Forward action ID 1; do not merge the old checkpoint as-is. Codex ownership unchanged. Quit Game PR #40 is merged. Fast Forward still needs its own current-main PR, scope review and checks; existing checkpoint is preserved. Live gameplay speed, pacing, physical controls and audio remain unverified. Add a Fast Forward option to the Recomp Menu that cycles Off (1×) → 2× → 4× → Off (1×) and clearly displays the current mode. Use actual 1×, 2× and 4× gameplay speeds without changing existing binding or input settings. Verify the cycle and measured game speed, input responsiveness, frame pacing and audio behavior at each speed on Windows, Linux and macOS. Codex (manual). Integrated branch checkpoint 5c897bc5. Native Linux x86-64 and both macOS architectures passed the actual synthetic keyboard cycle and label regression. All three packages, Windows codegen, and Windows updater passed. Runs 47459869251 and 47459873134. Live gameplay speed, pacing, physical controls, and audio remain pending.",
+      "detail": "Codex owns the preserved 5c897bc5 Fast Forward checkpoint. Against current main, both launcher patch lists and the vendor menu header conflict. Start a new narrow Fast Forward PR from current main after Controls label integration; do not include the already-merged Quit change or old release notes. Preserve action ID 1, give the multiplier its own display cache instead of using bits 34/36 now occupied by Fullscreen and Controls, and update the layout fixture. Target Off (1×) → 2× → 4×; real speed, pacing, input and audio still need verification. Do not merge the old branch as-is.",
       "id": "22",
       "progress": 90,
       "status": "active",
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T07:42:24.704Z"
+  "updatedAt": "2026-12-05T07:44:33.595Z"
 }
