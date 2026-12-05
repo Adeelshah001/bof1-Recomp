@@ -269,7 +269,7 @@
       "version": null
     },
     {
-      "detail": "Keyboard remapping #51 is merged. Reconcile and stage the already verified local layout against exact current main before platform review. Verified locally: the centered panel covers about 81% of the guest view in normal, widescreen, and fullscreen layouts; keyboard and controller reached all 11 Controls rows. The composed package with #51 passed; stage only after #50 lands. In the same menu layout lane as #16; preserve input semantics. Center the Recomp Menu and make its panel cover at least 80% of the visible game area. When the options exceed the visible space, scroll up and down with keyboard or controller, keep the selected option visible, and make every option reachable. Verify with long menus at different window sizes and in widescreen/fullscreen using real captures.",
+      "detail": "[PR #52](https://github.com/Adeelshah001/bof1-Recomp/pull/52) is in platform review at 4020d3ad; not ready for merge. Single presentation patch only. Exact-current-main Linux package reproduces the already verified 81% centered menu and scrolling with #51 keyboard input. Both manifests untouched. Exact platform CI pending.",
       "id": "19",
       "progress": 90,
       "status": "active",
@@ -342,5 +342,5 @@
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T04:11:46.095Z"
+  "updatedAt": "2026-12-05T04:13:40.338Z"
 }
