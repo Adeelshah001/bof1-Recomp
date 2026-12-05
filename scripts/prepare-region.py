@@ -5,6 +5,7 @@ import hashlib
 import json
 import pathlib
 import runpy
+import struct
 import sys
 import zipfile
 
@@ -368,6 +369,35 @@ def verified_group(rom, group, records, label):
     return updated
 
 
+def jp_secondary_palette(rom, records):
+    # C's original map-to-recipe table owns these colors. Don't include the
+    # holes or flatten Japanese colors that the USA mod author left alone.
+    table, stream, stream_end = 0x21C11C, 0x21C4FC, 0x21CA60
+    if hashlib.sha256(rom[table:stream_end]).hexdigest() != "88a51a08bf80baed2709148694e26ed7a9e695732d4eebc663f07dfff21ab12a":
+        raise ValueError("Unexpected Japanese secondary palette recipes.")
+    first, stop = 0x200, 0x6960
+    stock = rom[0x19F160 + first:0x19F160 + stop]
+    projected = project_ips_group(stock, 0x1A0E7C + first, records)
+    for relative in (0x53C8, 0x53E8, 0x5408, 0x5558, 0x555A, 0x555C, 0x555E, 0x615C, 0x61BC):
+        i = relative - first
+        projected[i:i + 2] = stock[i:i + 2]
+    result = bytearray(stop - first)
+    for row in set(struct.unpack_from('<496H', rom, table)) - {0xFFFF}:
+        at = stream + row
+        while True:
+            tag, relative = struct.unpack_from('<BH', rom, at)
+            i, n = relative - first, (tag & 0x7F) * 32
+            if not n or i < 0 or i + n > len(result):
+                raise ValueError("Japanese secondary palette outside verified data.")
+            result[i:i + n] = projected[i:i + n]
+            if tag < 128:
+                break
+            at += 3
+    if hashlib.sha256(result).hexdigest() != "3da3c8265d42c499fe8d78ec4fcfe5314feb7c223f9c01c8f50b62a280352e3f":
+        raise ValueError("Could not reconstruct the verified Japanese secondary colors.")
+    return result
+
+
 def apply_verified_group(output, group, records, label):
     _, target, size, *_ = group
     output[target:target + size] = verified_group(output, group, records, label)
@@ -389,6 +419,10 @@ def restore_improved_groups(output, region, patch_path):
                          records, 'flea-market offers')
     palettes = []
     if region == 'jp':
+        try:
+            palettes.append(('omni-jp-field-secondary-v1.palette', jp_secondary_palette(output, records)))
+        except ValueError:
+            print('Using original Japanese secondary field colors: companion did not verify.', file=sys.stderr)
         for name, parts in JP_SCENE_PALETTES:
             try:
                 palette = b"".join(verified_group(output, part, records, name) for part in parts)

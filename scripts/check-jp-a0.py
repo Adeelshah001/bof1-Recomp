@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise the exact shipped grassland read guard without a ROM or BIOS."""
+"""Exercise the shipped Japanese palette guards without a ROM or BIOS."""
 import argparse
 import os
 import pathlib
@@ -22,4 +22,4 @@ subprocess.run([os.environ.get("CXX", "c++"), "-std=c++20",
                 *("-I" + str(engine / "src" / component) for component in ("runtime", "armv4t", "gba")),
                 str(project / "tests/fixtures/jp-a0-scope.cpp"), "-o", str(executable)], check=True)
 subprocess.run([executable], check=True)
-print("Verified 24 words per grassland scene for each BIOS path and off-scene, raw-script and bounds rejection.")
+print("Verified Japanese battle, field, and secondary-map palette guards on both BIOS paths, including fallback and bounds.")
