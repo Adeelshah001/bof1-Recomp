@@ -315,8 +315,16 @@
       "status": "planned",
       "title": "Launcher: controller navigation",
       "version": null
+    },
+    {
+      "detail": "With Widescreen enabled, the flash into battle briefly falls back to the original aspect ratio before going wide again. Find the underlying render-state handoff and keep the wide viewport active for every transition frame, including the flash and first battle frame, without altering the intended effect or stretching the center. With Widescreen off, preserve original framing. Verify frame-by-frame in a representative random encounter and scripted battle, and capture real before/after video.",
+      "id": "27",
+      "progress": 0,
+      "status": "planned",
+      "title": "Widescreen: keep battle-entry transitions wide",
+      "version": null
     }
   ],
   "project": "Breath of Fire Recomp",
-  "updatedAt": "2026-12-05T02:35:52.949Z"
+  "updatedAt": "2026-12-05T02:41:13.161Z"
 }
