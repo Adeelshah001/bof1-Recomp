@@ -19,7 +19,7 @@
      // dispatch. Observing only; nothing is installed when the ROM has no MP2K.
 --- /dev/null
 +++ b/src/runtime/bof1r_jp_grassland_palette.h
-@@ -0,0 +1,648 @@
+@@ -0,0 +1,679 @@
 +#pragma once
 +
 +#include "../gba/gba_bus.h"
@@ -503,6 +503,31 @@
 +    return true;
 +}
 +
++// Gobi's special actions use their own three level checks, not the learned-spell table.
++inline bool read_gobi_threshold(const ArmCpuState& cpu, std::uint32_t pc, std::uint32_t address,
++                                std::uint32_t width, std::uint32_t original, std::uint32_t& out) {
++    constexpr std::uint32_t table = 0x0814EE14u;
++    const auto offset = address - (table + 9u), row = offset / 12u;
++    if (width != 1u || !(cpu.cpsr & 0x20u) || row < 1u || row > 3u || offset % 12u) return false;
++    constexpr std::array stock{14u, 16u, 17u}, improved{23u, 26u, 30u};
++    if (original != stock[row - 1u]) return false;
++    if (pc == 0x080633E6u || pc == 0x080634B0u) {
++        if (cpu.R[0] != address || cpu.R[9] != table || cpu.R[7] != row + 1u ||
++            cpu.R[pc == 0x080633E6u ? 5 : 6] != row * 12u) return false;
++    } else if (pc != 0x08081766u || cpu.R[1] != address || cpu.R[2] != 3u - row) {
++        return false;
++    }
++    out = improved[row - 1u];
++    return true;
++}
++
++inline int read_gobi8(std::uint32_t address, std::uint8_t original, std::uint8_t* out) {
++    std::uint32_t value;
++    if (!out || !read_gobi_threshold(g_cpu, g_cpu.R[15], address, 1u, original, value)) return 0;
++    *out = static_cast<std::uint8_t>(value);
++    return 1;
++}
++
 +inline int read_cycle(std::uint32_t pc, std::uint32_t address, std::uint32_t width,
 +                      std::uint32_t, std::uint32_t* out) {
 +    if (!live || !out) return 0;
@@ -580,6 +605,10 @@
 +struct Session {
 +    Session(const std::string& rom_path, bool verified) {
 +        if (!verified || live || gba::g_rom_read32_override) return;
++        if (!gba::g_rom_read8_override) {
++            gba::g_rom_read8_override = &read_gobi8;
++            gobi = true;
++        }
 +        try {
 +            const auto folder = std::filesystem::path(std::u8string(rom_path.begin(), rom_path.end())).parent_path();
 +            bool any = false;
@@ -640,6 +669,7 @@
 +    Session(const Session&) = delete;
 +    Session& operator=(const Session&) = delete;
 +    ~Session() {
++        if (gobi && gba::g_rom_read8_override == &read_gobi8) gba::g_rom_read8_override = nullptr;
 +        if (live == &data) {
 +            live = nullptr;
 +            live_fields = nullptr;
@@ -656,6 +686,7 @@
 +        }
 +    }
 +
++    bool gobi = false;
 +    Palettes data{};
 +    Fields fields{};
 +    std::optional<PrimaryPalette> primary{};
@@ -668,3 +699,64 @@
 +};
 +
 +}  // namespace bof1r::jp_grassland
+--- a/src/gba/gba_bus.h
++++ b/src/gba/gba_bus.h
+@@ -35,6 +35,11 @@
+ namespace gba {
+
+ class GbaDrawMemory;
++
++// Optional game-owned, read-only ROM byte override, shared by both CPU paths.
++extern "C" int (*g_rom_read8_override)(std::uint32_t address,
++                                       std::uint8_t original_value,
++                                       std::uint8_t* out_value);
+
+ // Optional game-owned, read-only ROM halfword override. This mirrors the
+ // 32-bit hook below for games whose immutable configuration tables are read
+--- a/src/gba/gba_bus.cpp
++++ b/src/gba/gba_bus.cpp
+@@ -20,6 +20,7 @@
+
+ namespace gba {
+
++extern "C" int (*g_rom_read8_override)(std::uint32_t, std::uint8_t, std::uint8_t*) = nullptr;
+ extern "C" int (*g_rom_read16_override)(std::uint32_t, std::uint16_t,
+                                          std::uint16_t*) = nullptr;
+ extern "C" int (*g_rom_read32_override)(std::uint32_t, std::uint32_t,
+@@ -263,8 +264,13 @@
+                 return static_cast<uint8_t>(save_.eeprom_read_bit());
+             }
+             std::size_t physical = 0;
+-            if (rom_ && matrix_.translate(off, 1, &physical))
+-                return rom_[physical];
++            if (rom_ && matrix_.translate(off, 1, &physical)) {
++                const std::uint8_t original = rom_[physical];
++                std::uint8_t overridden = original;
++                if (g_rom_read8_override && g_rom_read8_override(addr, original, &overridden))
++                    return overridden;
++                return original;
++            }
+             // No-cart open-bus: ROM reads return the cart-address-bus
+             // value (per GBATEK § "GBA Cartridge ROM" — when no cart
+             // asserts data, the 16-bit address drives the data lines).
+--- a/src/runtime/runtime_bus_bridge.cpp
++++ b/src/runtime/runtime_bus_bridge.cpp
+@@ -1395,7 +1395,7 @@
+         g_runtime_force_interp_hook || g_runtime_fn_entry_hook || g_runtime_insn_trace ||
+         g_runtime_trace_enabled || g_runtime_break_pc || g_runtime_bus_read_override ||
+         g_runtime_thumb_alu_imm_override ||
+-        gba::g_rom_read16_override || gba::g_rom_read32_override ||
++        gba::g_rom_read8_override || gba::g_rom_read16_override || gba::g_rom_read32_override ||
+         bus->has_write_observer() || bus->matrix().active() || bus->io().halted() ||
+         bus->io().pending_dma_steal_cycles() ||
+         gbarecomp::g_sampling.load(std::memory_order_relaxed)) return false;
+@@ -1502,7 +1502,8 @@
+        g_session_execution || g_runtime_shadow_tick || g_force_interp ||
+        g_runtime_force_interp_step_active || g_runtime_force_interp_hook ||
+        g_runtime_insn_trace || g_runtime_trace_enabled || g_runtime_break_pc ||
+-       g_runtime_bus_read_override || gba::g_rom_read16_override || gba::g_rom_read32_override ||
++       g_runtime_bus_read_override || gba::g_rom_read8_override || gba::g_rom_read16_override ||
++       gba::g_rom_read32_override ||
+        bus->has_write_observer() || bus->io().halted() ||
+        bus->io().pending_dma_steal_cycles() || bus->matrix().active() ||
+        gbarecomp::g_sampling.load(std::memory_order_relaxed)) return false;
