@@ -104,8 +104,10 @@ if ($BuildBootstrap) {
     Enter-BuildTools
     New-Item -ItemType Directory -Force -Path $local | Out-Null
     $candidate = Join-Path $local 'BOF1R.bootstrap.exe'
+    $iconResource = Join-Path $local 'bootstrap-icon.res'
+    Invoke-Checked rc.exe @('/nologo', '/i', $root, '/fo', $iconResource, (Join-Path $root 'resources.rc'))
     Invoke-Checked cl.exe @('/nologo', '/std:c++20', '/EHsc', '/O2', '/MT', '/W3',
-        (Join-Path $root 'BOF1R.cpp'), ('/Fo:' + (Join-Path $local 'BOF1R.bootstrap.obj')), ('/Fe:' + $candidate),
+        (Join-Path $root 'BOF1R.cpp'), $iconResource, ('/Fo:' + (Join-Path $local 'BOF1R.bootstrap.obj')), ('/Fe:' + $candidate),
         '/link', '/SUBSYSTEM:WINDOWS', 'user32.lib', 'gdi32.lib', 'comdlg32.lib', 'shell32.lib')
     [IO.File]::Move($candidate, $target)
     Write-Host "Setup executable at $target"

@@ -11,6 +11,10 @@ Ninja, a C++20 compiler, and SDL2 development files. Zenity provides GUI setup.
 macOS (Apple Silicon or Intel): open BOF1R.command. Install Xcode Command
 Line Tools and the Python, CMake, Ninja and SDL2 packages from Homebrew.
 
+On Linux and macOS, launcher options accept either --region eu or --region=eu,
+likewise for --language and --rom. Pass game options after --, for example
+BOF1R.exe --region=usa -- --no-window --frames 60.
+
 Your clean ROM is the only game file you need. Omni applies the bundled
 Breath of Fire Improved 2.2 patch by ThegreatBen to the USA ROM. Credits
 also go to FlamePurge (text cleanup), Asaki (color restoration), and

@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Compare stock and folded guest state with the bundled Windows toolchain."""
 import argparse
+import ctypes
+from ctypes import wintypes
+import struct
 import hashlib
 import os
 from pathlib import Path
@@ -11,6 +14,47 @@ import sys
 
 
 SCRIPTS = Path(__file__).resolve().parent
+
+
+def check_icon(executable, ico):
+    # Inspect the actual PE image as a resource file, without starting the game.
+    api = ctypes.WinDLL("kernel32", use_last_error=True)
+    api.LoadLibraryExW.argtypes = (wintypes.LPCWSTR, wintypes.HANDLE, wintypes.DWORD)
+    api.LoadLibraryExW.restype = wintypes.HMODULE
+    api.FindResourceW.argtypes = (wintypes.HMODULE, ctypes.c_void_p, ctypes.c_void_p)
+    api.FindResourceW.restype = wintypes.HRSRC
+    api.SizeofResource.argtypes = (wintypes.HMODULE, wintypes.HRSRC)
+    api.LoadResource.argtypes = (wintypes.HMODULE, wintypes.HRSRC)
+    api.LoadResource.restype = wintypes.HGLOBAL
+    api.LockResource.argtypes = (wintypes.HGLOBAL,)
+    api.LockResource.restype = ctypes.c_void_p
+    api.FreeLibrary.argtypes = (wintypes.HMODULE,)
+    module = api.LoadLibraryExW(str(executable), None, 2)
+    if not module:
+        raise ctypes.WinError(ctypes.get_last_error())
+
+    def resource(kind, name):
+        handle = api.FindResourceW(module, name, kind)
+        if not handle:
+            raise ctypes.WinError(ctypes.get_last_error())
+        memory = api.LockResource(api.LoadResource(module, handle))
+        if not memory:
+            raise ctypes.WinError(ctypes.get_last_error())
+        return ctypes.string_at(memory, api.SizeofResource(module, handle))
+
+    try:
+        group = resource(14, 1)
+        assert group[:6] == ico[:6]
+        count, = struct.unpack_from("<H", ico, 4)
+        for index in range(count):
+            source = 6 + 16 * index
+            entry = 6 + 14 * index
+            assert group[entry:entry+12] == ico[source:source+12]
+            size, start = struct.unpack_from("<II", ico, source + 8)
+            identifier, = struct.unpack_from("<H", group, entry + 12)
+            assert resource(3, identifier) == ico[start:start+size]
+    finally:
+        api.FreeLibrary(module)
 
 
 def main():
@@ -75,6 +119,8 @@ def main():
         result.check_returncode()
         return result.stdout
 
+    artwork = (SCRIPTS.parent / "icon.ico").read_bytes()
+    check_icon(install / "BOF1R.exe", artwork)
     reference = {}
     for mode, python in (("stock", ""), ("compact", sys.executable)):
         for region in ("usa", "eu", "jp"):
@@ -82,6 +128,7 @@ def main():
                             f"-DBOF1R_COMPACT_GUEST_PYTHON={python}"], check=True)
             bench["shard_flags"](build, {"recompiled_000.cpp", "recompiled_001.cpp"}, "-O1", True)
             log = build_report()
+            check_icon(executable, artwork)
             if mode == "compact" and region == "usa":
                 require_compact(log)
             elif mode == "stock" and "BOF1R_COMPACT_OK" in log:

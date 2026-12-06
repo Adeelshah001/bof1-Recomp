@@ -56,12 +56,20 @@ check_update=false
 args=()
 while (( $# )); do
     case "$1" in
-        -h|--help) printf '%s\n' 'BOF1R Omni [--region usa|eu|jp] [--rom PATH] [--language en|fr|de|ja] [--check-update]'; exit 0 ;;
+        -h|--help) printf '%s\n' 'BOF1R Omni [--region usa|eu|jp] [--rom PATH] [--language en|fr|de|ja] [--check-update] [-- GAME_ARGS...]'; exit 0 ;;
         --check-update) check_update=true; shift ;;
+        --) shift; args+=("$@"); break ;;
+        --region=*|--rom=*|--language=*)
+            option=${1%%=*}
+            value=${1#*=}
+            shift
+            set -- "$option" "$value" "$@"
+            continue ;;
         --region|--rom|--language)
-            (( $# >= 2 )) || { message "Missing value for $1."; exit 2; }
+            [[ $# -ge 2 && -n "$2" && "$2" != --* ]] || { message "Missing value for $1."; exit 2; }
             case "$1" in --region) region=$2;; --rom) rom=$2;; --language) language=$2;; esac
             shift 2 ;;
+        -*) message "Unknown launcher option: $1. Pass game options after --."; exit 2 ;;
         *) args+=("$1"); shift ;;
     esac
 done
@@ -198,7 +206,7 @@ if ! python3 -c 'import fcntl; fcntl.flock(9, fcntl.LOCK_EX | fcntl.LOCK_NB)' 2>
     exit 1
 fi
 if [[ -x "$game_exe" && -f "$profile/game.toml" ]]; then exec 9>&-; launch; fi
-if [[ ! -f "$framework/CMakeLists.txt" ]]; then message 'Extract the complete release ZIP before starting setup.'; exit 1; fi
+if [[ ! -f "$framework/CMakeLists.txt" || ! -f "$root/preparation/tomlplusplus/toml.hpp" ]]; then message 'Extract the complete release ZIP before starting setup.'; exit 1; fi
 mkdir -p "$profile/Saves" "$root/Saves"
 generated="$profile/recompiled"
 stage="$profile/stage"

@@ -5,6 +5,7 @@ import hashlib
 import io
 import json
 import os
+from contextlib import redirect_stdout
 from pathlib import Path
 import runpy
 import tempfile
@@ -181,6 +182,18 @@ for name, data in original.items():
 (root / "VERSION").write_text("v0.4.0\n", encoding="utf-8")
 rom = root / "Synthetic ROM.gba"
 rom.write_bytes(b"not a game")
+
+# A manual terminal check reports the installed and available versions without
+# staging an update, creating a retry marker or suppressing the next GUI check.
+notice = io.StringIO()
+metadata_only = Mock(return_value=json.dumps(release).encode())
+with patch.dict(os.environ, {"BOF1R_OMNI_HEADLESS": "1"}, clear=True), \
+     patch.dict(check.__globals__, download=metadata_only), redirect_stdout(notice):
+    check(root, manual=True)
+    check(root, manual=False)
+metadata_only.assert_called_once()
+assert tag in notice.getvalue() and "v0.4.0" in notice.getvalue() and "/releases/tag/" in notice.getvalue()
+assert not (root / "LocalBuild/update/omni").exists()
 
 with patch.dict(os.environ, {}, clear=True):
     no_prompt = Mock(side_effect=AssertionError("Stable startup required a prompt"))

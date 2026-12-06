@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import http.client
 import io
+import os
 import pathlib
 import shutil
 import subprocess
@@ -222,7 +223,7 @@ def stage_tools(cache, prep):
     shutil.copy2(ROOT / "docs/ninja-license.txt", prep / "ninja-license.txt")
 
 
-def prepare_sources(prep, cache, platform):
+def prepare_sources(prep, cache):
     framework = cache / "gbarecomp"
     arm = cache / "arm-recomp-core"
     git_cache(framework, "mstan/gbarecomp", FRAMEWORK)
@@ -233,10 +234,9 @@ def prepare_sources(prep, cache, platform):
     export(arm, ARM_CORE, destination / "external/arm-recomp-core")
     for patch in (ROOT / "patches/order.txt").read_text().splitlines():
         run("git", "apply", "--ignore-whitespace", ROOT / "patches" / patch, cwd=destination)
-    if platform != "windows":
-        toml = cache / "tomlplusplus"
-        git_cache(toml, "marzer/tomlplusplus", TOML)
-        export(toml, TOML, prep / "tomlplusplus", "LICENSE", "toml.hpp")
+    toml = cache / "tomlplusplus"
+    git_cache(toml, "marzer/tomlplusplus", TOML)
+    export(toml, TOML, prep / "tomlplusplus", "LICENSE", "toml.hpp")
 
 
 def stage_open_bios(prep):
@@ -293,7 +293,7 @@ def assemble(platform, version, out, cache, cxx, improved_ips=None, bundled_ips=
     folder = tempfile.mkdtemp(prefix="bof1r-stage-")
     package = pathlib.Path(folder) / "Breath of Fire Recomp"
     prep = package / "preparation"
-    prepare_sources(prep, cache, platform)
+    prepare_sources(prep, cache)
     for name in ("CMakeLists.txt", "game.toml", "config.ini"):
         shutil.copy2(ROOT / name, package)
     # The self-updater (src/update_check.h) reads its own version
@@ -321,12 +321,20 @@ def assemble(platform, version, out, cache, cxx, improved_ips=None, bundled_ips=
     if bundled_ips is not None:
         (prep / "improved-2.2.bofpatch").write_bytes(bundled_ips)
     if platform == "windows":
-        for name in ("start_bof1r_recomp.ps1", "resources.rc"):
+        for name in ("start_bof1r_recomp.ps1", "resources.rc", "icon.ico"):
             shutil.copy2(ROOT / name, package)
         stage_tools(cache, prep)
         stage_python(prep, cache)
+        compiler_dir = pathlib.Path(shutil.which(cxx) or cxx).resolve().parent
+        target = run(cxx, "-dumpmachine", capture_output=True, text=True).stdout.strip()
+        windres = shutil.which(f"{target}-windres", path=str(compiler_dir)) or shutil.which("windres", path=str(compiler_dir))
+        if not windres:
+            raise RuntimeError(f"No resource compiler beside {cxx}")
+        icon_object = pathlib.Path(folder) / "icon.o"
+        run(windres, "-I", str(ROOT), "-i", ROOT / "resources.rc", "-o", icon_object,
+            env={**os.environ, "PATH": str(compiler_dir) + os.pathsep + os.environ["PATH"]})
         run(cxx, "-std=c++20", "-O2", "-municode", "-mwindows", "-static",
-            ROOT / "BOF1R.cpp", "-o", package / "BOF1R.exe", "-lcomdlg32", "-lgdi32", "-luser32", "-lshell32")
+            ROOT / "BOF1R.cpp", icon_object, "-o", package / "BOF1R.exe", "-lcomdlg32", "-lgdi32", "-luser32", "-lshell32")
     else:
         shutil.copy2(ROOT / "scripts/setup-linux.sh", package / "scripts/setup-linux.sh")
         if platform == "macos":

@@ -44,7 +44,7 @@ function Start-Process {
 """
 
 
-def fixture(root, launcher, runner, *, failed=False, legacy=False):
+def fixture(root, launcher, runner, *, failed=False, legacy=False, installed="v0.4.6", target="v0.4.7"):
     profile = root / "LocalBuild/profiles/usa"
     work = root / "LocalBuild/update/omni"
     stage = work / "download"
@@ -58,7 +58,7 @@ def fixture(root, launcher, runner, *, failed=False, legacy=False):
         p = profile / name
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(data)
-    (root / "VERSION").write_bytes(b"v0.4.6\n")
+    (root / "VERSION").write_text(installed + "\n", encoding="ascii")
     scripts = root / "scripts"
     scripts.mkdir()
     shutil.copyfile(REPO / "scripts/omni-update.py", scripts / "omni-update.py")
@@ -69,15 +69,15 @@ def fixture(root, launcher, runner, *, failed=False, legacy=False):
     rom.write_bytes(b"not a real ROM")
     (profile / "source-rom.txt").write_text(str(rom), encoding="utf-8")
     package.mkdir(parents=True)
-    archive = stage / f"BOF1R-v0.4.7-{TARGET}.zip"
-    files = {"VERSION": b"v0.4.7\n", "BOF1R.exe": b"", "scripts/omni-update.py": b"",
+    archive = stage / f"BOF1R-{target}-{TARGET}.zip"
+    files = {"VERSION": (target + "\n").encode("ascii"), "BOF1R.exe": b"", "scripts/omni-update.py": b"",
              "scripts/prepare-region.py": b"", "profiles/eu.toml": b"", "profiles/jp.toml": b"",
              "start_bof1r_recomp.ps1": (("exit 9\n" if failed else BUILD_STUB).encode("ascii"))}
     manifest = "".join(f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in files.items())
     with zipfile.ZipFile(archive, "w") as z:
         for name, data in {**files, "SHA256SUMS.txt": manifest.encode("ascii")}.items():
             z.writestr(f"Breath of Fire Recomp/{name}", data)
-    (work / f"verified-v0.4.7-{TARGET}.json").write_text(json.dumps({
+    (work / f"verified-{target}-{TARGET}.json").write_text(json.dumps({
         "package": str(package), "archive": str(archive), "sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
     }), encoding="utf-8")
     env = {k: v for k, v in os.environ.items() if k not in (
@@ -93,7 +93,7 @@ def fixture(root, launcher, runner, *, failed=False, legacy=False):
         picked = json.loads(result.read_text(encoding="utf-8"))
         assert (Path(picked["root"]), Path(picked["cwd"]), picked["region"], picked["language"]) == (
             root, profile, "usa", "en")
-        ready = profile / "active-v0.4.7.json"
+        ready = profile / f"active-{target}.json"
         if failed:
             assert not ready.exists()
         else:
@@ -108,11 +108,11 @@ def fixture(root, launcher, runner, *, failed=False, legacy=False):
         else:
             assert {k: Path(picked[k]) for k in ("app", "exe", "config")} == {
                 k: Path(v) for k, v in activation.items()}
-            assert (Path(picked["app"]) / "VERSION").read_bytes() == b"v0.4.7\n"
+            assert (Path(picked["app"]) / "VERSION").read_bytes() == (target + "\n").encode("ascii")
             assert "The update was not activated" not in finished.stdout
         # Native writer emits progress only for the first build attempt.
         assert ("##PHASE 25-90 Building verified update" in finished.stdout) == (run == 0), finished.stdout
-        assert len(list(work.glob("activate-v0.4.7-*"))) == 1, "Cached launch rebuilt the update"
+        assert len(list(work.glob(f"activate-{target}-*"))) == 1, "Cached launch rebuilt the update"
         assert all((profile / name).read_bytes() == data for name, data in original.items())
     print(f"Windows PowerShell 5.1: {root.name} first/cached launch and original save verified.")
 
@@ -135,3 +135,7 @@ if len(sys.argv) > 1:
     print("Compatibility script SHA-256:", hashlib.sha256(compatibility.read_bytes()).hexdigest())
 fixture(workspace / "verified update café", launcher, runner)
 fixture(workspace / "failed update", launcher, runner, failed=True)
+
+# Versioned transition cases use the same synthetic executable-selection probe.
+fixture(workspace / "v047 repaired café", launcher, runner, installed="v0.4.7", target="v0.4.8")
+fixture(workspace / "next candidate café", launcher, runner, installed="v0.4.8", target="v0.4.9")
