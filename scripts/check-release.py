@@ -91,7 +91,7 @@ for supplied in (arg for arg in sys.argv[1:] if arg != "--require-bundled-improv
         }
         assert manifest["preparation/tomlplusplus/toml.hpp"] == "6b5172ad4dd6519aec67b919181fa7a38a2234131e5b2afa232dfe444819783e"
         if windows:
-            required.update(("preparation/python/python.exe", "resources.rc", "icon.ico"))
+            required.update(("preparation/python/python.exe", "resources.rc", "icon.ico", "preparation/bof1r-icon.o"))
         else:
             required.add("scripts/setup-linux.sh")
             assert archive.getinfo(boot).external_attr >> 16 & 0o111
