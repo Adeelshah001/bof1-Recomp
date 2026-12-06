@@ -1,5 +1,6 @@
 """Generate the roadmap and dashboard from the versioned task records."""
 import argparse
+import hashlib
 import json
 import re
 import subprocess
@@ -21,7 +22,13 @@ def records(items):
     return result
 
 
-def validate(base, tasks):
+def approved_transition(old, row, approvals):
+    payload = json.dumps([old, row], sort_keys=True, ensure_ascii=False).encode()
+    digest = hashlib.sha256(payload).hexdigest()
+    return any(a.get('sha256') == digest and a.get('reason') and a.get('review') for a in approvals)
+
+
+def validate(base, tasks, approvals=()):
     for task, old in records(base).items():
         if task not in tasks:
             raise ValueError(f'Missing historical task {task}')
@@ -31,7 +38,8 @@ def validate(base, tasks):
         if row['revision'] != old['revision'] + 1:
             raise ValueError(f'Stale revision for {task}')
         if row['progress'] < old['progress'] or (old['status'] == 'complete' and row['status'] != 'complete'):
-            raise ValueError(f'Task {task} needs an owner-approved reopening')
+            if not approved_transition(old, row, approvals):
+                raise ValueError(f'Task {task} needs an owner-approved reopening')
 
 
 def qa_records(items):
@@ -44,7 +52,7 @@ def qa_records(items):
     return result
 
 
-def validate_qa(base, current):
+def validate_qa(base, current, approvals=()):
     for key, old in qa_records(base).items():
         updated = current.get(key)
         if updated is None:
@@ -52,7 +60,8 @@ def validate_qa(base, current):
         if updated != old and updated['revision'] != old['revision'] + 1:
             raise ValueError(f'Stale QA revision for {key}')
         if old['status'] == 'Complete' and updated['status'] != old['status']:
-            raise ValueError(f'QA package {key} needs an owner-approved reopening')
+            if not approved_transition(old, updated, approvals):
+                raise ValueError(f'QA package {key} needs an owner-approved reopening')
 
 
 def main():
@@ -64,7 +73,9 @@ def main():
     tasks = records(store['tasks'])
     if args.base:
         data = subprocess.check_output(['git', 'show', f'{args.base}:{STORE}'], cwd=ROOT)
-        validate(json.loads(data)['tasks'], tasks)
+        prior = json.loads(data)
+        validate(prior['tasks'], tasks, prior.get('approved_transitions', []))
+        validate_qa(prior.get('qa_packages', []), qa_records(store['qa_packages']), prior.get('approved_transitions', []))
     packages = qa_records(store['qa_packages'])
     rows = []
     milestones = []

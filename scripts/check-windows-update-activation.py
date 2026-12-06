@@ -20,19 +20,22 @@ if (-not $OmniBuild -or $env:BOF1R_OMNI_BUILD_ONLY -ne '1' -or
     -not (Test-Path -LiteralPath $RomPath -PathType Leaf)) { exit 3 }
 $p = Join-Path $PSScriptRoot "LocalBuild/profiles/$Region"
 New-Item -ItemType Directory -Path $p -Force | Out-Null
-[IO.File]::WriteAllText((Join-Path $p 'BOF1R-game.exe'), 'updated game')
+Copy-Item -LiteralPath $env:BOF1R_FIXTURE_UPDATED -Destination (Join-Path $p 'BOF1R-game.exe')
 [IO.File]::WriteAllText((Join-Path $p 'SDL2.dll'), 'same SDL')
 [IO.File]::WriteAllLines((Join-Path $p 'game.toml'), @('[save]', 'path = "Saves/unused.sav"'))
 """
-RUN_LAUNCHER = """param([string]$Launcher, [string]$Result)
+RUN_LAUNCHER = r"""param([string]$Launcher, [string]$Result)
 $ErrorActionPreference = 'Stop'
 if ($PSVersionTable.PSVersion.Major -ne 5 -or $PSVersionTable.PSVersion.Minor -ne 1) {
     throw 'This fixture must run on the same Windows PowerShell 5.1 as BOF1R.exe.'
 }
-# Exercise the real wrapper, but record the launch instead of executing a dummy game.
+# Record the wrapper selection and independently observe the process that actually starts.
 function Start-Process {
     param([string]$FilePath, [string]$WorkingDirectory)
     if (Test-Path -LiteralPath $Result) { throw 'Game was launched twice.' }
+    $env:BOF1R_FIXTURE_OBSERVATION = "$Result.observed"
+    $child = Microsoft.PowerShell.Management\Start-Process -FilePath $FilePath -WorkingDirectory $WorkingDirectory -PassThru -Wait
+    if ($child.ExitCode -ne 0) { throw "Activation probe exited $($child.ExitCode)" }
     $selected = @{
         exe=$FilePath; cwd=$WorkingDirectory; root=$env:BOF1R_OMNI_ROOT
         app=$env:BOF1R_OMNI_APP; config=$env:BOF1R_OMNI_GAME_CONFIG
@@ -50,7 +53,7 @@ def fixture(root, launcher, runner, *, failed=False, legacy=False, installed="v0
     stage = work / "download"
     package = stage / "Breath of Fire Recomp"
     original = {
-        "BOF1R-game.exe": b"old game", "SDL2.dll": b"same SDL",
+        "BOF1R-game.exe": (runner.parent / "original.exe").read_bytes(), "SDL2.dll": b"same SDL",
         "game.toml": b'[save]\npath = "Saves/existing adventure.sav"\n',
         "Saves/existing adventure.sav": b"existing adventure", "config.ini": b"old settings",
     }
@@ -83,6 +86,7 @@ def fixture(root, launcher, runner, *, failed=False, legacy=False, installed="v0
     env = {k: v for k, v in os.environ.items() if k not in (
         "BOF1R_NO_UPDATE_CHECK", "BOF1R_OMNI_HEADLESS", "BOF1R_OMNI_BUILD_ONLY",
     )}
+    env["BOF1R_FIXTURE_UPDATED"] = str(runner.parent / "updated.exe")
     for run in range(2):
         (work / "last-check").touch()  # No network; only local activation is under test.
         result = root / f"launch-{run}.json"
@@ -110,6 +114,12 @@ def fixture(root, launcher, runner, *, failed=False, legacy=False, installed="v0
                 k: Path(v) for k, v in activation.items()}
             assert (Path(picked["app"]) / "VERSION").read_bytes() == (target + "\n").encode("ascii")
             assert "The update was not activated" not in finished.stdout
+        observed_path, observed_binary, observed_version = Path(str(result) + ".observed").read_text(encoding="utf-8-sig").splitlines()
+        expected_binary = "original" if failed or legacy else "updated"
+        expected_version = installed if failed or legacy else target
+        assert Path(observed_path) == Path(picked["exe"])
+        assert (observed_binary, observed_version) == (expected_binary, expected_version)
+        assert Path(observed_path).read_bytes() == (runner.parent / (expected_binary + ".exe")).read_bytes()
         # Native writer emits progress only for the first build attempt.
         assert ("##PHASE 25-90 Building verified update" in finished.stdout) == (run == 0), finished.stdout
         assert len(list(work.glob(f"activate-{target}-*"))) == 1, "Cached launch rebuilt the update"
@@ -118,6 +128,30 @@ def fixture(root, launcher, runner, *, failed=False, legacy=False, installed="v0
 
 
 workspace = Path(tempfile.mkdtemp(dir=os.environ.get("RUNNER_TEMP"), prefix="BOF1R handoff "))
+# The probe runs in its own process and reads the activated package's VERSION.
+compiler = Path(os.environ["SystemRoot"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
+source = workspace / "probe.cs"
+source.write_text(r"""
+using System;
+using System.Diagnostics;
+using System.IO;
+class Probe {
+    static void Main() {
+#if UPDATED
+        const string identity = "updated";
+#else
+        const string identity = "original";
+#endif
+        string app = Environment.GetEnvironmentVariable("BOF1R_OMNI_APP");
+        string result = Environment.GetEnvironmentVariable("BOF1R_FIXTURE_OBSERVATION");
+        File.WriteAllLines(result, new string[] { Process.GetCurrentProcess().MainModule.FileName,
+            identity, File.ReadAllText(Path.Combine(app, "VERSION")).Trim() });
+    }
+}
+""", encoding="ascii")
+for binary in ("original", "updated"):
+    subprocess.run([str(compiler), "/nologo", "/define:" + binary.upper(),
+                    "/out:" + str(workspace / (binary + ".exe")), str(source)], check=True)
 runner = workspace / "probe.ps1"
 runner.write_text(RUN_LAUNCHER, encoding="ascii")
 launcher = REPO / "start_bof1r_recomp.ps1"
@@ -139,3 +173,9 @@ fixture(workspace / "failed update", launcher, runner, failed=True)
 # Versioned transition cases use the same synthetic executable-selection probe.
 fixture(workspace / "v047 repaired café", launcher, runner, installed="v0.4.7", target="v0.4.8")
 fixture(workspace / "next candidate café", launcher, runner, installed="v0.4.8", target="v0.4.9")
+
+if len(sys.argv) == 4:
+    released_47, released_48 = map(Path, sys.argv[2:])
+    fixture(workspace / "unrepaired v047", released_47, runner, legacy=True, installed="v0.4.7", target="v0.4.8")
+    fixture(workspace / "released hotfix", released_48, runner, installed="v0.4.7", target="v0.4.8")
+    fixture(workspace / "released v048", released_48, runner, installed="v0.4.8", target="v0.4.9")

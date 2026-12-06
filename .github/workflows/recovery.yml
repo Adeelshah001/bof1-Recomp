@@ -24,6 +24,7 @@ jobs:
           python3 scripts/task-records.py
           python3 scripts/check-recovery-negative.py
           python3 scripts/check-recovery.py "$BASE"
+          python3 scripts/review-recovery-diff.py "$BASE"
           if [[ "$TARGET" == main ]]; then
             python3 scripts/check-leases.py "$BASE" --branch "$LANE"
           else

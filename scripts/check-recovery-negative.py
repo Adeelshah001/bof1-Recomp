@@ -49,3 +49,10 @@ class Capture:
         return payload
 assert client.run(Capture(), 18, 'DOWN') == dict(cmd='run_frames', n=18, keyinput=895)
 print('Lease, QA records and gamepad protocol controls passed')
+
+signals = runpy.run_path(str(here / 'review-recovery-diff.py'))
+change = b'@@ -1 +1 @@\n-assert(correct_result);\n+return true;\n'
+assert signals['signal']('tests/fixtures/probe.cpp', change, lambda: ()) is not None
+reversed_change = b'@@ -1 +1 @@\n-return true;\n+assert(correct_result);\n'
+assert signals['signal']('src/main.cpp', change, lambda: [reversed_change]) is not None
+assert signals['signal']('src/main.cpp', change, lambda: []) is None

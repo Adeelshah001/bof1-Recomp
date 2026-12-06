@@ -356,7 +356,7 @@
     {
       "id": "24",
       "title": "Windows release: restore the executable icon",
-      "status": "planned",
+      "status": "active",
       "progress": 0,
       "version": null,
       "detail": "The current Windows release reportedly shows a missing EXE icon. Find where the icon resource is lost, make the intended logo appear on BOF1R.exe and shortcuts, and check a freshly extracted published-style ZIP in Windows Explorer before and after setup."
@@ -388,7 +388,7 @@
     {
       "id": "28",
       "title": "In-game menu: remove the purple opening flash",
-      "status": "planned",
+      "status": "blocked",
       "progress": 0,
       "version": null,
       "detail": "Trace the brief purple frame when opening the original in-game menu. Fix the source without removing intended fades. Compare repeat menu opens with Widescreen On and Off. Separate from the battle-entry Widescreen fix."
@@ -404,7 +404,7 @@
     {
       "id": "30",
       "title": "Correct the small katakana in Check Update",
-      "status": "planned",
+      "status": "active",
       "progress": 0,
       "version": null,
       "detail": "GLYPH-01. Validate the caption against the regional font."
@@ -412,7 +412,7 @@
     {
       "id": "31",
       "title": "Validate POSIX launcher arguments",
-      "status": "planned",
+      "status": "active",
       "progress": 0,
       "version": null,
       "detail": "CLI-V044-01. Reproduce equals syntax and unknown options."
@@ -420,7 +420,7 @@
     {
       "id": "32",
       "title": "Show the available release in the terminal",
-      "status": "planned",
+      "status": "active",
       "progress": 0,
       "version": null,
       "detail": "UPD-V045-01. Verify manual and cached update notices."
@@ -428,7 +428,7 @@
     {
       "id": "33",
       "title": "Replay the Obelisk shrine exit",
-      "status": "planned",
+      "status": "active",
       "progress": 0,
       "version": null,
       "detail": "EU-V046-01. Compare the recovered save with the no-dialogue control on stock and the candidate."
@@ -436,7 +436,7 @@
     {
       "id": "34",
       "title": "Replay the post-Wizard freeze",
-      "status": "planned",
+      "status": "blocked",
       "progress": 0,
       "version": null,
       "detail": "Winlan. Compare the archived checkpoint on stock and the candidate."
@@ -444,7 +444,7 @@
     {
       "id": "35",
       "title": "Replay the early Lv99 battle entry",
-      "status": "planned",
+      "status": "active",
       "progress": 0,
       "version": null,
       "detail": "JP Lv99. Check the original encounter after cold and warm launches. Japanese parity remains paused."
@@ -452,7 +452,7 @@
     {
       "id": "36",
       "title": "Supply the pinned build dependency",
-      "status": "planned",
+      "status": "active",
       "progress": 0,
       "version": null,
       "detail": "No-Git setup. Verify both configuration stages on a clean install."

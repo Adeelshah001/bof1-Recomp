@@ -42,9 +42,10 @@ def main():
     tasks = tracker['records'](json.loads((ROOT / store).read_text())['tasks'])
     if store in tracked:
         prior = json.loads(git('show', f'{args.base}:{store}'))
-        tracker['validate'](prior['tasks'], tasks)
+        approvals = prior.get('approved_transitions', [])
+        tracker['validate'](prior['tasks'], tasks, approvals)
         current = json.loads((ROOT / store).read_text())['qa_packages']
-        tracker['validate_qa'](prior.get('qa_packages', []), tracker['qa_records'](current))
+        tracker['validate_qa'](prior.get('qa_packages', []), tracker['qa_records'](current), approvals)
     else:
         old_ids = set(re.findall(r'^\| (\d[\d.]*) \|', git('show', f'{args.base}:agent-docs/BOARD.md'), re.M))
         if old_ids - tasks.keys():
