@@ -330,7 +330,7 @@ def assemble(platform, version, out, cache, cxx, improved_ips=None, bundled_ips=
         windres = shutil.which(f"{target}-windres", path=str(compiler_dir)) or shutil.which("windres", path=str(compiler_dir))
         if not windres:
             raise RuntimeError(f"No resource compiler beside {cxx}")
-        icon_object = pathlib.Path(folder) / "icon.o"
+        icon_object = prep / "bof1r-icon.o"
         run(windres, "-I", str(ROOT), "-i", ROOT / "resources.rc", "-o", icon_object,
             env={**os.environ, "PATH": str(compiler_dir) + os.pathsep + os.environ["PATH"]})
         run(cxx, "-std=c++20", "-O2", "-municode", "-mwindows", "-static",

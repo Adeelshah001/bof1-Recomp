@@ -129,8 +129,15 @@ elseif(BOF1R_COMPACT_GUEST_PYTHON)
 endif()
 
 if(WIN32)
-    add_executable(BOF1R WIN32 src/main.cpp resources.rc)
-    set_property(SOURCE resources.rc APPEND PROPERTY OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/icon.ico")
+    # Packaged MinGW windres cannot invoke its preprocessor from an install path
+    # containing spaces. Link the same COFF resource used by the launcher.
+    set(packaged_icon "${CMAKE_CURRENT_SOURCE_DIR}/preparation/bof1r-icon.o")
+    if(MINGW AND EXISTS "${packaged_icon}")
+        add_executable(BOF1R WIN32 src/main.cpp "${packaged_icon}")
+    else()
+        add_executable(BOF1R WIN32 src/main.cpp resources.rc)
+        set_property(SOURCE resources.rc APPEND PROPERTY OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/icon.ico")
+    endif()
 else()
     add_executable(BOF1R src/main.cpp)
     set_target_properties(BOF1R PROPERTIES SUFFIX ".exe")
