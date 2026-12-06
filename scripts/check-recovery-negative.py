@@ -27,3 +27,25 @@ rejected(order, ['B', 'A'], ['A', 'B'], ['A', 'B'])
 rejected(order, ['A'], ['A'], ['A', 'B'])
 order(['A', 'C', 'B'], ['A', 'B', 'C'], ['A', 'B'])
 print('Tracker and patch negative controls passed')
+
+lease = runpy.run_path(str(here / 'check-leases.py'))
+original = dict(branch='lane/a', owner='Astra', base='a' * 40,
+                paths=['patches/one.patch', 'upstream/src/runtime/runtime.cpp'])
+competing = dict(original, branch='lane/b', paths=['patches/two.patch', 'upstream/src/runtime/runtime.cpp'])
+registry = dict(integrator='Astra', tracker_writer='Astra', active=[original, competing])
+rejected(lease['claims'], registry)
+lease['claims'](dict(registry, active=[competing]))
+sample = b'diff --git a/src/runtime/runtime.cpp b/src/runtime/runtime.cpp\n--- a/src/runtime/runtime.cpp\n+++ b/src/runtime/runtime.cpp\n@@ -1 +1 @@\n-old\n+new\n'
+assert lease['patch_paths'](sample) == {'upstream/src/runtime/runtime.cpp'}
+
+qa = dict(id='QA-001', status='Complete', revision=3)
+rejected(tracker['validate_qa'], [qa], {})
+rejected(tracker['validate_qa'], [qa], {'QA-001': dict(qa, revision=4, status='Available')})
+rejected(tracker['validate_qa'], [qa], {'QA-001': dict(qa, owner='stale')})
+
+client = runpy.run_path(str(here.parent / 'agent-docs/tools/tcp_drive.py'))['Client']
+class Capture:
+    def call(self, **payload):
+        return payload
+assert client.run(Capture(), 18, 'DOWN') == dict(cmd='run_frames', n=18, keyinput=895)
+print('Lease, QA records and gamepad protocol controls passed')

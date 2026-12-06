@@ -1,6 +1,6 @@
 # BOF1R — Project Board (shared, all agents)
 
-**Recovery freeze (Dec 5).** Astra is the sole active engineer. Historical assignments and scheduled procedures below are suspended until the owner authorizes resumption. Submit changes to the canonical task records for review.
+**Recovery freeze (Dec 5).** Astra is the sole active engineer. Historical assignments and scheduled procedures below are suspended until the owner authorizes resumption. The current operating rules are in [AGENTS.md](../AGENTS.md). The integrator generates this table and the QA queue from the canonical records.
 
 The whole roadmap and project state in one place. **Managed and
 coordinated by Dots** (user decision, 2026-12-03). Every agent reads this

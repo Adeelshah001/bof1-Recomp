@@ -1,0 +1,9 @@
+# Enable required code-owner review on main to enforce these ownership rules.
+/.github/ @Adeelshah001
+/AGENTS.md @Adeelshah001
+/agent-docs/ @Adeelshah001
+/scripts/ @Adeelshah001
+/tests/ @Adeelshah001
+/patches/ @Adeelshah001
+/CMakeLists.txt @Adeelshah001
+/start_bof1r_recomp.ps1 @Adeelshah001

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Drive a BOF1R --tcp-observe instance: frames, keys, screenshots, IO dumps."""
+"""Drive a BOF1R --tcp instance: frames, keys, screenshots, IO dumps."""
 import json, socket, struct, sys
 
 KEYS = dict(A=0x001, B=0x002, SELECT=0x004, START=0x008, RIGHT=0x010,
@@ -17,7 +17,7 @@ class Client:
     def run(self, n, *pressed):
         v = 0x3FF
         for k in pressed: v &= ~KEYS[k]
-        return self.call(cmd="run_frames", n=n, value=v)
+        return self.call(cmd="run_frames", n=n, keyinput=v)
     def shot(self, path, presentation=True):
         r = self.call(cmd="presentation_screenshot" if presentation else "screenshot")
         assert r.get("ok"), r

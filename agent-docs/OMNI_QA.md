@@ -40,6 +40,8 @@ past an actor's XP table (4,000 guest routine cases verified).
 
 ## Gemini smoke checklist
 
+Historical procedure. Follow the current freeze and evidence rules in [AGENTS.md](../AGENTS.md) before starting a QA assignment.
+
 1. Extract into a writable path with spaces and non-ASCII characters. Try
    each ROM alone, all together, and a wrong-hash ROM. Exercise the picker
    and automatic drop-in. Check that the launcher remains the launcher.

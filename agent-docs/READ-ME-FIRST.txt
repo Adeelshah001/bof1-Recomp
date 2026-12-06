@@ -1,3 +1,6 @@
+Current work and build instructions are in /AGENTS.md and the top-level README.
+The following November notes are retained for project history.
+
 BOF1R - Breath of Fire (GBA) Improved, Windows recomp
 ========================================================
 This folder set is the ONE main build. All fixes go here.

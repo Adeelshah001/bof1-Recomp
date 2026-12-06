@@ -1,6 +1,9 @@
 name: macOS and Linux Omni verification
 
 on:
+  push:
+    branches: [main]
+  merge_group:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
   workflow_dispatch:
@@ -17,7 +20,7 @@ jobs:
         # hosted Arm runners. This cross-port candidate, ready and manual runs test both.
         include: >-
           ${{ fromJSON(
-            (github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false || github.head_ref == 'astra/opt-in-guest-compact')
+            (github.event_name != 'pull_request' || github.head_ref == 'recovery/integration' || github.event.pull_request.draft == false || github.head_ref == 'astra/opt-in-guest-compact')
             && '[{"runner":"macos-15","arch":"arm64"},{"runner":"macos-15-intel","arch":"x86_64"},{"runner":"ubuntu-24.04","arch":"x86_64"}]'
             || '[{"runner":"macos-15-intel","arch":"x86_64"},{"runner":"ubuntu-24.04","arch":"x86_64"}]'
           ) }}
