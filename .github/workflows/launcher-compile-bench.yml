@@ -12,25 +12,10 @@ on:
         description: Include experimental instruction folding (O1 only)
         type: boolean
         default: false
+  push:
+    branches: [main]
+  merge_group:
   pull_request:
-    paths:
-      - '.github/workflows/launcher-compile-bench.yml'
-      - 'BOF1R.cpp'
-      - 'CMakeLists.txt'
-      - 'start_bof1r_recomp.ps1'
-      - 'src/main.cpp'
-      - 'scripts/package-release.py'
-      - 'scripts/check-windows-one-toolchain.py'
-      - 'tests/fixtures/one-toolchain/**'
-      - 'patches/gbarecomp-bof1r-overlay-include-root.patch'
-      - 'scripts/bench-windows-codegen-build.py'
-      - 'scripts/check-windows-guest-replay.py'
-      - 'scripts/check-host-build.py'
-      - 'scripts/compile-guest.py'
-      - 'scripts/check-compact-codegen.py'
-      - 'scripts/check-controller-config.py'
-      - 'patches/gbarecomp-bof1r-input-remap.patch'
-      - 'scripts/check-windows-build-cancel.ps1'
 
 permissions:
   contents: read
@@ -40,7 +25,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 35
     env:
-      BOF1R_BENCH_COMPACT: ${{ (github.event_name == 'pull_request' || inputs.compact) && '1' || '0' }}
+      BOF1R_BENCH_COMPACT: ${{ (github.event_name != 'workflow_dispatch' || inputs.compact) && '1' || '0' }}
       BOF1R_BENCH_CANDIDATE: ${{ inputs.candidate || 'O1' }}
     steps:
       - uses: actions/checkout@v5

@@ -1743,3 +1743,5 @@ Package verdict PASS (0 new regressions on published v0.4.5, Linux ZIP; main @ c
 ## 2026-12-05 · Recovery freeze and release reconciliation
 
 Astra is the sole recovery engineer. The one-package handoff recorded above was superseded by 07353e5. After explicit restart approval, use the latest published stable release and three regional packages per chime. Main contains the v0.4.8 Windows repair and later unreleased USA/JP coverage. The active Windows launcher source is root BOF1R.cpp. launcher/launcher.cpp is historical. EU uses program ID ABFX. Historical QA telemetry also uses ABFP. Preserve each source label when joining evidence.
+
+Recovery operating rules now live in /AGENTS.md. The owner confirmed the other agents stopped. Historical assignments and schedules are suspended. Astra is the sole integrator and tracker writer. The owner will arrange an independent read-only review.

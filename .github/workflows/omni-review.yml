@@ -1,6 +1,9 @@
 name: Omni preview packages
 
 on:
+  push:
+    branches: [main]
+  merge_group:
   pull_request:
   workflow_dispatch:
 
@@ -76,11 +79,15 @@ jobs:
       - name: Verify first and cached activation under Windows PowerShell 5.1
         shell: powershell
         run: |
-          git fetch --depth=1 origin refs/tags/v0.4.6
+          git fetch --depth=1 origin refs/tags/v0.4.6 refs/tags/v0.4.7 refs/tags/v0.4.8
           if ($LASTEXITCODE -ne 0) { throw 'Could not read the released launcher fixture' }
           python -c "import pathlib,subprocess,sys; p=pathlib.Path(sys.argv[1]); p.write_bytes(subprocess.check_output(['git','show','7f4692d410c9e0da20c2da8411d9db16edad8c7e:start_bof1r_recomp.ps1']))" "$env:RUNNER_TEMP/BOF1R-v0.4.6-start.ps1"
           if ($LASTEXITCODE -ne 0) { throw 'Released launcher fixture unavailable' }
-          python scripts/check-windows-update-activation.py "$env:RUNNER_TEMP/BOF1R-v0.4.6-start.ps1"
+          python -c "import pathlib,subprocess,sys; p=pathlib.Path(sys.argv[1]); p.write_bytes(subprocess.check_output(['git','show','d3ee43f0bbce071170dd4fddc67dcc08c750406d:start_bof1r_recomp.ps1']))" "$env:RUNNER_TEMP/BOF1R-v0.4.7-start.ps1"
+          if ($LASTEXITCODE -ne 0) { throw 'v0.4.7 fixture unavailable' }
+          python -c "import pathlib,subprocess,sys; p=pathlib.Path(sys.argv[1]); p.write_bytes(subprocess.check_output(['git','show','169e8edbb53d6a47ac60e57325c84c892320e00b:start_bof1r_recomp.ps1']))" "$env:RUNNER_TEMP/BOF1R-v0.4.8-start.ps1"
+          if ($LASTEXITCODE -ne 0) { throw 'v0.4.8 fixture unavailable' }
+          python scripts/check-windows-update-activation.py "$env:RUNNER_TEMP/BOF1R-v0.4.6-start.ps1" "$env:RUNNER_TEMP/BOF1R-v0.4.7-start.ps1" "$env:RUNNER_TEMP/BOF1R-v0.4.8-start.ps1"
       - name: Verify pinned Windows cart and BIOS codegen and retry
         run: python scripts/check-windows-codegen.py
 

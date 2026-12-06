@@ -69,6 +69,7 @@ def stage_package(work, cache, port):
     run(sys.executable, str(ROOT / "scripts/package-release.py"), port,
         "--version", "v0.0-omni-preview", "--output", str(dist), "--cache", str(cache))
     archive, = dist.glob("*.zip")
+    run(sys.executable, str(ROOT / "scripts/check-release.py"), str(archive))
     with ZipFile(archive) as zipped:
         if any(name.lower().endswith((".gba", ".ips", ".sav")) for name in zipped.namelist()):
             raise SystemExit(f"The {port} package contains game files")
