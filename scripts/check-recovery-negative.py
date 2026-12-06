@@ -56,3 +56,9 @@ assert signals['signal']('tests/fixtures/probe.cpp', change, lambda: ()) is not 
 reversed_change = b'@@ -1 +1 @@\n-return true;\n+assert(correct_result);\n'
 assert signals['signal']('src/main.cpp', change, lambda: [reversed_change]) is not None
 assert signals['signal']('src/main.cpp', change, lambda: []) is None
+
+guard['verify_merge_base']('current', ['current', 'topic'])
+rejected(guard['verify_merge_base'], 'current', ['outdated', 'topic'])
+rejected(guard['verify_merge_base'], 'current', ['topic'])
+rejected(guard['reject_reintroduced'], dict(old, notes='currently verified'), dict(old, notes='old claim', revision=8),
+         dict(old, notes='old claim', revision=5), [])
