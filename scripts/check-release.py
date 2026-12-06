@@ -89,8 +89,9 @@ for supplied in (arg for arg in sys.argv[1:] if arg != "--require-bundled-improv
             "profiles/eu.toml", "profiles/jp.toml", "preparation/open-gba-bios.bin",
             "preparation/open_bios.reference.toml",
         }
+        assert manifest["preparation/tomlplusplus/toml.hpp"] == "6b5172ad4dd6519aec67b919181fa7a38a2234131e5b2afa232dfe444819783e"
         if windows:
-            required.add("preparation/python/python.exe")
+            required.update(("preparation/python/python.exe", "resources.rc", "icon.ico", "preparation/bof1r-icon.o"))
         else:
             required.add("scripts/setup-linux.sh")
             assert archive.getinfo(boot).external_attr >> 16 & 0o111
@@ -124,13 +125,17 @@ for supplied in (arg for arg in sys.argv[1:] if arg != "--require-bundled-improv
                 directory = executable.parent
                 invalid = directory / "not a ROM.gba"
                 invalid.write_bytes(b"Invalid fixture")
-                environment = {**os.environ, "BOF1R_OMNI_HEADLESS": "1"}
+                environment = {**os.environ, "BOF1R_OMNI_HEADLESS": "1", "BOF1R_NO_UPDATE_CHECK": "1"}
 
                 def run(*args):
                     return subprocess.run([executable, *args], cwd=temp, env=environment,
                                           capture_output=True, text=True, timeout=20)
 
-                failed = run("--rom", str(invalid))
+                unknown = run("--regoin=eu")
+                assert unknown.returncode == 2 and "Unknown launcher option" in unknown.stderr, unknown
+                missing = run("--rom=")
+                assert missing.returncode == 2 and "Missing value" in missing.stderr, missing
+                failed = run("--rom=" + str(invalid))
                 assert failed.returncode == 1 and "Not a verified clean" in failed.stderr, failed
                 assert not (directory / "LocalBuild").exists(), "Invalid ROM started a build"
 
@@ -153,17 +158,21 @@ for supplied in (arg for arg in sys.argv[1:] if arg != "--require-bundled-improv
                         'printf "%s:%s:%s" "$BOF1R_OMNI_REGION" "$BOF1R_OMNI_LANGUAGE" "$BOF1R_OMNI_LAUNCHER"\n',
                         encoding="utf-8",
                     )
+                    with child.open("a") as script:
+                        script.write('for arg do printf "[%s]" "$arg"; done\n')
                     child.chmod(0o755)
 
                 for flags, result in (
                     (("--language", "en"), "usa:en"),
                     (("--region", "eu", "--language", "en"), "eu:en"),
-                    (("--language", "fr"), "eu:fr"),
+                    (("--region=eu", "--language=fr"), "eu:fr"),
                     (("--language", "de"), "eu:de"),
                     (("--language", "ja"), "jp:ja"),
                 ):
                     selected = run(*flags)
                     assert selected.returncode == 0 and selected.stdout == f"{result}:{executable}", selected
+                passed = run("--region=eu", "--", "--frames", "two words")
+                assert passed.stdout == f"eu::{executable}[--frames][two words]", passed
                 invalid_locale = run("--region", "jp", "--language", "fr")
                 assert invalid_locale.returncode != 0 and "does not contain that language" in invalid_locale.stderr
                 assert executable.read_bytes() == before, "Omni replaced its launcher"

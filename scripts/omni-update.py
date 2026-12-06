@@ -196,6 +196,9 @@ def download(url, limit, path=None, *, timeout=8):
 
 
 def dialog(message, ask=False):
+    if os.environ.get("BOF1R_OMNI_HEADLESS") == "1":
+        print(message)
+        return False
     if os.name == "nt":
         return ctypes.windll.user32.MessageBoxW(None, message, TITLE, 0x24 if ask else 0x40) == 6
     if sys.platform == "darwin":
@@ -206,8 +209,7 @@ def dialog(message, ask=False):
     elif shutil.which("zenity") and (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
         command = ["zenity", "--question" if ask else "--info", "--title", TITLE, "--text", message]
     else:
-        if not ask:
-            print(message)
+        print(message)
         return False
     return subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
 
@@ -238,7 +240,7 @@ def begin_attempt(marker, retry=None):
 
 
 def check(root, manual):
-    if os.environ.get("BOF1R_NO_UPDATE_CHECK") == "1" or os.environ.get("BOF1R_OMNI_HEADLESS") == "1":
+    if os.environ.get("BOF1R_NO_UPDATE_CHECK") == "1" or (not manual and os.environ.get("BOF1R_OMNI_HEADLESS") == "1"):
         return
     stamp = root / "VERSION"
     if not stamp.is_file():
@@ -263,11 +265,12 @@ def check(root, manual):
         return
     # Store only updater-owned download/check data. Existing player files are never opened for writing.
     work = root / "LocalBuild/update/omni"
-    work.mkdir(parents=True, exist_ok=True)
     last = work / "last-check"
     if not manual and last.exists() and time.time() - last.stat().st_mtime < 90:
         return
-    last.touch()
+    if not manual:
+        work.mkdir(parents=True, exist_ok=True)
+        last.touch()
     try:
         latest = release_assets(json.loads(download(API, 1_000_000, timeout=8 if manual else 4)), current, target[0])
         if not latest:
@@ -280,9 +283,10 @@ def check(root, manual):
             if manual and dialog(f"{tag} is already verified. Retry applying it the next time you launch?", ask=True):
                 request_retry(receipt.with_suffix(".retry"))
             return
-        if manual and not dialog(f"{tag} is available (installed: {current_tag}).\n\nDownload it for this platform? "
+        if manual and not dialog(f"{tag} is available (installed: {current_tag}).\n\nDownload it for this platform? Manual packages: https://github.com/{REPO}/releases/tag/{tag}\n"
                       "Your current installation, ROMs, saves, and settings won’t be changed.", ask=True):
             return
+        work.mkdir(parents=True, exist_ok=True)
         payload = read_sums(download(sums_url, 65_536), release=True)
         if asset not in payload:
             raise ValueError("No checksum for this package")

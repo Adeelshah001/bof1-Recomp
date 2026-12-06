@@ -28,6 +28,13 @@ if(NOT EXISTS "${GBARECOMP_ROOT}/CMakeLists.txt"
     message(FATAL_ERROR "Run the platform setup launcher to prepare the runtime, game, and BIOS.")
 endif()
 
+# Portable builds use the same pinned header as the CLI build.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/preparation/gbarecomp/CMakeLists.txt")
+    set(GBARECOMP_TOMLPP_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/preparation/tomlplusplus")
+    if(NOT EXISTS "${GBARECOMP_TOMLPP_INCLUDE_DIR}/toml.hpp")
+        message(FATAL_ERROR "Packaged toml.hpp is missing. Extract the complete release ZIP.")
+    endif()
+endif()
 add_subdirectory("${GBARECOMP_ROOT}" gbarecomp_build EXCLUDE_FROM_ALL)
 
 if(TARGET gbarecomp_runtime AND EXISTS "${GBARECOMP_ROOT}/src/runtime/bof1r_quick_save_runtime.h")
@@ -122,9 +129,14 @@ elseif(BOF1R_COMPACT_GUEST_PYTHON)
 endif()
 
 if(WIN32)
-    add_executable(BOF1R WIN32 src/main.cpp)
-    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/icon.ico")
-        target_sources(BOF1R PRIVATE resources.rc)
+    # Packaged MinGW windres cannot invoke its preprocessor from an install path
+    # containing spaces. Link the same COFF resource used by the launcher.
+    set(packaged_icon "${CMAKE_CURRENT_SOURCE_DIR}/preparation/bof1r-icon.o")
+    if(MINGW AND EXISTS "${packaged_icon}")
+        add_executable(BOF1R WIN32 src/main.cpp "${packaged_icon}")
+    else()
+        add_executable(BOF1R WIN32 src/main.cpp resources.rc)
+        set_property(SOURCE resources.rc APPEND PROPERTY OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/icon.ico")
     endif()
 else()
     add_executable(BOF1R src/main.cpp)
