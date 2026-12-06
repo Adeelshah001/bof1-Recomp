@@ -5,6 +5,14 @@ using Menu = Bof1rRecompMenu;
 using Family = Menu::PadFamily;
 using namespace std::literals;
 
+static_assert(Menu::copy[3].update == U"こうしんをチェック");
+static_assert([] {
+    constexpr std::u32string_view native_order = U"ヮァィゥェォ";
+    for (std::size_t i = 0; i < native_order.size(); ++i)
+        if (Menu::glyph_index(native_order[i], 2) != 0xAB + int(i)) return false;
+    return true;
+}());
+
 constexpr std::string_view name(Family family, int button, bool positional_faces = false) {
     return Menu::pad_binding_ascii(button + 1, family, positional_faces);
 }
