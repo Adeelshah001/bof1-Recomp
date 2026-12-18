@@ -19,6 +19,7 @@
 #include <cstring>
 
 #include "battle_view.h"
+#include "field_map_edges.h"
 #include "gba_bus.h"
 #include "menu_view.h"
 #include "gba_ppu.h"
@@ -246,6 +247,7 @@ inline unsigned qualify(const gbarecomp::ExtendedViewFrameInfo& frame,
 // remain exactly as measured in 3.8 for the overworld coast.
 
 struct LayerLatch {
+    field_map_edges::Margin authored;
     bool present = false;  // enabled and 512-wide in this frame
     bool dense = false;    // window density >= 60%: a ground layer
     bool tall = false;     // 512x512
@@ -629,6 +631,15 @@ inline int tilemap_provider(int bg_index, int hw_x, int screen_y,
     const int row = (static_cast<int>(layer.scroll_y) + screen_y) >> 3;
     const std::uint8_t* vram = latch.vram;
     const std::size_t vram_size = latch.vram_size;
+    std::uint16_t authored = 0;
+    if (layer.authored.lookup(win_col, row, authored)) {
+        // Use original field data, including true empty tiles. Keep
+        // identical streamed entries; don't reflect from other terrain.
+        if (entry_at(layer, vram, vram_size, map_tile, row) == authored)
+            return gba::kWsTilemapKeepWrapped;
+        *out_entry = authored;
+        return gba::kWsTilemapReplace;
+    }
     const CellProvenance provenance = cell_provenance(layer, win_col, row);
     if (provenance == CellProvenance::Genuine) {
         return gba::kWsTilemapKeepWrapped;  // Includes genuine empty cells.
@@ -705,7 +716,8 @@ inline int tilemap_provider(int bg_index, int hw_x, int screen_y,
 // a restored state therefore re-proves itself on its first frame.
 inline void build_provider_latch(const gbarecomp::ExtendedViewFrameInfo& frame,
                                  const std::uint8_t* vram,
-                                 std::size_t vram_size, unsigned shown) {
+                                 std::size_t vram_size, unsigned shown,
+                                 field_map_edges::Memory source = {}) {
     ProviderLatch& latch = provider_latch;
     latch = ProviderLatch{};
     latch.active = true;
@@ -727,6 +739,12 @@ inline void build_provider_latch(const gbarecomp::ExtendedViewFrameInfo& frame,
         out.screenbase = ((cnt >> 8) & 0x1Fu) * 0x800u;
         out.scroll_x = read16(io, 0x10 + layer * 4) & 0x1FFu;
         out.scroll_y = read16(io, 0x12 + layer * 4) & 0x1FFu;
+        constexpr std::uint16_t field_controls[] = {0x4405, 0x4605, 0x4007, 0x4207};
+        if (cnt == field_controls[layer]) {
+            field_map_edges::prepare(out.authored, source, int(layer), out.scroll_x, out.scroll_y,
+                [&](int x, int y) { return entry_at(out, vram, vram_size,
+                    int(out.scroll_x >> 3) + x, int(out.scroll_y >> 3) + y); });
+        }
         out.dense = band_filled_percent(vram, out.screenbase,
                                         static_cast<int>(out.scroll_x),
                                         out.scroll_y, native_width,
@@ -758,8 +776,8 @@ inline void drop_provider() {
 
 inline void install_provider(const gbarecomp::ExtendedViewFrameInfo& frame,
                              const std::uint8_t* vram, std::size_t vram_size,
-                             unsigned shown) {
-    build_provider_latch(frame, vram, vram_size, shown);
+                             unsigned shown, field_map_edges::Memory source = {}) {
+    build_provider_latch(frame, vram, vram_size, shown, source);
     if (gba::g_ws_tilemap_provider != &tilemap_provider) {
         gba::g_ws_tilemap_provider = &tilemap_provider;
     }
@@ -935,7 +953,9 @@ inline void update_field_view(const gbarecomp::ExtendedViewFrameInfo* frame) {
                               : std::span<const std::uint8_t>{};
         if (!view.empty()) {
             field_view_v2::install_provider(*frame, view.data(),
-                                              view.size(), shown);
+                                              view.size(), shown,
+                {{bus->rom_ptr(), bus->rom_size()}, {bus->ewram_ptr(), 0x40000},
+                 {bus->iwram_ptr(), 0x8000}});
         } else {
             field_view_v2::drop_provider();
         }
